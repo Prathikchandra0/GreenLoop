@@ -32,6 +32,16 @@ How they are tested (fixed in advance, from §7 and §9): realised saving is sim
 9. **Knowledge term.** k = the household's observed, smoothed 3-per-topic quiz score for the action's topic. g(k) = 0.3 + 0.7·k.
 10. **H1 decision rule.** H1 is **supported** only if GreenLoop's mean realised saving per household is **higher than both** `max_saving` and `cost_effective`, each with a two-sided Wilcoxon signed-rank p < 0.05 on the per-household means. Effect size is Cliff's delta between the two per-household distributions, read with the thresholds of Romano et al. (2006): |δ| < 0.147 negligible, < 0.33 small, < 0.474 medium, otherwise large. The paired share of households where GreenLoop is higher is also reported. If either comparison fails, H1 is **not supported**: stop and report (the CLAUDE.md stage 6 checkpoint).
 
+### Addendum B — secondary hypotheses (registered 2026-11-29, after H1 failed, before any no-budget run)
+
+§0 and Addendum A above are unchanged. This addendum was written **after** the exp2 result showed H1 is not supported, and **before** any no-budget run, any E3-removed run or any stage 7 ablation existed. **Do not edit it after any of those results exist.**
+
+**Status: H3 and H3b are SECONDARY hypotheses, written after the primary hypothesis H1 failed. The paper must say so explicitly. H1 remains the primary, reported result, and H3/H3b cannot be presented as rescuing it.**
+
+- **H3 (no budget).** With no budget (B = ∞), and K = 5, E = 12, the per-domain cap and the `excludes` rules all unchanged, GreenLoop gives **higher realised saving** than `max_saving` and `cost_effective`. The test rule is the same as for H1 (Addendum A item 10): two-sided Wilcoxon p < 0.05 against **both** baselines, plus Cliff's delta with the Romano et al. (2006) thresholds. Everything else in Addendum A applies unchanged: cross-fitted P_adopt, R = 30 with common random numbers, the greedy rule and k_floor = 0.3.
+- **H3b (no budget, without rooftop solar).** H3 still holds when E3 is removed from the catalogue. This checks that any H3 result is not driven by one expensive action.
+- **Stage 7 (H2 ablation)** runs at **B = ₹10,000 as planned**, and is **repeated in the no-budget setting**. Both results are reported.
+
 ---
 
 ## 1. Emission factors — `config/factors.yaml`
@@ -428,3 +438,33 @@ Must run fully offline: no CDN links, no web fonts, no map tiles. Vendor any CSS
 ## 11. Testing
 
 `pytest` covering: footprint arithmetic against hand-computed values; action precondition enforcement; scaled saving never exceeding its domain footprint; quiz scoring including the smoothing; reproducibility (same seed → identical output); user-level split containing no leaked `user_id`.
+
+---
+
+## 12. Results log
+
+Results are written here only after they exist, and never edit §0 or its addenda.
+
+### Stage 6 — exp2, primary hypothesis H1 (2026-11-29)
+
+**H1: NOT SUPPORTED.** Run: seed 42, 2,000 households, R = 30, K = 5, B = ₹10,000, E = 12, k_floor = 0.3. Source: `results/exp2_summary.json`. Mean realised saving per household (kg CO₂e/yr, 95% CI):
+
+| Strategy | Realised | Theoretical |
+|---|---|---|
+| random | 124.87 [119.11, 130.63] | 394.66 |
+| max_saving | 256.50 [245.27, 267.73] | 822.77 |
+| cost_effective | 222.90 [211.26, 234.55] | 715.58 |
+| greenloop | 256.94 [245.72, 268.16] | 815.76 |
+
+GreenLoop compared with each baseline:
+- **vs max_saving:** +0.44 kg [−0.09, 0.98], Wilcoxon p = 0.337, Cliff's δ = 0.002 (negligible). **Not significant.**
+- **vs cost_effective:** +34.04 kg [32.48, 35.60], p ≈ 7e-256, δ = 0.221 (small).
+- **vs random:** +132.07 kg, δ = 0.486 (large).
+
+Every strategy realises about 31% of its theoretical saving. The result was reproduced independently by the user, and the code was reviewed with no bug found.
+
+**Mechanism (descriptive, not a test).** At B = ₹10,000 five actions can never be recommended (E3, T4, E4, E6, A3). These include the ones with high paper saving and low adoption: E3 is adopted in 4.1% of cases and T4 in 5.0% (exp1). The **18 affordable CO₂ actions** have population adoption rates of only **0.252 (W1) to 0.413 (T5)**, at most a 1.64× spread (`results/exp1_metrics.json`). Their mean savings, by contrast, range over about two orders of magnitude: from 2.4 kg (A4) to 434 kg (T2) per eligible household, about 180× (stage 4 population table, CHANGELOG).
+
+Multiplying by P_adopt can only reorder two actions whose savings differ by less than about 1.6×. That is too little to change the ranking much, **even with a perfect adoption model**. Within one household, the attitude term and most of the social term are the same for every action. They move all of that household's actions up or down together and so cannot reorder them; only cost, effort, topic knowledge and visibility differ between actions.
+
+As a result, GreenLoop and max_saving choose the identical set for 52.4% of households, and share 4.44 of their 5 actions on average (`results/exp2_per_user.csv`). The secondary hypotheses written after this result are in §0 Addendum B.

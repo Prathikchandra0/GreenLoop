@@ -16,6 +16,20 @@
 - [ ] In Green et al. Table A4 the printed TOTAL is about 3–10% lower than the sum of the stage columns for most food groups. Check whether this comes from our text extraction or from the table itself.
 - [ ] Replace every remaining `verify: true` entry in `config/factors.yaml` with a checked primary source, or say in the paper that it is unverified.
 
+## Post-checkpoint documents (2026-11-29) — documents only, nothing run
+
+- **H1 result accepted** by the user. They reproduced exp2 from scratch (identical numbers) and reviewed `recommender.py` and `exp2` with no bug found. Recorded in the new **SPEC §12 "Results log"**. §0 and Addendum A are unchanged; this was checked byte for byte against the previous version.
+- **Mechanism note** (SPEC §12, descriptive only):
+  - At B = ₹10,000 the 18 affordable CO₂ actions have population adoption rates of 0.252–0.413 (at most 1.64×, from exp1), while their mean savings span about 180× (2.4 kg A4 to 434 kg T2).
+  - So multiplying by P_adopt can only reorder actions whose savings are within about 1.6×, even with a perfect model. User-level traits shift all of a household's actions together.
+  - GreenLoop and max_saving choose the identical set for 52.4% of households.
+- **Pre-registration Addendum B** (SPEC §0, below Addendum A), registered before any no-budget, E3-removed or ablation run:
+  - **H3:** with B = ∞ (K=5, E=12, caps and excludes unchanged), GreenLoop beats max_saving and cost_effective, under H1's test rule.
+  - **H3b:** H3 holds with E3 removed.
+  - Both are labelled **secondary, written after H1 failed**. H1 remains the primary reported result.
+  - Stage 7 (H2 ablation) runs at B = ₹10,000 and is repeated with no budget.
+- **Next step:** the user commits Addendum B to git before anything is run. No experiments were run, and no code or results changed.
+
 ## Stage 6 — recommender + exp2 (2026-11-29) — 🚩 CHECKPOINT: H1 NOT SUPPORTED
 
 **Built** (after SPEC §0 Addendum A was registered):
