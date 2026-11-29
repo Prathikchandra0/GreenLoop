@@ -133,11 +133,38 @@ Question bank: **30 questions**, 6 per topic, each with `id`, `topic`, `difficul
 
 Content must be factually correct and India-relevant. The `explanation` field is shown after answering — this is the *education* half of the project.
 
-- Administer 10 questions: 2 per topic, difficulty-balanced.
+- Administer **15 questions: 3 per topic, one easy, one medium and one hard** (decided 2026-11-29; originally 10 questions, 2 per topic, see below).
+- **Options are shuffled for every user** with the seeded rng when the quiz is shown, and scoring follows the shuffled positions. Stored correct positions are also balanced (A 8, B 8, C 7, D 7). Medium and hard questions use plausible misconceptions as distractors.
 - `knowledge_score[topic] ∈ [0,1]` = fraction correct in that topic.
-- With only 2 questions/topic the score is coarse (0, 0.5, 1.0). **Apply Laplace smoothing:** `(correct + 1) / (attempted + 2)`. Document this — a reviewer will ask.
+- With only 3 questions/topic the raw score is coarse (0, ⅓, ⅔, 1). **Apply Laplace smoothing:** `(correct + 1) / (attempted + 2)`, giving 0.2 / 0.4 / 0.6 / 0.8. Document this — a reviewer will ask.
 
-**Simulating responses for experiments:** `P(correct) = sigmoid(a·true_knowledge[topic] − b·difficulty + ε)`. Tune `a`, `b` so observed scores correlate with latent knowledge at roughly r ≈ 0.75.
+**Question design (added 2026-11-29).** The topic score feeds the recommender as *knowledge readiness*, so each question must test knowledge needed to **act** on the actions in §5. Rule: at least 3 of each topic's 6 questions are `kind: practical`, each with a non-empty `linked_actions` list of §5 action ids. Every question also carries a `source` field, and any number in it must match `factors.yaml` or a named source. Question ids use a `Q` prefix (QE1…) so they are never confused with action ids (E1…).
+
+**Selection rule:** each topic gets one question at each difficulty level, chosen at random from the 2 bank questions at that level. The 15 questions split 5/5/5. The old 2-per-topic rule (rotating which level is left out, a 3/3/4 split) is kept in code only for the reliability comparison.
+
+**Simulating responses for experiments:** `P(correct) = sigmoid(a·(true_knowledge[topic] − 0.5) − b·difficulty + ε)`, with difficulty easy = −1, medium = 0, hard = +1 and ε ~ N(0, σ) drawn per answer. Centring at 0.5 is our addition: it gives an average user about a 50% chance on a medium question. Values used: a = 8, b = 1, σ = 0.5. These are ordinary values: a = 8 is roughly an IRT discrimination of 1.4 per SD of ability.
+
+**Reliability (measured 2026-11-29, seed 42, n = 2000, options shuffled; `results/quiz_reliability.json`)** — Pearson r between observed quiz score and latent true knowledge:
+
+| Setting | energy | transport | waste | water | consumption |
+|---|---|---|---|---|---|
+| **3 per topic, a = 8 (used)** | **0.723** | **0.750** | **0.732** | **0.748** | **0.743** |
+| 2 per topic, a = 8 (original design) | 0.664 | 0.652 | 0.652 | 0.673 | 0.664 |
+| 2 per topic, no luck (reference) | 0.878 | 0.878 | 0.869 | 0.874 | 0.858 |
+| 3 per topic, no luck (reference) | 0.939 | 0.940 | 0.933 | 0.941 | 0.922 |
+
+"No luck" means answers are fully determined by knowledge, with each question keeping its difficulty threshold (a = 1000, b = 125, σ = 0).
+
+Slope sweep, mean r over topics:
+
+| a | 2 per topic | 3 per topic |
+|---|---|---|
+| 6 | 0.564 | 0.653 |
+| 8 | 0.661 | 0.739 |
+| 10 | 0.726 | 0.788 |
+| 14 | 0.792 | 0.841 |
+
+With 3 per topic, r ≈ 0.72–0.75: at or just under the 0.75 guide value. The coefficients were not tuned to reach it.
 
 ---
 

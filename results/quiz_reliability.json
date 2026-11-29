@@ -1,0 +1,103 @@
+{
+  "seed": 42,
+  "n_users": 2000,
+  "coefficients": {
+    "a": 8.0,
+    "b": 1.0,
+    "sigma": 0.5,
+    "k_centre": 0.5
+  },
+  "target_r_from_spec": 0.75,
+  "main_3_per_topic": {
+    "pearson_r": {
+      "energy": 0.723,
+      "transport": 0.75,
+      "waste": 0.732,
+      "water": 0.748,
+      "consumption": 0.743
+    },
+    "mean_score": {
+      "energy": 0.52,
+      "transport": 0.481,
+      "waste": 0.442,
+      "water": 0.479,
+      "consumption": 0.424
+    },
+    "settings": {
+      "per_topic": 3
+    }
+  },
+  "previous_2_per_topic": {
+    "pearson_r": {
+      "energy": 0.664,
+      "transport": 0.652,
+      "waste": 0.652,
+      "water": 0.673,
+      "consumption": 0.664
+    },
+    "mean_score": {
+      "energy": 0.52,
+      "transport": 0.483,
+      "waste": 0.457,
+      "water": 0.489,
+      "consumption": 0.443
+    },
+    "settings": {
+      "per_topic": 2
+    }
+  },
+  "no_luck_2_per_topic": {
+    "pearson_r": {
+      "energy": 0.878,
+      "transport": 0.878,
+      "waste": 0.869,
+      "water": 0.874,
+      "consumption": 0.858
+    },
+    "mean_score": {
+      "energy": 0.526,
+      "transport": 0.481,
+      "waste": 0.437,
+      "water": 0.473,
+      "consumption": 0.416
+    },
+    "settings": {
+      "per_topic": 2,
+      "a": 1000.0,
+      "b": 125.0,
+      "sigma": 0.0
+    }
+  },
+  "no_luck_3_per_topic": {
+    "pearson_r": {
+      "energy": 0.939,
+      "transport": 0.94,
+      "waste": 0.933,
+      "water": 0.941,
+      "consumption": 0.922
+    },
+    "mean_score": {
+      "energy": 0.533,
+      "transport": 0.478,
+      "waste": 0.424,
+      "water": 0.471,
+      "consumption": 0.397
+    },
+    "settings": {
+      "per_topic": 3,
+      "a": 1000.0,
+      "b": 125.0,
+      "sigma": 0.0
+    }
+  },
+  "slope_sweep_mean_r": {
+    "a=6,per_topic=2": 0.564,
+    "a=6,per_topic=3": 0.653,
+    "a=8,per_topic=2": 0.661,
+    "a=8,per_topic=3": 0.739,
+    "a=10,per_topic=2": 0.726,
+    "a=10,per_topic=3": 0.788,
+    "a=14,per_topic=2": 0.792,
+    "a=14,per_topic=3": 0.841
+  }
+}

@@ -4,7 +4,53 @@
 
 - [ ] Open Green et al. 2018, *Sci. Total Environ.* 643:1411–1418 (doi:10.1016/j.scitotenv.2018.06.258), **Table 1**. Personally confirm **2.30** (Wheat & pulses), **2.42** (All) and **3.31** (Rice & meat) kg CO₂e per person per day. Record the page number here.
 - [ ] Open Green et al. 2018 Appendix A, Table A4. Confirm the "Cooking" column, e.g. wheat 0.044, rice 0.042 and pulses 0.242 kg CO₂e/kg, and find which source each column cites. Claude's text extraction lost the source markers.
+- [ ] Confirm the **mutton** total in Green et al. 2018 Appendix A Table A4. Claude's extraction read **85.57 kg CO₂e/kg**, while global averages are about 40. Until it is confirmed, quiz question QC1 gives no number.
+- [ ] Check every quiz `source` marked "(verify)" in `config/quiz.yaml`. These cover the BEE 6%-per-°C figure and the 24 °C default, UJALA 9 W = 60 W, PCRA tips, SWM Rules 2016's hazardous list, E-Waste Rules 2022, the USGS drip size, NGT 2019 on RO water, UNEP textiles 2020, and IAI aluminium at 5%.
 - [ ] Replace every remaining `verify: true` entry in `config/factors.yaml` with a checked primary source, or say in the paper that it is unverified.
+
+## Stage 3 revision — 3 per topic, shuffling, distractors (2026-11-29)
+
+**Changes (requested by user)**
+- **The quiz is now 15 questions, 3 per topic** (one easy, one medium, one hard). `QUESTIONS_PER_TOPIC = 3`. Smoothed scores are 0.2, 0.4, 0.6 and 0.8.
+- **Answer positions rebalanced in quiz.yaml.** Previously A 6, B 13, C 10, D 1; now **A 8, B 8, C 7, D 7**. Nine questions whose options are numbers in ascending order kept their position so the list still reads in order. A script checked that every question's text, explanation, source and correct-answer text are unchanged.
+- **Options shuffled per user** at presentation (`present_question`, `build_quiz`) with the seeded rng. Scoring uses the shuffled positions. In the simulation, a simulated wrong answer is now one of the 3 wrong options at random.
+- **Distractors rewritten as plausible misconceptions** in 9 of the 20 medium/hard questions: QE6, QT4, QT5, QW6, QA3, QA4, QA5, QC4, QC5. The other 11 medium/hard questions were checked and already had plausible options (numeric scales or real items).
+- **Reliability reference rows corrected.** The earlier "no noise" rows set a = 1000 but left b = 1. That made every question's threshold effectively identical, so the row understated the ceiling (0.81–0.83). They have been replaced by "no luck" rows with b scaled to a: 0.86–0.88 for 2 per topic and 0.92–0.94 for 3 per topic.
+- **Tests:** 4 new (position balance, shuffle keeps scoring correct, same seed gives same order, 2-per-topic reference selection). The selection and smoothing tests were updated for 3 per topic. **25 pass.**
+
+**Results (seed 42, n=2000, shuffled), Pearson r**
+
+| Setting | energy | transport | waste | water | consumption |
+|---|---|---|---|---|---|
+| **3/topic (used)** | **0.723** | **0.750** | **0.732** | **0.748** | **0.743** |
+| 2/topic (original) | 0.664 | 0.652 | 0.652 | 0.673 | 0.664 |
+| 2/topic, no luck | 0.878 | 0.878 | 0.869 | 0.874 | 0.858 |
+| 3/topic, no luck | 0.939 | 0.940 | 0.933 | 0.941 | 0.922 |
+
+Slope sweep, mean r (2/topic, 3/topic): a=6 gives 0.564 and 0.653; a=8 gives 0.661 and 0.739; a=10 gives 0.726 and 0.788; a=14 gives 0.792 and 0.841.
+
+The shuffle changes the order in which random numbers are drawn, so the 2/topic values differ slightly from the previous run (e.g. energy 0.660 → 0.664). exp0 still passes all 5 domains.
+
+## Stage 3 — Module 2 quiz (2026-11-29) — superseded by the revision above
+
+**Built**
+- `config/quiz.yaml`: 30 questions, 6 per topic (2 easy / 2 medium / 2 hard). Fields: `id` (Q-prefixed), `kind`, `linked_actions`, `source` and `explanation`. Practical questions per topic: energy 5, transport 6, waste 5, water 4, consumption 5 (the rule is at least 3). The user approved the 5 sample questions. QC1's wording was changed to give no mutton number.
+- `greenloop/quiz.py`: `load_bank` / `validate_bank` check every rule in the bank; `select_questions` picks 2 per topic with different difficulties (3/3/4 overall); `score_quiz` applies Laplace smoothing (c+1)/(n+2); `simulate_quiz_scores` simulates answers. Running `python -m greenloop.quiz` writes `results/quiz_reliability.json`.
+- `tests/test_quiz.py`: 7 tests (bank structure, smoothing, balance, scoring, reproducibility, no latent leak).
+- **Water anchor** moved to **150 lpcd** (CPHEEO Table 2.1, metro/mega cities; user-confirmed), range 127.5–172.5. exp0 water = 146.5 → **PASS**. Generator unchanged.
+- **footprint.py:** a misspelled `secondary_mode` now raises an error; only `"none"` counts as zero. A test was added.
+
+**Results (seed 42, n=2000), Pearson r between quiz score and true knowledge**
+
+| Setting | energy | transport | waste | water | consumption |
+|---|---|---|---|---|---|
+| 2/topic, a=8 (used) | 0.660 | 0.651 | 0.663 | 0.677 | 0.650 |
+| 3/topic, a=8 | 0.735 | 0.746 | 0.738 | 0.758 | 0.727 |
+| 2/topic, no noise (reference) | 0.829 | 0.828 | 0.815 | 0.834 | 0.806 |
+
+Slope sweep, mean r: a=6 gives 0.56 (2/topic) and 0.65 (3/topic); a=10 gives 0.72 and 0.79; a=14 gives 0.79 and 0.85. **The target r≈0.75 is not reached with 2/topic at realistic coefficients.** The coefficients were not tuned to reach it.
+
+**Tests:** 21 pass. exp0: all 5 domains pass.
 
 ## Stage 2 — Module 1 footprint (2026-11-29) — gate PASSED
 

@@ -17,6 +17,10 @@
 #   kind           : practical (helps the user carry out an action) | concept
 #   linked_actions : action ids from SPEC §5 this question prepares the user for
 #   text, options (exactly 4), answer_index (0-based)
+#                    Stored correct positions are balanced (A 8, B 8, C 7, D 7),
+#                    and quiz.py SHUFFLES the 4 options for every user anyway,
+#                    so the stored position never gives the answer away.
+#                    Distractors in medium/hard questions are real misconceptions.
 #   explanation    : shown AFTER answering — the education half of the project
 #   source         : where the fact comes from. Any number must match
 #                    config/factors.yaml or a named published source.
@@ -25,7 +29,7 @@
 
 questions:
 
-  # =========================== ENERGY ===========================
+  # ========================== ENERGY ==========================
 
   - id: QE1
     topic: energy
@@ -33,12 +37,17 @@ questions:
     kind: concept
     linked_actions: []
     text: "Roughly how much CO2 is released to supply 1 kWh (one 'unit') of electricity from India's grid?"
-    options: ["About 0.07 kg", "About 0.7 kg", "About 7 kg", "About 70 kg"]
+    options:
+      - "About 0.07 kg"
+      - "About 0.7 kg"
+      - "About 7 kg"
+      - "About 70 kg"
     answer_index: 1
     explanation: >-
-      India's grid emits about 0.7 kg of CO2 per kWh, because most of its
-      electricity still comes from coal power stations. So a household using
-      150 units a month is responsible for roughly 100 kg of CO2 every month.
+      India's grid emits about 0.7 kg of CO2 per kWh, because most of
+      its electricity still comes from coal power stations. So a
+      household using 150 units a month is responsible for roughly 100
+      kg of CO2 every month.
     source: "config/factors.yaml grid_india = 0.71 kg CO2/kWh (CEA CO2 Baseline Database for the Indian Power Sector) (verify)"
 
   - id: QE2
@@ -47,14 +56,18 @@ questions:
     kind: practical
     linked_actions: [E4]
     text: "When buying a refrigerator or AC in India, what does a higher number of stars on the BEE label tell you?"
-    options: ["The model is more expensive", "The model uses less electricity than similar models",
-              "The model was made in India", "The model has a longer warranty"]
-    answer_index: 1
+    options:
+      - "The model is more expensive"
+      - "The model was made in India"
+      - "The model has a longer warranty"
+      - "The model uses less electricity than similar models"
+    answer_index: 3
     explanation: >-
-      The Bureau of Energy Efficiency (BEE) star label compares appliances of
-      the same type and size: more stars means lower electricity use. The
-      label also shows the expected units (kWh) used per year, so you can
-      compare running costs and emissions before you buy.
+      The Bureau of Energy Efficiency (BEE) star label compares
+      appliances of the same type and size: more stars means lower
+      electricity use. The label also shows the expected units (kWh)
+      used per year, so you can compare running costs and emissions
+      before you buy.
     source: "Bureau of Energy Efficiency (BEE) Standards & Labelling programme"
 
   - id: QE3
@@ -63,13 +76,17 @@ questions:
     kind: practical
     linked_actions: [E1]
     text: "A 9-watt LED bulb gives about the same light as an incandescent bulb of roughly what wattage?"
-    options: ["15 W", "25 W", "60 W", "200 W"]
+    options:
+      - "15 W"
+      - "25 W"
+      - "60 W"
+      - "200 W"
     answer_index: 2
     explanation: >-
-      A 9 W LED replaces a 60 W incandescent bulb, using about one-seventh of
-      the electricity; this is the swap India's UJALA scheme promoted. LEDs
-      also use less power than CFLs, last much longer, and contain no mercury
-      (CFLs contain a small amount).
+      A 9 W LED replaces a 60 W incandescent bulb, using about
+      one-seventh of the electricity; this is the swap India's UJALA
+      scheme promoted. LEDs also use less power than CFLs, last much
+      longer, and contain no mercury (CFLs contain a small amount).
     source: "UJALA scheme (EESL / Ministry of Power): 9 W LED bulbs distributed to replace 60 W incandescent bulbs (verify)"
 
   - id: QE4
@@ -78,13 +95,17 @@ questions:
     kind: practical
     linked_actions: [E2]
     text: "About how much AC electricity do you save for every 1 °C you raise the temperature setting?"
-    options: ["About 1%", "About 6%", "About 25%", "About 50%"]
+    options:
+      - "About 1%"
+      - "About 6%"
+      - "About 25%"
+      - "About 50%"
     answer_index: 1
     explanation: >-
-      BEE estimates about 6% saving per degree. Moving from 20 °C to 24 °C
-      therefore cuts AC electricity by roughly a fifth to a quarter. Since
-      2020, BEE has required new room ACs in India to come with 24 °C as the
-      default setting.
+      BEE estimates about 6% saving per degree. Moving from 20 °C to 24
+      °C therefore cuts AC electricity by roughly a fifth to a quarter.
+      Since 2020, BEE has required new room ACs in India to come with 24
+      °C as the default setting.
     source: "Bureau of Energy Efficiency: ~6% saving per 1 °C increase; default 24 °C setting for room ACs from 1 Jan 2020 (verify)"
 
   - id: QE5
@@ -93,13 +114,17 @@ questions:
     kind: practical
     linked_actions: [E5]
     text: "A set-top box draws 10 watts on standby, 24 hours a day. About how many units (kWh) does that waste in a month?"
-    options: ["About 0.7 units", "About 7 units", "About 70 units", "About 700 units"]
+    options:
+      - "About 0.7 units"
+      - "About 7 units"
+      - "About 70 units"
+      - "About 700 units"
     answer_index: 1
     explanation: >-
-      10 W x 24 hours x 30 days = 7,200 Wh = 7.2 kWh. At about 0.7 kg CO2
-      per unit that is roughly 5 kg of CO2 a month from one box doing
-      nothing. Standby power only stops when the device is switched off at
-      the plug.
+      10 W x 24 hours x 30 days = 7,200 Wh = 7.2 kWh. At about 0.7 kg
+      CO2 per unit that is roughly 5 kg of CO2 a month from one box
+      doing nothing. Standby power only stops when the device is
+      switched off at the plug.
     source: "Arithmetic (energy = power x time); grid factor from config/factors.yaml grid_india"
 
   - id: QE6
@@ -108,14 +133,18 @@ questions:
     kind: practical
     linked_actions: [E2, E7]
     text: "On a hot, humid day, which choice usually keeps a room comfortable for the LEAST electricity?"
-    options: ["AC at 18 °C with the fan off", "AC at 24 °C with the ceiling fan on",
-              "AC at 20 °C with a window open", "Two ACs at 22 °C"]
-    answer_index: 1
+    options:
+      - "AC at 24 °C with the ceiling fan on"
+      - "AC at 18 °C with the fan off"
+      - "AC at 20 °C with a window open for fresh air"
+      - "AC at 22 °C with the fan off"
+    answer_index: 0
     explanation: >-
-      Moving air from a ceiling fan makes a warmer room feel comfortable, so
-      the AC can be set higher. A ceiling fan uses well under a tenth of the
-      power of a typical split AC, and each degree higher on the AC saves
-      about 6%. Opening a window lets cool air out and makes the AC work harder.
+      Moving air from a ceiling fan makes a warmer room feel
+      comfortable, so the AC can be set higher. A ceiling fan uses well
+      under a tenth of the power of a typical split AC, and each degree
+      higher on the AC saves about 6%. Opening a window lets cool air
+      out and makes the AC work harder.
     source: "BEE (~6% per °C); typical ceiling fan 50-75 W vs ~1.2 kW split AC (GreenLoop generator assumption AC_POWER_KW; verify); comfort effect of air movement: ASHRAE Standard 55 elevated air speed (verify)"
 
   # ========================== TRANSPORT ==========================
@@ -126,14 +155,18 @@ questions:
     kind: practical
     linked_actions: [T1]
     text: "For one person travelling 10 km across an Indian city, which option usually emits the LEAST CO2?"
-    options: ["Driving alone in a petrol car", "Riding a petrol two-wheeler",
-              "Taking a city bus", "Taking the metro"]
-    answer_index: 3
+    options:
+      - "Driving alone in a petrol car"
+      - "Riding a petrol two-wheeler"
+      - "Taking the metro"
+      - "Taking a city bus"
+    answer_index: 2
     explanation: >-
-      Per passenger-km, the metro emits about 0.015 kg CO2 and a city bus
-      about 0.025 kg, because many people share one vehicle. A petrol
-      two-wheeler emits about 0.045 kg, and a petrol car driven alone about
-      0.15 kg, i.e. ten times the metro. (Walking and cycling emit nothing.)
+      Per passenger-km, the metro emits about 0.015 kg CO2 and a city
+      bus about 0.025 kg, because many people share one vehicle. A
+      petrol two-wheeler emits about 0.045 kg, and a petrol car driven
+      alone about 0.15 kg, i.e. ten times the metro. (Walking and
+      cycling emit nothing.)
     source: "config/factors.yaml transport: metro_rail 0.015, bus 0.025, two_wheeler_petrol 0.045, car_petrol 0.150 kg CO2/km (verify)"
 
   - id: QT2
@@ -142,14 +175,17 @@ questions:
     kind: practical
     linked_actions: [T3]
     text: "Which trips are the easiest to switch from a vehicle to walking or cycling?"
-    options: ["Short trips of under about 2 km", "Trips between cities",
-              "Trips carrying heavy shopping for a family", "Trips on a highway"]
-    answer_index: 0
+    options:
+      - "Trips between cities"
+      - "Short trips of under about 2 km"
+      - "Trips carrying heavy shopping for a family"
+      - "Trips on a highway"
+    answer_index: 1
     explanation: >-
-      Short trips are where walking or cycling takes about the same time as
-      driving once you count parking and traffic. They emit no CO2, and short
-      trips are also when a vehicle's fuel use per km is worst because the
-      engine is still cold.
+      Short trips are where walking or cycling takes about the same time
+      as driving once you count parking and traffic. They emit no CO2,
+      and short trips are also when a vehicle's fuel use per km is worst
+      because the engine is still cold.
     source: "config/factors.yaml walk_cycle = 0 kg CO2/km; SPEC §5 action T3"
 
   - id: QT3
@@ -158,12 +194,17 @@ questions:
     kind: practical
     linked_actions: [T2]
     text: "Two colleagues each drive alone to work in similar petrol cars. If they start carpooling in one car, roughly how much do their combined commuting emissions fall?"
-    options: ["About 10%", "About half", "About 90%", "They do not change"]
-    answer_index: 1
+    options:
+      - "About 10%"
+      - "About 90%"
+      - "They do not change"
+      - "About half"
+    answer_index: 3
     explanation: >-
-      One car now does the trip instead of two, so emissions roughly halve
-      (a little less if the pick-up adds a detour). Each extra passenger in a
-      car that is already making the trip is almost free in CO2 terms.
+      One car now does the trip instead of two, so emissions roughly
+      halve (a little less if the pick-up adds a detour). Each extra
+      passenger in a car that is already making the trip is almost free
+      in CO2 terms.
     source: "Arithmetic: emissions are per vehicle-km for cars (config/factors.yaml car_petrol)"
 
   - id: QT4
@@ -172,13 +213,17 @@ questions:
     kind: practical
     linked_actions: [T6]
     text: "What happens to a vehicle's fuel use when its tyres are under-inflated?"
-    options: ["It goes down", "It goes up", "It does not change", "It only affects braking, not fuel"]
-    answer_index: 1
+    options:
+      - "It goes up"
+      - "It goes down, because a softer tyre grips the road better"
+      - "It does not change — only tyre wear is affected"
+      - "It changes only at highway speeds, not in city traffic"
+    answer_index: 0
     explanation: >-
       Soft tyres flatten more where they touch the road, which increases
-      rolling resistance, so the engine burns more fuel for every km. Checking
-      tyre pressure regularly and keeping the vehicle serviced is one of the
-      cheapest ways to cut fuel use.
+      rolling resistance, so the engine burns more fuel for every km.
+      Checking tyre pressure regularly and keeping the vehicle serviced
+      is one of the cheapest ways to cut fuel use.
     source: "Rolling-resistance physics; Petroleum Conservation Research Association (PCRA) fuel-saving tips (verify)"
 
   - id: QT5
@@ -187,10 +232,12 @@ questions:
     kind: practical
     linked_actions: [T5]
     text: "Why does combining several short errands into one trip often save more fuel than the distance saved alone would suggest?"
-    options: ["A cold engine uses more fuel per km during the first few minutes",
-              "Fuel is cheaper later in the day", "Shorter trips are taxed more",
-              "Tyres only wear out on short trips"]
-    answer_index: 0
+    options:
+      - "Restarting an engine uses as much fuel as driving several kilometres"
+      - "Petrol evaporates from the tank every time the vehicle is parked"
+      - "A cold engine uses more fuel per km during the first few minutes"
+      - "A longer trip lets the vehicle reach top speed, where it is most efficient"
+    answer_index: 2
     explanation: >-
       An engine that has just started is cold and runs less efficiently
       until it warms up. Several separate short trips mean several cold
@@ -203,18 +250,22 @@ questions:
     kind: practical
     linked_actions: [T4]
     text: "India's electricity comes mostly from coal. Does an electric two-wheeler charged from the grid still emit less CO2 per km than a petrol one?"
-    options: ["No — it emits more, because of coal power", "It emits exactly the same",
-              "Yes — roughly half as much per km", "Yes — it emits nothing at all"]
-    answer_index: 2
+    options:
+      - "No — it emits more, because of coal power"
+      - "Yes — roughly half as much per km"
+      - "It emits exactly the same"
+      - "Yes — it emits nothing at all"
+    answer_index: 1
     explanation: >-
-      Even on India's coal-heavy grid, an electric two-wheeler is responsible
-      for about 0.020 kg CO2 per km against about 0.045 kg for a petrol one,
-      because electric motors are far more efficient than small petrol
-      engines. It is not zero, because the power station still emits; it
-      gets cleaner as the grid adds more solar and wind.
+      Even on India's coal-heavy grid, an electric two-wheeler is
+      responsible for about 0.020 kg CO2 per km against about 0.045 kg
+      for a petrol one, because electric motors are far more efficient
+      than small petrol engines. It is not zero, because the power
+      station still emits; it gets cleaner as the grid adds more solar
+      and wind.
     source: "config/factors.yaml two_wheeler_electric 0.020, two_wheeler_petrol 0.045 kg CO2/km (verify)"
 
-  # ============================ WASTE ============================
+  # ========================== WASTE ==========================
 
   - id: QW1
     topic: waste
@@ -222,13 +273,17 @@ questions:
     kind: concept
     linked_actions: [W1, W2]
     text: "About what share of the solid waste thrown away in Indian cities is biodegradable 'wet' waste (food and garden waste)?"
-    options: ["About 10%", "About 30%", "About 50%", "About 90%"]
+    options:
+      - "About 10%"
+      - "About 30%"
+      - "About 50%"
+      - "About 90%"
     answer_index: 2
     explanation: >-
-      Roughly half of Indian urban municipal waste is biodegradable. When it
-      rots in a mixed landfill it releases methane, a strong greenhouse gas.
-      Keeping wet waste separate lets it be composted or turned into biogas
-      instead.
+      Roughly half of Indian urban municipal waste is biodegradable.
+      When it rots in a mixed landfill it releases methane, a strong
+      greenhouse gas. Keeping wet waste separate lets it be composted or
+      turned into biogas instead.
     source: "config/factors.yaml msw_organic_share = 0.51 (NIUA 'Bio-waste in India': 51%; CPHEEO MSW Manual 2016: 50-60%) (verify)"
 
   - id: QW2
@@ -237,13 +292,17 @@ questions:
     kind: practical
     linked_actions: [W2]
     text: "Which of these should go in the WET waste bin?"
-    options: ["Vegetable peels", "A plastic bottle", "Old newspaper", "A used battery"]
-    answer_index: 0
+    options:
+      - "A plastic bottle"
+      - "Old newspaper"
+      - "A used battery"
+      - "Vegetable peels"
+    answer_index: 3
     explanation: >-
       Food scraps such as vegetable peels are wet (biodegradable) waste.
       Plastic and paper are dry waste and can be recycled if kept clean.
-      Batteries are domestic hazardous waste and must be kept separate from
-      both.
+      Batteries are domestic hazardous waste and must be kept separate
+      from both.
     source: "Solid Waste Management Rules 2016 (MoEFCC): segregation into wet, dry and domestic hazardous waste"
 
   - id: QW3
@@ -252,14 +311,17 @@ questions:
     kind: practical
     linked_actions: [W3]
     text: "Where should an old mobile phone and its charger go when you no longer need them?"
-    options: ["The wet waste bin", "The dry waste bin with plastics",
-              "An authorised e-waste collector or recycler", "Burnt with garden waste"]
-    answer_index: 2
+    options:
+      - "An authorised e-waste collector or recycler"
+      - "The wet waste bin"
+      - "The dry waste bin with plastics"
+      - "Burnt with garden waste"
+    answer_index: 0
     explanation: >-
-      Electronics contain metals that can be recovered and toxic substances
-      that must not reach landfills or be burnt. Under India's E-Waste Rules,
-      producers must arrange collection, so use their take-back points or an
-      authorised recycler.
+      Electronics contain metals that can be recovered and toxic
+      substances that must not reach landfills or be burnt. Under
+      India's E-Waste Rules, producers must arrange collection, so use
+      their take-back points or an authorised recycler.
     source: "E-Waste (Management) Rules 2022 (MoEFCC)"
 
   - id: QW4
@@ -268,15 +330,18 @@ questions:
     kind: practical
     linked_actions: [W1, W5]
     text: "Why does food waste in a mixed landfill warm the climate much more than the same food composted?"
-    options: ["Landfills are hotter than compost pits",
-              "Buried without air, it rots into methane; composting with air mainly gives CO2",
-              "Compost absorbs carbon from the air", "It does not — both are the same"]
-    answer_index: 1
+    options:
+      - "Landfills are hotter than compost pits"
+      - "Compost absorbs carbon from the air"
+      - "Buried without air, it rots into methane; composting with air mainly gives CO2"
+      - "It does not — both are the same"
+    answer_index: 2
     explanation: >-
       Deep in a landfill there is no oxygen, so microbes turn food into
-      methane, a far stronger greenhouse gas than CO2. A compost pit is kept
-      airy, so the food breaks down mainly into CO2 and leaves useful compost.
-      GreenLoop uses 0.60 kg CO2e per kg for landfill and 0.10 for composting.
+      methane, a far stronger greenhouse gas than CO2. A compost pit is
+      kept airy, so the food breaks down mainly into CO2 and leaves
+      useful compost. GreenLoop uses 0.60 kg CO2e per kg for landfill
+      and 0.10 for composting.
     source: "IPCC 2006 Guidelines Vol. 5 (Waste); config/factors.yaml waste_landfill 0.60, waste_composted 0.10 (verify)"
 
   - id: QW5
@@ -285,12 +350,16 @@ questions:
     kind: practical
     linked_actions: [W2, W3]
     text: "Under India's Solid Waste Management Rules 2016, which of these must NOT go into the dry waste bin?"
-    options: ["Newspaper", "A clean plastic bottle", "A broken CFL bulb", "A cardboard box"]
-    answer_index: 2
+    options:
+      - "Newspaper"
+      - "A broken CFL bulb"
+      - "A clean plastic bottle"
+      - "A cardboard box"
+    answer_index: 1
     explanation: >-
       CFL bulbs and tube lights contain mercury, so they are 'domestic
-      hazardous waste' and must be handed over separately. Paper, cardboard
-      and clean plastic are ordinary dry waste.
+      hazardous waste' and must be handed over separately. Paper,
+      cardboard and clean plastic are ordinary dry waste.
     source: "Solid Waste Management Rules 2016: domestic hazardous waste includes CFLs, tube lights, batteries, expired medicines, paint and pesticide containers (verify list)"
 
   - id: QW6
@@ -299,18 +368,21 @@ questions:
     kind: practical
     linked_actions: [W5, W2]
     text: "Why must wet waste be segregated before it goes to a community biogas plant?"
-    options: ["Plastic, glass and metal do not digest and can block or damage the digester",
-              "Biogas plants need plastic to burn", "Segregation only matters for appearance",
-              "Mixed waste produces more gas"]
-    answer_index: 0
+    options:
+      - "Plastic in the digester would raise the gas pressure and risk an explosion"
+      - "It is only a legal formality — digesters slowly break plastic down too"
+      - "Mixed waste produces more gas because there is more material in it"
+      - "Plastic, glass and metal do not digest and can block or damage the digester"
+    answer_index: 3
     explanation: >-
-      A biogas plant relies on microbes digesting food waste without air to
-      make methane-rich gas for cooking or power, plus slurry that can be used
-      as fertiliser. Non-biodegradable items do not digest and can choke or
-      damage the plant, so the system only works if households segregate.
+      A biogas plant relies on microbes digesting food waste without air
+      to make methane-rich gas for cooking or power, plus slurry that
+      can be used as fertiliser. Non-biodegradable items do not digest
+      and can choke or damage the plant, so the system only works if
+      households segregate.
     source: "MNRE waste-to-energy programme / SWM Rules 2016 (segregation at source) (verify)"
 
-  # ============================ WATER ============================
+  # ========================== WATER ==========================
 
   - id: QA1
     topic: water
@@ -318,14 +390,17 @@ questions:
     kind: concept
     linked_actions: []
     text: "Indian city water supply is planned using a standard amount per person per day. For a city with piped water and a sewerage system, what is that norm?"
-    options: ["40 litres per person per day", "70 litres per person per day",
-              "135 litres per person per day", "300 litres per person per day"]
+    options:
+      - "40 litres per person per day"
+      - "70 litres per person per day"
+      - "135 litres per person per day"
+      - "300 litres per person per day"
     answer_index: 2
     explanation: >-
-      The CPHEEO norm for cities with piped water and sewerage is 135 litres
-      per person per day; towns with piped water but no sewerage are planned
-      at 70 lpcd. Pumping and treating that water uses electricity, so
-      wasting water also wastes energy and adds CO2.
+      The CPHEEO norm for cities with piped water and sewerage is 135
+      litres per person per day; towns with piped water but no sewerage
+      are planned at 70 lpcd. Pumping and treating that water uses
+      electricity, so wasting water also wastes energy and adds CO2.
     source: "CPHEEO Manual on Water Supply and Treatment (1999), Table 2.1: 70 / 135 / 150 lpcd (150 = metropolitan and mega cities)"
 
   - id: QA2
@@ -334,12 +409,17 @@ questions:
     kind: practical
     linked_actions: [A1]
     text: "A tap that drips once every second wastes roughly how much water in a day?"
-    options: ["Less than 1 litre", "About 20 litres", "About 200 litres", "About 2,000 litres"]
+    options:
+      - "Less than 1 litre"
+      - "About 20 litres"
+      - "About 200 litres"
+      - "About 2,000 litres"
     answer_index: 1
     explanation: >-
       One drip a second is 86,400 drips a day. At about a quarter of a
-      millilitre per drip that is around 20 litres a day, over 7,000 litres a
-      year, from one tap. A new washer usually fixes it for a few rupees.
+      millilitre per drip that is around 20 litres a day, over 7,000
+      litres a year, from one tap. A new washer usually fixes it for a
+      few rupees.
     source: "USGS Water Science School drip calculator (1 drip ≈ 0.25 mL); arithmetic 86,400 x 0.25 mL = 21.6 L"
 
   - id: QA3
@@ -348,14 +428,16 @@ questions:
     kind: practical
     linked_actions: [A2]
     text: "What does a low-flow aerator fitted to a tap do?"
-    options: ["Heats the water", "Filters out bacteria",
-              "Mixes air into the stream so less water flows but it still feels strong",
-              "Increases water pressure from the mains"]
-    answer_index: 2
+    options:
+      - "Mixes air into the stream so less water flows but it still feels strong"
+      - "Filters out bacteria and dust from the water"
+      - "Raises the water pressure coming from the mains"
+      - "Adds oxygen to the water to make it healthier to drink"
+    answer_index: 0
     explanation: >-
-      An aerator is a small mesh insert screwed onto the tap. It breaks the
-      flow into many small streams mixed with air, so hand-washing and rinsing
-      feel the same while noticeably less water runs.
+      An aerator is a small mesh insert screwed onto the tap. It breaks
+      the flow into many small streams mixed with air, so hand-washing
+      and rinsing feel the same while noticeably less water runs.
     source: "Tap aerator operating principle; SPEC §5 action A2"
 
   - id: QA4
@@ -364,14 +446,16 @@ questions:
     kind: concept
     linked_actions: [A1, A2]
     text: "Why does saving tap water in a city also reduce CO2 emissions?"
-    options: ["Water gives off CO2 when it evaporates",
-              "Pumping, treating and distributing water uses electricity",
-              "Water pipes are made of plastic", "It does not reduce CO2"]
+    options:
+      - "Water gives off CO2 when it evaporates"
+      - "Pumping, treating and distributing water uses electricity"
+      - "Treated water contains dissolved CO2 that escapes at the tap"
+      - "It does not reduce CO2"
     answer_index: 1
     explanation: >-
-      City water is lifted by pumps, treated, and pumped again to homes, and
-      those pumps run on mostly coal-based electricity. GreenLoop counts about
-      0.35 kg CO2 for every 1,000 litres supplied.
+      City water is lifted by pumps, treated, and pumped again to homes,
+      and those pumps run on mostly coal-based electricity. GreenLoop
+      counts about 0.35 kg CO2 for every 1,000 litres supplied.
     source: "config/factors.yaml water_supply = 0.35 kg CO2/kL (verify)"
 
   - id: QA5
@@ -380,14 +464,18 @@ questions:
     kind: practical
     linked_actions: [A4]
     text: "A home RO purifier sends a large share of its input water down the drain as 'reject' water. What is a sensible use for it?"
-    options: ["Drinking it", "Cooking rice with it", "Mopping floors or flushing toilets",
-              "Making baby formula"]
-    answer_index: 2
+    options:
+      - "Drinking it, since it has passed through the purifier"
+      - "Cooking rice and dal with it"
+      - "Making tea, because boiling removes the extra salts"
+      - "Mopping floors or flushing toilets"
+    answer_index: 3
     explanation: >-
-      RO reject water has a high concentration of dissolved salts, so it is
-      not suitable for drinking or cooking, and can harm some plants over
-      time. It is fine for mopping, flushing or washing vehicles. Collecting it
-      in a bucket saves water that would otherwise be pumped and treated.
+      RO reject water has a high concentration of dissolved salts, so it
+      is not suitable for drinking or cooking, and can harm some plants
+      over time. It is fine for mopping, flushing or washing vehicles.
+      Collecting it in a bucket saves water that would otherwise be
+      pumped and treated.
     source: "General RO operating principle (concentrated reject stream); NGT (2019) proceedings on RO water wastage (verify)"
 
   - id: QA6
@@ -396,12 +484,17 @@ questions:
     kind: practical
     linked_actions: [A3]
     text: "In rooftop rainwater harvesting, how much water does 1 mm of rain on a 100 m² roof give, before losses?"
-    options: ["About 1 litre", "About 10 litres", "About 100 litres", "About 1,000 litres"]
+    options:
+      - "About 1 litre"
+      - "About 10 litres"
+      - "About 100 litres"
+      - "About 1,000 litres"
     answer_index: 2
     explanation: >-
-      1 mm of rain over 1 m² is exactly 1 litre, so 100 m² gives 100 litres
-      per mm. A 50 mm downpour on that roof could fill a 5,000-litre tank,
-      minus losses from evaporation and first-flush diversion.
+      1 mm of rain over 1 m² is exactly 1 litre, so 100 m² gives 100
+      litres per mm. A 50 mm downpour on that roof could fill a
+      5,000-litre tank, minus losses from evaporation and first-flush
+      diversion.
     source: "Arithmetic: 0.001 m x 100 m² = 0.1 m³ = 100 L"
 
   # ========================== CONSUMPTION ==========================
@@ -412,13 +505,17 @@ questions:
     kind: concept
     linked_actions: [C1]
     text: "Per kg of food produced and eaten in India, which of these causes by far the most greenhouse gas emissions?"
-    options: ["Rice", "Milk", "Mutton", "Pulses (dal)"]
-    answer_index: 2
+    options:
+      - "Mutton"
+      - "Rice"
+      - "Milk"
+      - "Pulses (dal)"
+    answer_index: 0
     explanation: >-
       Mutton is many times higher than rice or pulses. Goats and sheep
-      release methane as they digest and need a lot of feed. Rice emits more
-      than most other staple crops, because flooded paddy fields also release
-      methane.
+      release methane as they digest and need a lot of feed. Rice emits
+      more than most other staple crops, because flooded paddy fields
+      also release methane.
     source: "Green et al. 2018, Sci. Total Environ. 643:1411-1418, Appendix A Table A4 (mutton vs rice, milk, pulses — exact mutton figure to be confirmed by students); Vetter et al. 2017 (rice methane)"
 
   - id: QC2
@@ -427,12 +524,16 @@ questions:
     kind: practical
     linked_actions: [C1]
     text: "If you replace a mutton meal with a dal-and-rice meal, what usually happens to the meal's emissions?"
-    options: ["They rise", "They fall a lot", "They stay the same", "It depends only on the cooking oil"]
-    answer_index: 1
+    options:
+      - "They rise"
+      - "They stay the same"
+      - "It depends only on the cooking oil"
+      - "They fall a lot"
+    answer_index: 3
     explanation: >-
-      Mutton has many times the emissions of pulses or cereals per kg, so
-      swapping even one meat meal a week for a dal-based meal is one of the
-      simplest diet changes with a real effect.
+      Mutton has many times the emissions of pulses or cereals per kg,
+      so swapping even one meat meal a week for a dal-based meal is one
+      of the simplest diet changes with a real effect.
     source: "Green et al. 2018 Appendix A Table A4; Vetter et al. 2017"
 
   - id: QC3
@@ -441,14 +542,17 @@ questions:
     kind: practical
     linked_actions: [C2]
     text: "Buying local, seasonal vegetables mainly cuts which part of their emissions?"
-    options: ["Transport and cold storage", "The methane from cows",
-              "The electricity used to cook them", "Nothing at all"]
+    options:
+      - "Transport and cold storage"
+      - "The methane from cows"
+      - "The electricity used to cook them"
+      - "Nothing at all"
     answer_index: 0
     explanation: >-
-      Local, in-season produce needs less long-distance transport and less
-      refrigerated storage. For most foods these are a small part of the total
-      though: in Indian life-cycle data, what you eat matters more than how
-      far it travelled.
+      Local, in-season produce needs less long-distance transport and
+      less refrigerated storage. For most foods these are a small part
+      of the total though: in Indian life-cycle data, what you eat
+      matters more than how far it travelled.
     source: "Green et al. 2018 Appendix A Table A4: storage (0.005-0.045) and transport (0.012-0.082) stages, kg CO2e/kg, are small compared with production for most food groups"
 
   - id: QC4
@@ -457,15 +561,18 @@ questions:
     kind: practical
     linked_actions: [C3, E4]
     text: "Why does repairing a working-but-faulty appliance usually save emissions compared with buying a new one?"
-    options: ["Repairs use renewable energy", "It avoids the emissions from making a new appliance",
-              "New appliances always use more electricity", "Repairs are never better"]
-    answer_index: 1
+    options:
+      - "Repair workshops use less electricity than factories"
+      - "A repaired appliance uses less electricity than a new one"
+      - "Spare parts are always made from recycled material"
+      - "It avoids the emissions from making a new appliance"
+    answer_index: 3
     explanation: >-
-      Mining, manufacturing and shipping a new appliance creates emissions
-      before it is ever switched on; repairing avoids them. The exception is a
-      very old, inefficient appliance such as an old refrigerator: replacing it
-      with a 5-star model can save more electricity over its life than it
-      cost to make.
+      Mining, manufacturing and shipping a new appliance creates
+      emissions before it is ever switched on; repairing avoids them.
+      The exception is a very old, inefficient appliance such as an old
+      refrigerator: replacing it with a 5-star model can save more
+      electricity over its life than it cost to make.
     source: "Life-cycle (embodied emissions) principle; BEE star labelling for the efficiency exception"
 
   - id: QC5
@@ -474,14 +581,17 @@ questions:
     kind: practical
     linked_actions: [C5]
     text: "Which habit most reduces the carbon footprint of the clothes you own?"
-    options: ["Buying many cheap items and discarding them quickly",
-              "Wearing clothes for longer and buying fewer new items",
-              "Washing every item after one wear in hot water", "Buying only synthetic fabrics"]
-    answer_index: 1
+    options:
+      - "Wearing clothes for longer and buying fewer new items"
+      - "Buying many cheap items, since cheap clothes use less material"
+      - "Buying only cotton clothes, because natural fibres have no footprint"
+      - "Switching to synthetic-only clothes, because factories use less land than farms"
+    answer_index: 0
     explanation: >-
-      Most of a garment's footprint comes from growing or making the fibre,
-      dyeing and manufacturing. Buying fewer new clothes and wearing each item
-      longer (or buying second-hand) spreads that footprint over more use.
+      Most of a garment's footprint comes from growing or making the
+      fibre, dyeing and manufacturing. Buying fewer new clothes and
+      wearing each item longer (or buying second-hand) spreads that
+      footprint over more use.
     source: "Garment life-cycle principle; UNEP 'Sustainability and Circularity in the Textile Value Chain' (2020) (verify)"
 
   - id: QC6
@@ -490,11 +600,15 @@ questions:
     kind: practical
     linked_actions: [C4, W2]
     text: "Making aluminium from recycled scrap, instead of from raw ore, needs roughly what share of the energy?"
-    options: ["About 5%", "About 50%", "About 90%", "About 150%"]
+    options:
+      - "About 5%"
+      - "About 50%"
+      - "About 90%"
+      - "About 150%"
     answer_index: 0
     explanation: >-
-      Recycled aluminium needs only about 5% of the energy of new aluminium,
-      a saving of about 95%. That is why clean, segregated dry waste such as
-      cans has real value, and why goods made from recycled material can have
-      a much lower footprint.
+      Recycled aluminium needs only about 5% of the energy of new
+      aluminium, a saving of about 95%. That is why clean, segregated
+      dry waste such as cans has real value, and why goods made from
+      recycled material can have a much lower footprint.
     source: "International Aluminium Institute: recycling requires ~5% of the energy of primary production (verify)"
