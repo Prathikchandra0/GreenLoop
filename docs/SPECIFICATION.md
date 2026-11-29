@@ -170,9 +170,13 @@ With 3 per topic, r ≈ 0.72–0.75: at or just under the 0.75 guide value. The 
 
 ## 5. Action catalogue — `config/actions.yaml`
 
-28 actions. Each has: `id`, `topic`, `name`, `description`, `base_saving_kg`, `scaling`, `cost_inr`, `effort` (1–5), `visibility` (1–5), `requires` (preconditions).
+28 actions. Each has: `id`, `topic`, `domain`, `name`, `description`, `formula` (a one-line text explanation), `requires` (preconditions), `excludes`, `cost_inr`, `cost_verify`, `effort` (1–5), `visibility` (1–5, our own judgement — verify) and `awareness_only`.
 
-**Savings must scale with the user's own profile** — LED retrofit saves more in a high-lighting-load household. `scaling` names the rule, e.g. `proportional_to:electricity`, `proportional_to:transport`, `fixed`. Cap scaled savings at the relevant domain footprint (an action cannot save more than the domain emits).
+> **Revised 2026-11-29: `config/actions.yaml` and `greenloop/actions.py` are now authoritative.** The `base_saving_kg` columns in the tables below were rough placeholders written before any cited data existed. Several were inconsistent with it: C1 was 110 kg against a 44 kg/person/yr gap in Green et al., and the water actions exceeded a household's whole water footprint (about 58 kg). Those columns are **retired**. Every saving is now **computed from the household's own data**, `factors.yaml` and the cited or "(verify)" parameters in `actions.yaml`, and each formula fits on one line. The cost and effort columns still apply. Costs are marked verify, and E3 is shown **net of the PM Surya Ghar subsidy** (₹1,80,000 − ₹78,000 = ₹1,02,000).
+>
+> **Awareness-only actions:** W3, W4, C3, C4 and C5. No solid cited per-household CO₂ figure was found for them (one search each). C5's only figure, about 22 kg CO₂e per person per year, came via a secondary source, and another source gives about 3 kg. They have `awareness_only: true` and no saving. The app may show them, but they are **excluded from every CO₂ experiment**, so the CO₂ experiments use **23 actions**.
+
+**Savings must scale with the user's own profile** — LED retrofit saves more in a high-lighting-load household. Each saving is capped at the household's own footprint in the action's `domain` (an action cannot save more than the domain emits). E4 (fridge), E5 (standby) and A1 (leak) are the same for every household, because the generator has no fridge, standby or leak data. A4 scales only with household size.
 
 ### Energy
 | id | Action | base_saving_kg | cost_inr | effort |
@@ -222,7 +226,21 @@ With 3 per topic, r ≈ 0.72–0.75: at or just under the 0.75 guide value. The 
 | C4 | Choose recycled / sustainable-material goods | 80 | 1,000 | 2 |
 | C5 | Reduce new clothing purchases | 100 | 0 | 2 |
 
-**Preconditions** must be enforced: E1 is unavailable if `lighting_type == all_led`; E2/E7 require `has_ac`; W1 requires independent dwelling; T4 requires an existing two-wheeler; A3 requires independent dwelling.
+**Preconditions** (enforced in `actions.py`, revised 2026-11-29):
+
+- E1: not if all-LED.
+- E2 and E7: need AC.
+- E3, E6, W1 and A3: need an independent dwelling.
+- T1: needs a private vehicle whose factor is above the bus factor, which rules out e-two-wheelers.
+- T2: needs a car.
+- T3, T5 and T6: need a private vehicle.
+- T4: needs a petrol two-wheeler as the main or second mode.
+- T7: main mode is not walking/cycling.
+- W1 and W5: not if already composting.
+- W2: not if already segregating.
+- C1: mixed or non_veg_frequent only (eggetarians already eat no meat).
+
+**W1 and W5 are mutually exclusive** (`excludes`), because both divert the same organic waste.
 
 ---
 
@@ -291,6 +309,14 @@ theoretical_saving = Σ_{a ∈ recommended} scaled_saving(u,a)
 ```
 
 Average over ≥30 Monte Carlo repetitions per user to reduce variance.
+
+**Recorded for stage 8 (exp4 sensitivity, 2026-11-29):** besides `k_floor`, B, K, σ and the β coefficients, the sweep must include the key action assumptions in `actions.yaml`: `commute_share_of_km`, `fan_replace_share`, `ac_degrees_raised`, `public_transport_share` and `water_heating_max_share`. It must also include the Module 4 threshold of 1.10× (§8).
+
+**Recorded for stage 6 (2026-11-29, user-approved):**
+1. **Per-domain cap on combined recommendations.** Each action is capped on its own, but overlapping actions can double count: E2 and E7 both cut AC use, all transport actions cut the same km, and C1 and C2 both act on diet. The sum of recommended savings within a domain must not exceed that domain's footprint, for theoretical and realised savings alike.
+2. **Mutually exclusive actions** (`excludes`, e.g. W1/W5) can never both be recommended.
+3. **Robustness run without E3 (rooftop solar).** Repeat the full strategy comparison with E3 removed from the catalogue, so the result cannot be explained by one expensive action. E3 is eligible for 34% of households, with a mean capped saving of 1,362 kg/yr.
+4. **Awareness-only actions** (W3, W4, C3, C4, C5) are excluded from every strategy and every CO₂ metric.
 
 ---
 

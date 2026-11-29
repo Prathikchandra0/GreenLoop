@@ -6,7 +6,63 @@
 - [ ] Open Green et al. 2018 Appendix A, Table A4. Confirm the "Cooking" column, e.g. wheat 0.044, rice 0.042 and pulses 0.242 kg CO₂e/kg, and find which source each column cites. Claude's text extraction lost the source markers.
 - [ ] Confirm the **mutton** total in Green et al. 2018 Appendix A Table A4. Claude's extraction read **85.57 kg CO₂e/kg**, while global averages are about 40. Until it is confirmed, quiz question QC1 gives no number.
 - [ ] Check every quiz `source` marked "(verify)" in `config/quiz.yaml`. These cover the BEE 6%-per-°C figure and the 24 °C default, UJALA 9 W = 60 W, PCRA tips, SWM Rules 2016's hazardous list, E-Waste Rules 2022, the USGS drip size, NGT 2019 on RO water, UNEP textiles 2020, and IAI aluminium at 5%.
+- [ ] Check every `(verify)` parameter and every cost in `config/actions.yaml`, especially:
+  - the PM Surya Ghar ₹78,000 subsidy and the ₹1.8 lakh gross price assumed for 3 kW (pmsuryaghar.gov.in)
+  - CSE's 1,600 kWh per kWp per year
+  - the fridge's 150 kWh/yr (BEE label tables)
+  - the 15% cap on water-heating's share of electricity and the 120 geyser days (CLASP/BEE 2024 survey, water-heater section)
+  - Hyderabad's 800 mm rainfall (IMD normals)
+- [ ] Optional: read the original Hot or Cool 2022 report. If its India clothing figure holds up, C5 could become a CO₂ action again.
+- [ ] In Green et al. Table A4 the printed TOTAL is about 3–10% lower than the sum of the stage columns for most food groups. Check whether this comes from our text extraction or from the table itself.
 - [ ] Replace every remaining `verify: true` entry in `config/factors.yaml` with a checked primary source, or say in the paper that it is unverified.
+
+## Stage 4 revision (2026-11-29)
+
+- **C5 (fewer new clothes) is now awareness-only**, for consistency with W3, W4, C3 and C4. Its 22 kg figure came via a secondary source, and another source says 3 kg. The `clothing` domain and the two clothing parameters were removed. **Result: 23 CO₂ actions and 5 awareness-only (W3, W4, C3, C4, C5)**, 28 in total.
+- C2 median share (5.1%) confirmed by the user.
+- Recorded for stage 8 (SPEC §7): the exp4 sweep must include `commute_share_of_km`, `fan_replace_share`, `ac_degrees_raised`, `public_transport_share` and `water_heating_max_share`, plus the 1.10× Module 4 threshold.
+- Tests: **60 pass**. C5 was removed from the test-household expectations, and a check was added that there are exactly 23 CO₂ actions.
+- Bug found and fixed while removing the clothing parameters: two leftover lines became duplicate `unit`/`source` keys under `local_food_avoided_fraction`. YAML silently kept the wrong source. A new test now rejects duplicate keys in all three config files.
+
+## Stage 4 — action catalogue (2026-11-29) — gate PASSED
+
+**Built**
+- `config/actions.yaml`: 28 actions across 5 topics, plus a `parameters` block. Every parameter has a value, unit and source (or "(verify)"). Every action has a one-line `formula`, `requires`, `domain`, `cost_inr` (with `cost_verify: true`), `effort`, `visibility` and `awareness_only`. The SPEC §5 `base_saving_kg` placeholders are retired.
+- `greenloop/actions.py`: `load_actions`, `is_eligible`, one one-line saving formula per action, `domain_baseline` (the cap), `action_saving`, `household_savings` and `co2_actions`. Datagen constants (LED extra kWh, AC power, cooling season) are imported, not copied.
+- `tests/test_actions.py`: 34 tests. They cover the catalogue structure, the awareness-only set and its exclusion, sources on every parameter, W1/W5 exclusivity, hand-checked test-household savings (19 actions plus 4 for the independent-house version), 24 precondition cases, the cap on 500 synthetic households, two cases where the cap binds (E3, E6), and savings scaling with profile.
+
+**Decisions applied (user, 2026-11-29)**
+- E2 and E7 use datagen's 30-day-month AC kWh: E2 = **147.2**, E7 = **291.4** for the test household.
+- E3 uses one value, **1,600 kWh/kWp/yr** (CSE), and net cost **₹1,02,000** after the ₹78,000 PM Surya Ghar subsidy.
+- E6 has no cited water-heating share, so it assumes a geyser only in the cooler months (120 days, verify) and is capped at 15% of the household's electricity (verify). Test house (independent): **138.7 kg** (was 422).
+- C2 uses the **median** storage+transport share in Table A4, **5.1%**, times 50% avoided, giving **90.8 kg** for the test household. The simple mean (12.4%) was not used: it is dominated by fruit with tiny totals, and would have doubled C2.
+- **Awareness-only: W3, W4, C3, C4** (no solid per-household figure, one search each). **C5 is quantified** from Hot or Cool 2022 at 22 kg CO₂e per person per year × 25% → 22.0 kg for the test household. It gets its own `clothing` domain because clothing is outside the footprint.
+- W1 and W5 are mutually exclusive. Stage 6 notes (per-domain combined cap, a run without E3) are recorded in SPEC §7.
+
+**Test-household savings, kg CO₂e/yr** (4 people, 250 kWh, petrol two-wheeler 400 km, mixed diet, apartment, mixed lighting, AC 4 h/day):
+
+| Action | E1 | E2 | E4 | E5 | E7 | T1 | T3 | T4 | T5 | T6 | T7 | W2 | W5 | A1 | A2 | A4 | C1 | C2 | C5 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Saving | 102.2 | 147.2 | 106.5 | 62.2 | 291.4 | 41.1 | 10.8 | 120.0 | 10.8 | 6.5 | 25.9 | 68.3 | 186.2 | 2.8 | 8.2 | 3.1 | 25.0 | 90.8 | 22.0 |
+
+Independent-house version: E3 2,130.0 (capped), E6 138.7, W1 186.2, A3 22.4.
+
+**Population (seed 42, n=2000), mean saving among eligible households:**
+
+| Action | Eligible | Mean | Notes |
+|---|---|---|---|
+| E3 | 34% | 1,361.7 | |
+| T2 | 29% | 434.2 | |
+| E7 | 34% | 376.5 | |
+| T1 | 58% | 284.0 | |
+| E2 | 34% | 190.2 | |
+| W5 | 93% | 130.5 | |
+| E1 | 53% | 112.2 | |
+| C1 | 46% | 45.1 | 158.0 for the 90th percentile |
+| A1, A2, A3, A4 | | 2.8, 7.0, 22.1, 2.4 | |
+| E4, E5, A1 | | | Same for every household (no fridge, standby or leak data in the generator) |
+
+**Gate:** 28 actions (24 with a CO₂ saving) across all 5 topics. Savings scale with the user's profile; the exceptions are noted above. **Tests: 59 pass.** exp0: all 5 domains pass.
 
 ## Stage 3 revision — 3 per topic, shuffling, distractors (2026-11-29)
 

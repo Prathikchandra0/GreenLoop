@@ -1,0 +1,561 @@
+# GreenLoop — action catalogue  (SPEC §5)
+# ---------------------------------------------------------------------------
+# 28 actions across 5 topics. Every CO2 saving is COMPUTED from the household's
+# own data + config/factors.yaml + the parameters below — there are no fixed
+# "base_saving_kg" numbers any more (the SPEC §5 placeholders were retired on
+# 2026-11-29). The arithmetic lives in greenloop/actions.py; the `formula` text
+# here is the one-line explanation shown in the app and used in the viva.
+#
+# Rules applied by greenloop/actions.py
+#   * An action is only offered if every `requires` condition holds.
+#   * Saving is capped at the household's own footprint for that `domain`
+#     (an action cannot save more than the domain emits).
+#   * awareness_only: true -> no cited per-household CO2 figure exists. The
+#     action is shown in the app with its explanation, but has NO saving and
+#     is EXCLUDED from every CO2 experiment.
+#   * `excludes` lists actions that do the same job (cannot both be recommended).
+#
+# Costs are rough Indian retail figures and all need checking: cost_verify: true.
+# effort (1-5) is from SPEC §5. visibility (1-5: how visible the action is to
+# neighbours) is our own judgement — VERIFY with the supervisor.
+# "(verify)" in a source = students must confirm before the viva.
+# ---------------------------------------------------------------------------
+
+# =========================== PARAMETERS ===========================
+# Every assumption used by a formula. Values taken from datagen.py are listed
+# for documentation only — actions.py imports them from datagen so there is a
+# single source of truth.
+parameters:
+
+  # ---- from datagen.py (do not edit here) ----
+  light_extra_kwh_month:
+    value: {incandescent: 25.0, cfl: 10.0, mixed: 12.0, all_led: 0.0}
+    unit: kWh / household / month above an all-LED home
+    source: "greenloop/datagen.py LIGHT_EXTRA_KWH (generator assumption; verify)"
+  ac_power_kw:
+    value: 1.2
+    unit: kW
+    source: "greenloop/datagen.py AC_POWER_KW — typical 1.5-ton split AC (verify: BEE)"
+  ac_season_fraction:
+    value: 0.5
+    unit: fraction of the year
+    source: "greenloop/datagen.py AC_SEASON_FRACTION (~6 months cooling, Hyderabad; verify: IMD)"
+
+  # ---- energy ----
+  ac_saving_per_degree:
+    value: 0.06
+    unit: fraction of AC electricity per 1 °C raised
+    source: "Bureau of Energy Efficiency (same figure as quiz QE4) (verify)"
+  ac_degrees_raised:
+    value: 4
+    unit: °C (from 20 °C to 24 °C)
+    source: "Action definition. ASSUMES the household currently sets 20 °C; the app should ask the real setting (verify)"
+  solar_kw:
+    value: 3.0
+    unit: kWp
+    source: "Action definition (3 kW system, the size that receives the maximum PM Surya Ghar subsidy)"
+  solar_kwh_per_kwp_year:
+    value: 1600
+    unit: kWh / kWp / year
+    source: "CSE (Centre for Science and Environment) rooftop solar report: ~1,600 units per kW per year; consistent with MNRE consumer FAQ 4-5.5 units/kWp on a clear day (verify)"
+  fridge_kwh_saved_year:
+    value: 150
+    unit: kWh / year
+    source: "Assumed gap between an ageing low-star fridge and a 5-star model — NOT YET SOURCED; check BEE star-label kWh/year tables (verify)"
+  standby_watts:
+    value: 10
+    unit: W
+    source: "Typical set-top box standby (same figure as quiz QE5) (verify)"
+  hot_water_l_per_person_day:
+    value: 25
+    unit: litres / person / day
+    source: "Assumption (verify)"
+  hot_water_temp_rise_c:
+    value: 20
+    unit: °C
+    source: "Assumption: ~20 °C mains water heated to ~40 °C (verify)"
+  kwh_per_litre_per_degree:
+    value: 0.001163
+    unit: kWh / (litre · °C)
+    source: "Physics: specific heat of water 4.186 kJ/(kg·K) / 3600"
+  water_heating_days_year:
+    value: 120
+    unit: days / year
+    source: "Assumption: electric geyser used only in the cooler months (~Nov-Feb in Hyderabad). No cited share of Indian household electricity used for water heating was found; CLASP/BEE Residential Energy Consumption Survey (2024) has a water-heater section to check (verify)"
+  solar_water_heater_fraction:
+    value: 0.7
+    unit: fraction of hot-water energy supplied by the sun
+    source: "Assumption (verify)"
+  water_heating_max_share:
+    value: 0.15
+    unit: fraction of the household's own annual electricity
+    source: "CAP. No cited value found; set so E6 can never claim more than 15% of a household's electricity. Replace with CLASP/BEE 2024 end-use share when checked (verify)"
+  fan_kw:
+    value: 0.06
+    unit: kW
+    source: "Typical ceiling fan 50-75 W (same as quiz QE6) (verify)"
+  fan_replace_share:
+    value: 0.5
+    unit: fraction of AC hours replaced by a fan
+    source: "Assumption (verify)"
+
+  # ---- transport ----
+  public_transport_share:
+    value: 0.4286        # = 3/7
+    unit: fraction of km switched
+    source: "Action definition: 3 of 7 days, assuming travel is spread evenly over the week (verify)"
+  commute_share_of_km:
+    value: 0.6
+    unit: fraction of main-mode km that is commuting
+    source: "Assumption (verify; Census 2011 'other workers by distance' / city CMP surveys)"
+  carpool_reduction:
+    value: 0.5
+    unit: fraction of commute emissions removed
+    source: "Arithmetic: one car instead of two (quiz QT3)"
+  short_trip_km_share:
+    value: 0.05
+    unit: fraction of main-mode km in trips under 2 km
+    source: "Assumption (verify)"
+  errand_km_saved_share:
+    value: 0.05
+    unit: fraction of main-mode km saved by combining errands
+    source: "Assumption (verify)"
+  maintenance_fuel_saving:
+    value: 0.03
+    unit: fraction of fuel saved by correct tyre pressure and servicing
+    source: "Assumption; PCRA fuel-saving guidance (verify)"
+  wfh_days_fraction:
+    value: 0.2
+    unit: fraction of commute days (1 of 5 working days)
+    source: "Action definition"
+
+  # ---- waste ---- (uses factors.yaml waste factors and MSW composition only)
+
+  # ---- water ----
+  leak_litres_per_day:
+    value: 21.6
+    unit: litres / day (one tap dripping once a second)
+    source: "USGS drip calculator, 1 drip ≈ 0.25 mL (same as quiz QA2)"
+  tap_share_of_water:
+    value: 0.3
+    unit: fraction of household water drawn from taps fitted with aerators
+    source: "Assumption (verify)"
+  aerator_flow_reduction:
+    value: 0.4
+    unit: fraction of tap flow removed
+    source: "Assumption (verify)"
+  roof_area_m2:
+    value: 100
+    unit: m²
+    source: "Assumption for an independent house (verify)"
+  annual_rainfall_m:
+    value: 0.8
+    unit: m / year
+    source: "Hyderabad annual normal ~756-860 mm across sources; 800 mm used (verify against IMD normals)"
+  runoff_coefficient:
+    value: 0.8
+    unit: fraction of rain collected
+    source: "Typical value for hard roofs (verify; CGWB rainwater harvesting manual)"
+  ro_purified_l_per_person_day:
+    value: 3
+    unit: litres / person / day
+    source: "Assumption: drinking + cooking water (verify)"
+  ro_reject_per_litre:
+    value: 2
+    unit: litres rejected per litre purified
+    source: "Assumption for a typical domestic RO unit (verify; NGT 2019 proceedings)"
+
+  # ---- consumption ----
+  local_food_transport_storage_share:
+    value: 0.0514
+    unit: fraction of a food's life-cycle emissions from storage + transport
+    source: "Green et al. 2018 Appendix A Table A4: MEDIAN over 34 food groups of (storage + transport) / total = 0.051. The simple mean is 0.124 but is dominated by fruit whose totals are tiny; rice, dairy and meat are all below 0.04"
+  local_food_avoided_fraction:
+    value: 0.5
+    unit: fraction of storage + transport emissions avoided by buying local & seasonal
+    source: "Assumption: local food is still transported and stored, just less (verify)"
+
+
+# ============================ ACTIONS ============================
+actions:
+
+  # ---------------------------- ENERGY ----------------------------
+  - id: E1
+    topic: energy
+    domain: electricity
+    name: "Replace all bulbs with LED"
+    description: "Swap remaining incandescent bulbs and CFLs for LEDs."
+    formula: "extra lighting kWh/month for your bulb type x 12 x grid factor"
+    requires: {lighting_type_not: [all_led]}
+    cost_inr: 1500
+    cost_verify: true
+    effort: 1
+    visibility: 1
+    awareness_only: false
+
+  - id: E2
+    topic: energy
+    domain: electricity
+    name: "Set AC to 24 °C instead of 20 °C"
+    description: "Raise the AC thermostat by 4 degrees."
+    formula: "your AC kWh/yr x 6% per °C x 4 °C x grid factor"
+    requires: {has_ac: true}
+    cost_inr: 0
+    cost_verify: true
+    effort: 2
+    visibility: 1
+    awareness_only: false
+
+  - id: E3
+    topic: energy
+    domain: electricity
+    name: "Rooftop solar PV (3 kW)"
+    description: "Install a 3 kW grid-connected rooftop solar system with net metering."
+    formula: "min(3 kW x 1,600 kWh per kW per year, your yearly kWh) x grid factor"
+    requires: {dwelling_type: [independent]}
+    cost_inr: 102000
+    cost_note: "NET of subsidy: assumed gross ₹1,80,000 (market quotes range ~₹1.5-2.4 lakh) minus PM Surya Ghar central subsidy ₹78,000 for 3 kW (₹30,000/kW for the first 2 kW + ₹18,000 for the 3rd). State top-ups ignored. Check the official pmsuryaghar.gov.in portal (verify)"
+    cost_verify: true
+    effort: 5
+    visibility: 5
+    awareness_only: false
+
+  - id: E4
+    topic: energy
+    domain: electricity
+    name: "Upgrade to a 5-star refrigerator"
+    description: "Replace an ageing low-star fridge with a BEE 5-star model."
+    formula: "150 kWh/yr saved x grid factor"
+    requires: {}
+    cost_inr: 25000
+    cost_verify: true
+    effort: 3
+    visibility: 2
+    awareness_only: false
+
+  - id: E5
+    topic: energy
+    domain: electricity
+    name: "Eliminate standby power draw"
+    description: "Switch off TVs, set-top boxes and chargers at the plug."
+    formula: "10 W x 24 h x 365 days / 1000 x grid factor"
+    requires: {}
+    cost_inr: 0
+    cost_verify: true
+    effort: 2
+    visibility: 1
+    awareness_only: false
+
+  - id: E6
+    topic: energy
+    domain: electricity
+    name: "Solar water heater"
+    description: "Replace electric geyser heating with a rooftop solar water heater."
+    formula: "min(people x 25 L x 20 °C x 0.001163 kWh x 120 days x 70% solar, 15% of your yearly kWh) x grid factor"
+    requires: {dwelling_type: [independent]}
+    cost_inr: 25000
+    cost_verify: true
+    effort: 4
+    visibility: 4
+    awareness_only: false
+
+  - id: E7
+    topic: energy
+    domain: electricity
+    name: "Use a ceiling fan in place of AC where viable"
+    description: "Replace half of your AC hours with a ceiling fan."
+    formula: "50% of your AC hours x (1.2 kW AC - 0.06 kW fan) x grid factor"
+    requires: {has_ac: true}
+    cost_inr: 0
+    cost_verify: true
+    effort: 2
+    visibility: 1
+    awareness_only: false
+
+  # --------------------------- TRANSPORT ---------------------------
+  - id: T1
+    topic: transport
+    domain: transport
+    name: "Public transport 3 days/week"
+    description: "Take the bus or metro instead of your vehicle on 3 days a week."
+    formula: "3/7 of your km x (your vehicle factor - bus factor)"
+    requires: {private_vehicle: true, own_factor_above_bus: true}
+    cost_inr: 0
+    cost_verify: true
+    effort: 3
+    visibility: 3
+    awareness_only: false
+
+  - id: T2
+    topic: transport
+    domain: transport
+    name: "Carpool for commute"
+    description: "Share your commute car with one colleague."
+    formula: "60% of your km (commute) x your car factor x 50%"
+    requires: {owns_car: true}
+    cost_inr: 0
+    cost_verify: true
+    effort: 3
+    visibility: 3
+    awareness_only: false
+
+  - id: T3
+    topic: transport
+    domain: transport
+    name: "Walk/cycle trips under 2 km"
+    description: "Walk or cycle for short trips instead of driving."
+    formula: "5% of your km x your vehicle factor"
+    requires: {private_vehicle: true}
+    cost_inr: 0
+    cost_verify: true
+    effort: 2
+    visibility: 3
+    awareness_only: false
+
+  - id: T4
+    topic: transport
+    domain: transport
+    name: "Switch to electric two-wheeler"
+    description: "Replace a petrol two-wheeler with an electric one."
+    formula: "your petrol two-wheeler km x (0.045 - 0.020)"
+    requires: {has_petrol_two_wheeler: true}
+    cost_inr: 90000
+    cost_verify: true
+    effort: 4
+    visibility: 4
+    awareness_only: false
+
+  - id: T5
+    topic: transport
+    domain: transport
+    name: "Combine errands into one trip"
+    description: "Plan errands together so the vehicle makes fewer, longer trips."
+    formula: "5% of your km x your vehicle factor"
+    requires: {private_vehicle: true}
+    cost_inr: 0
+    cost_verify: true
+    effort: 1
+    visibility: 1
+    awareness_only: false
+
+  - id: T6
+    topic: transport
+    domain: transport
+    name: "Maintain tyre pressure and servicing"
+    description: "Keep tyres at the right pressure and service the vehicle on time."
+    formula: "3% x your km x your vehicle factor"
+    requires: {private_vehicle: true}
+    cost_inr: 1000
+    cost_verify: true
+    effort: 1
+    visibility: 1
+    awareness_only: false
+
+  - id: T7
+    topic: transport
+    domain: transport
+    name: "Work from home one day/week"
+    description: "Skip the commute one day a week."
+    formula: "60% of your km (commute) x 1/5 x your mode factor"
+    requires: {primary_mode_not: [walk_cycle]}
+    cost_inr: 0
+    cost_verify: true
+    effort: 2
+    visibility: 1
+    awareness_only: false
+
+  # ----------------------------- WASTE -----------------------------
+  - id: W1
+    topic: waste
+    domain: waste
+    name: "Home composting of food waste"
+    description: "Compost kitchen and garden waste at home."
+    formula: "your waste kg/yr x 51% organic x (0.60 landfill - 0.10 compost)"
+    requires: {dwelling_type: [independent], composts: false}
+    excludes: [W5]
+    cost_inr: 1200
+    cost_verify: true
+    effort: 3
+    visibility: 3
+    awareness_only: false
+
+  - id: W2
+    topic: waste
+    domain: waste
+    name: "Segregate dry and wet waste"
+    description: "Keep dry (recyclable) waste separate so it can be recycled."
+    formula: "your waste kg/yr x 17% recyclable x (0.60 landfill - 0.05 recycled)"
+    requires: {segregates_waste: false}
+    cost_inr: 200
+    cost_verify: true
+    effort: 2
+    visibility: 3
+    awareness_only: false
+
+  - id: W3
+    topic: waste
+    domain: waste
+    name: "Route e-waste to an authorised recycler"
+    description: "Give old phones, chargers and electronics to an authorised e-waste collector."
+    formula: "AWARENESS ONLY — no cited per-household CO2 figure found"
+    awareness_note: "One search (2026-11-29) found national e-waste totals and one CDM project's avoided emissions, but no per-household or per-kg figure for India. The main benefit (toxic pollution avoided) is not a CO2 benefit."
+    requires: {}
+    cost_inr: 0
+    cost_verify: true
+    effort: 2
+    visibility: 2
+    awareness_only: true
+
+  - id: W4
+    topic: waste
+    domain: waste
+    name: "Refuse single-use plastic"
+    description: "Carry a bag and bottle; refuse plastic carry bags, straws and cutlery."
+    formula: "AWARENESS ONLY — no cited CO2e factor for avoided plastic production found"
+    awareness_note: "One search found India's per-capita plastic consumption (~11 kg/yr, MoHUA via PIB 2022) but no cited CO2e per kg of avoided plastic. Plastic in landfill emits almost nothing, so the benefit is upstream and needs a production factor."
+    requires: {}
+    cost_inr: 150
+    cost_verify: true
+    effort: 1
+    visibility: 3
+    awareness_only: true
+
+  - id: W5
+    topic: waste
+    domain: waste
+    name: "Join a community biogas / waste-to-energy scheme"
+    description: "Send segregated wet waste to a community biogas plant."
+    formula: "your waste kg/yr x 51% organic x (0.60 landfill - 0.10)"
+    formula_note: "Uses the compost factor (0.10) as a stand-in for anaerobic digestion — no separate biogas factor in factors.yaml (verify)"
+    requires: {composts: false}
+    excludes: [W1]
+    cost_inr: 500
+    cost_verify: true
+    effort: 3
+    visibility: 4
+    awareness_only: false
+
+  # ----------------------------- WATER -----------------------------
+  - id: A1
+    topic: water
+    domain: water
+    name: "Repair leaking taps"
+    description: "Replace the washer on a dripping tap."
+    formula: "21.6 L/day x 365 / 1000 x 0.35 kg per kL"
+    formula_note: "Assumes one tap dripping once a second (no leak data in the generator)"
+    requires: {}
+    cost_inr: 500
+    cost_verify: true
+    effort: 1
+    visibility: 1
+    awareness_only: false
+
+  - id: A2
+    topic: water
+    domain: water
+    name: "Install low-flow aerators"
+    description: "Fit aerators to kitchen and bathroom taps."
+    formula: "your water kL/yr x 30% from taps x 40% less flow x 0.35 kg per kL"
+    requires: {}
+    cost_inr: 800
+    cost_verify: true
+    effort: 2
+    visibility: 1
+    awareness_only: false
+
+  - id: A3
+    topic: water
+    domain: water
+    name: "Rainwater harvesting"
+    description: "Collect roof rainwater in a tank or recharge pit."
+    formula: "min(100 m² x 0.8 m rain x 80% runoff, your water kL/yr) x 0.35 kg per kL"
+    requires: {dwelling_type: [independent]}
+    cost_inr: 15000
+    cost_verify: true
+    effort: 4
+    visibility: 4
+    awareness_only: false
+
+  - id: A4
+    topic: water
+    domain: water
+    name: "Reuse RO reject water"
+    description: "Collect RO reject water for mopping, flushing or washing vehicles."
+    formula: "people x 3 L purified/day x 2 L reject per L x 365 / 1000 x 0.35 kg per kL"
+    formula_note: "Assumes the household has an RO purifier (not in the generator)"
+    requires: {}
+    cost_inr: 0
+    cost_verify: true
+    effort: 2
+    visibility: 1
+    awareness_only: false
+
+  # -------------------------- CONSUMPTION --------------------------
+  - id: C1
+    topic: consumption
+    domain: diet
+    name: "One meat-free day per week"
+    description: "Eat vegetarian one day a week."
+    formula: "(your diet factor - vegetarian factor) / 7 x people"
+    requires: {diet_type: [mixed, non_veg_frequent]}
+    requires_note: "Eggetarian households already eat no meat, so the action does not apply"
+    cost_inr: 0
+    cost_verify: true
+    effort: 2
+    visibility: 2
+    awareness_only: false
+
+  - id: C2
+    topic: consumption
+    domain: diet
+    name: "Buy local and seasonal produce"
+    description: "Prefer local, in-season fruit and vegetables."
+    formula: "your diet kg CO2e/yr x 5.1% (storage + transport) x 50% avoided"
+    requires: {}
+    cost_inr: 0
+    cost_verify: true
+    effort: 2
+    visibility: 2
+    awareness_only: false
+
+  - id: C3
+    topic: consumption
+    domain: consumption
+    name: "Repair rather than replace appliances"
+    description: "Repair faulty appliances instead of buying new ones."
+    formula: "AWARENESS ONLY — no cited per-household figure found"
+    awareness_note: "One search found per-appliance manufacturing emissions (~300-400 kg CO2e for a fridge or washing machine, Ethical Consumer) but no figure for how often a household avoids a replacement by repairing, so no per-household saving can be cited."
+    requires: {}
+    cost_inr: 2000
+    cost_verify: true
+    effort: 3
+    visibility: 2
+    awareness_only: true
+
+  - id: C4
+    topic: consumption
+    domain: consumption
+    name: "Choose recycled / sustainable-material goods"
+    description: "Prefer products made from recycled or sustainable materials."
+    formula: "AWARENESS ONLY — no cited per-household figure found"
+    awareness_note: "One search found only calculator tools (EPA ReCon) that need purchase quantities, which the generator does not have."
+    requires: {}
+    cost_inr: 1000
+    cost_verify: true
+    effort: 2
+    visibility: 2
+    awareness_only: true
+
+  - id: C5
+    topic: consumption
+    domain: consumption
+    name: "Reduce new clothing purchases"
+    description: "Buy fewer new clothes and wear each item for longer."
+    formula: "AWARENESS ONLY — no solid cited per-household figure"
+    awareness_note: "Made awareness-only on 2026-11-29 for consistency with W3, W4, C3, C4. The only figure found (Hot or Cool Institute 2022, ~22 kg CO2e per person per year for fashion consumption in India) was read via a secondary source (texfash.com), and another source gives ~3 kg. Clothing is also outside Module 1's footprint domains."
+    requires: {}
+    cost_inr: 0
+    cost_verify: true
+    effort: 2
+    visibility: 2
+    awareness_only: true
