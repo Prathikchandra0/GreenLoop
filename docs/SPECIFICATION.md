@@ -48,6 +48,8 @@ Every entry carries `value`, `unit`, `source`, `verify`.
 | `water_supply` | 0.35 **VERIFY** | kg CO₂ / kilolitre |
 | `lpg` | 2.98 **VERIFY** | kg CO₂ / kg LPG |
 
+**LPG is deliberately excluded from the footprint (decided 2026-11-29).** Green et al. 2018, Appendix A Table A4 includes a separate **Cooking** stage in every food group's factor, in kg CO₂e per kg of food. Its footnote says the total adds production, storage, transport, processing & packaging, **cooking** and household waste. Cooking energy is therefore already inside the diet domain, and counting LPG as well would double count it. The `lpg` factor is kept in `factors.yaml` for reference only. *Caveat for the paper:* Table A4 does not name a cooking fuel, so we have not checked whether its per-kg cooking values match real Indian household LPG use.
+
 ### Validation anchors (revised 2026-11-29)
 `exp0` checks each domain **separately** against its own published statistic. Each one passes or fails on its own. Anchors, acceptance ranges and citations are in `factors.yaml → validation`.
 
@@ -116,6 +118,8 @@ Returns per-domain kg CO₂e/year plus total:
 | Diet | `diet_factor × household_size` |
 | Waste | `waste_kg_day × 365 × effective_factor`, with `effective_factor = organic_share × (composts ? composted : landfill) + recyclable_share × (segregates ? recycled : landfill) + (1 − organic − recyclable) × landfill`. `waste_landfill` is a mixed-waste factor, so any mass not diverted uses it unchanged |
 | Water | `water_kl_month × 12 × water_supply` |
+
+No cooking-fuel (LPG) term: cooking is already inside the diet factors (see §1).
 
 **Unit test:** a hand-calculated test household (approved 2026-11-29) must reproduce to within 1 kg. The `CLAUDE.md` §2 example is illustrative only and is not used as a test.
 
@@ -267,6 +271,7 @@ Average over ≥30 Monte Carlo repetitions per user to reduce variance.
 
 - Aggregate users by `ward_id`: mean total footprint, per-domain means, mean knowledge per topic, adoption rate.
 - Identify each ward's **main emission problem** = the domain whose per-capita value is furthest **above the city average** (largest ward ÷ city ratio), *not* its largest raw domain. Diet is the largest raw domain everywhere, so the raw rule would be uninformative (approved 2026-11-29). Also identify its **weakest knowledge topic**.
+- **Threshold (recorded 2026-11-29; implement at stage 9):** a domain counts as the ward's main problem only if its ratio to the city average is **≥ 1.10**. If no domain reaches 1.10×, label the ward **"no single domain stands out"**. Without this, peri-urban wards would be labelled "water" or "diet" at 1.00–1.02×, which is meaningless. The threshold goes in the `exp4` sensitivity notes.
 - Emit a priority recommendation per ward: *"Ward 7 — highest emissions, transport-dominated, weakest topic: transport. Prioritise transport awareness."*
 - Optional and simple: K-means on ward feature vectors into 3–4 "sustainability archetypes", reported with silhouette score. Keep it optional; drop it if it complicates the viva.
 

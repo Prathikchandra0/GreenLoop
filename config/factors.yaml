@@ -152,11 +152,22 @@ water:
     source: "To confirm — pumping + treatment energy of Indian municipal supply x grid_india"
     verify: true
 
+# LPG — DELIBERATELY EXCLUDED from Module 1 (decided 2026-11-29).
+# Reason: avoid double counting. Green et al. 2018, Appendix A, Table A4 gives,
+# for each of 36 food groups, a separate "Cooking" stage in kg CO2e per kg food
+# (e.g. wheat 0.044, rice 0.042, pulses 0.242, poultry 0.272, potato 0.252),
+# and its footnote states the total = edible production + storage + transport
+# + processing & packaging + COOKING + household waste. Our diet factors are
+# those totals, so cooking energy is already inside the diet domain.
+# Caveat: Table A4 does not name a cooking fuel, and the per-column source
+# markers were not legible in the text we extracted; whether these per-kg
+# cooking values match real Indian household LPG use is not verified.
+# The factor below is kept for reference only; no household has an LPG field.
 fuel:
   lpg:
     value: 2.98
     unit: kg CO2 / kg LPG
-    source: "IPCC 2006 Guidelines Vol. 2 (Energy), default LPG combustion factor"
+    source: "IPCC 2006 Guidelines Vol. 2 (Energy), default LPG combustion factor — UNUSED, see note above"
     verify: true
 
 # ---------------------------------------------------------------------------

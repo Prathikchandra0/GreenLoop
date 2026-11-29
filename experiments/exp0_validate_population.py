@@ -25,8 +25,9 @@ evidence that the synthetic city is realistic.
 HEADLINE per-capita = population-weighted: total emissions / total people
 (how national per-capita figures are computed).
 
-The footprint arithmetic is a temporary copy of the SPEC §3 formulas
-(`_stage1_footprint`), to be replaced by greenloop/footprint.py at stage 2.
+Footprints come from Module 1 (greenloop/footprint.py). During stage 1 this
+script used a temporary copy of the formulas; tests/test_footprint_equivalence.py
+proves footprint.py reproduces that copy bit-for-bit.
 """
 
 from __future__ import annotations
@@ -36,60 +37,15 @@ import json
 import sys
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
-import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))                      # so `import greenloop` works when run as a script
 from greenloop.datagen import generate_population  # noqa: E402
+from greenloop.footprint import DOMAINS, compute_footprints, load_factors, load_validation  # noqa: E402
 
-DOMAINS = ["electricity", "transport", "diet", "waste", "water"]
 TRIPS_PER_DAY = 2      # assumption for converting km/month into trip length (out and back)
 DAYS_PER_MONTH = 30
-
-
-def load_config(path=ROOT / "config" / "factors.yaml"):
-    """
-    Returns (factors, validation):
-      factors    — flat {key: value}, e.g. {'grid_india': 0.71, 'mixed': 883.3, ...}
-      validation — the `validation` section as-is (value, accept_range, source ...)
-    """
-    raw = yaml.safe_load(open(path, encoding="utf-8"))
-    validation = raw.pop("validation")
-    factors = {key: entry["value"] for group in raw.values() for key, entry in group.items()}
-    return factors, validation
-
-
-def _stage1_footprint(df: pd.DataFrame, f: dict) -> pd.DataFrame:
-    """
-    Household footprint per domain in kg CO2e / year, using SPEC §3 formulas.
-    TEMPORARY — superseded by greenloop/footprint.py at stage 2.
-    """
-    out = pd.DataFrame(index=df.index)
-    # Electricity: kWh/month x 12 months x grid factor
-    out["electricity"] = df["electricity_kwh_month"] * 12 * f["grid_india"]
-    # Transport: sum over the primary and (optional) secondary modes
-    prim = df["primary_mode"].map(f) * df["km_month"]
-    sec = df["secondary_mode"].map(f).fillna(0.0) * df["secondary_km_month"]  # 'none' -> 0
-    out["transport"] = (prim + sec) * 12
-    # Diet: per-person factor x number of people
-    out["diet"] = df["diet_type"].map(f) * df["household_size"]
-    # Waste: household kg/day x 365 x effective factor.
-    #   effective = organic share  x (compost factor if composts else landfill)
-    #             + recyclable share x (recycle factor if segregates else landfill)
-    #             + rest (inert)     x landfill
-    # waste_landfill is a factor for MIXED waste, so un-diverted mass uses it as-is.
-    org, rec = f["msw_organic_share"], f["msw_recyclable_share"]
-    rest = 1.0 - org - rec
-    org_f = np.where(df["composts"], f["waste_composted"], f["waste_landfill"])
-    rec_f = np.where(df["segregates_waste"], f["waste_recycled"], f["waste_landfill"])
-    eff = org * org_f + rec * rec_f + rest * f["waste_landfill"]
-    out["waste"] = df["waste_kg_day"] * 365 * eff
-    # Water: kL/month x 12 x supply factor
-    out["water"] = df["water_kl_month"] * 12 * f["water_supply"]
-    out["total"] = out[DOMAINS].sum(axis=1)
-    return out
 
 
 def domain_checks(pop: pd.DataFrame, fp: pd.DataFrame, val: dict) -> dict:
@@ -129,9 +85,9 @@ def main():
     (ROOT / "results").mkdir(exist_ok=True)
     (ROOT / "figures").mkdir(exist_ok=True)
 
-    f, val = load_config()
+    f, val = load_factors(), load_validation()
     pop = generate_population(args.n, args.seed)
-    fp = _stage1_footprint(pop, f)
+    fp = compute_footprints(pop, f)                 # Module 1
 
     checks = domain_checks(pop, fp, val)
     all_passed = all(c["passed"] for c in checks.values())
