@@ -1,0 +1,195 @@
+{
+  "seed": 42,
+  "n_households": 2000,
+  "monte_carlo_reps": 30,
+  "constraints": {
+    "K": 5,
+    "budget_inr": 10000,
+    "effort_cap": 12,
+    "k_floor": 0.3
+  },
+  "p_adopt_out_of_fold_auc_vs_training_labels": 0.6169,
+  "never_affordable_actions_check": [
+    "A3",
+    "E3",
+    "E4",
+    "E6",
+    "T4"
+  ],
+  "strategies": {
+    "random": {
+      "mean_realised_kg": 124.87,
+      "ci95_realised": [
+        119.11,
+        130.63
+      ],
+      "median_realised_kg": 79.68,
+      "mean_theoretical_kg": 394.66,
+      "ci95_theoretical": [
+        377.75,
+        411.57
+      ],
+      "realised_over_theoretical": 0.3164,
+      "gap_theoretical_minus_realised_kg": 269.78,
+      "mean_adoption_share_of_recommended": 0.3282,
+      "mean_n_recommended": 5.0,
+      "mean_cost_inr": 1527.2,
+      "mean_effort": 9.65,
+      "top_actions_share_of_households": {
+        "A2": 0.443,
+        "C2": 0.44,
+        "A4": 0.432,
+        "E5": 0.425,
+        "A1": 0.414,
+        "T7": 0.39,
+        "W5": 0.387,
+        "W2": 0.308,
+        "T6": 0.241,
+        "E1": 0.239
+      }
+    },
+    "max_saving": {
+      "mean_realised_kg": 256.5,
+      "ci95_realised": [
+        245.27,
+        267.73
+      ],
+      "median_realised_kg": 158.91,
+      "mean_theoretical_kg": 822.77,
+      "ci95_theoretical": [
+        788.75,
+        856.79
+      ],
+      "realised_over_theoretical": 0.3117,
+      "gap_theoretical_minus_realised_kg": 566.27,
+      "mean_adoption_share_of_recommended": 0.3145,
+      "mean_n_recommended": 5.0,
+      "mean_cost_inr": 1394.5,
+      "mean_effort": 10.96,
+      "top_actions_share_of_households": {
+        "C2": 0.69,
+        "E5": 0.645,
+        "W5": 0.561,
+        "E1": 0.477,
+        "T1": 0.472,
+        "T7": 0.392,
+        "W2": 0.36,
+        "E7": 0.308,
+        "T2": 0.27,
+        "E2": 0.246
+      }
+    },
+    "cost_effective": {
+      "mean_realised_kg": 222.9,
+      "ci95_realised": [
+        211.26,
+        234.55
+      ],
+      "median_realised_kg": 109.39,
+      "mean_theoretical_kg": 715.58,
+      "ci95_theoretical": [
+        680.14,
+        751.02
+      ],
+      "realised_over_theoretical": 0.3115,
+      "gap_theoretical_minus_realised_kg": 492.68,
+      "mean_adoption_share_of_recommended": 0.3129,
+      "mean_n_recommended": 5.0,
+      "mean_cost_inr": 128.7,
+      "mean_effort": 10.95,
+      "top_actions_share_of_households": {
+        "C2": 0.8,
+        "E5": 0.784,
+        "T7": 0.78,
+        "T1": 0.57,
+        "A4": 0.328,
+        "E7": 0.326,
+        "E2": 0.286,
+        "T2": 0.286,
+        "C1": 0.28,
+        "T3": 0.249
+      }
+    },
+    "greenloop": {
+      "mean_realised_kg": 256.94,
+      "ci95_realised": [
+        245.72,
+        268.16
+      ],
+      "median_realised_kg": 160.56,
+      "mean_theoretical_kg": 815.76,
+      "ci95_theoretical": [
+        781.88,
+        849.63
+      ],
+      "realised_over_theoretical": 0.315,
+      "gap_theoretical_minus_realised_kg": 558.81,
+      "mean_adoption_share_of_recommended": 0.3204,
+      "mean_n_recommended": 5.0,
+      "mean_cost_inr": 1222.4,
+      "mean_effort": 10.85,
+      "top_actions_share_of_households": {
+        "W5": 0.746,
+        "E5": 0.673,
+        "C2": 0.664,
+        "E1": 0.486,
+        "T1": 0.466,
+        "T7": 0.397,
+        "W2": 0.376,
+        "E7": 0.312,
+        "T2": 0.264,
+        "E2": 0.253
+      }
+    }
+  },
+  "comparisons": {
+    "greenloop_vs_max_saving": {
+      "mean_difference_kg": 0.44,
+      "ci95_difference": [
+        -0.09,
+        0.98
+      ],
+      "relative_difference": 0.0017,
+      "wilcoxon_statistic": 209492.5,
+      "wilcoxon_p_two_sided": 0.336742684895567,
+      "cliffs_delta": 0.0024,
+      "cliffs_magnitude": "negligible",
+      "share_households_greenloop_higher": 0.2325,
+      "share_households_equal": 0.534
+    },
+    "greenloop_vs_cost_effective": {
+      "mean_difference_kg": 34.04,
+      "ci95_difference": [
+        32.48,
+        35.6
+      ],
+      "relative_difference": 0.1527,
+      "wilcoxon_statistic": 54459.0,
+      "wilcoxon_p_two_sided": 7.331680758461069e-256,
+      "cliffs_delta": 0.2208,
+      "cliffs_magnitude": "small",
+      "share_households_greenloop_higher": 0.826,
+      "share_households_equal": 0.1045
+    },
+    "greenloop_vs_random": {
+      "mean_difference_kg": 132.07,
+      "ci95_difference": [
+        124.66,
+        139.48
+      ],
+      "relative_difference": 1.0576,
+      "wilcoxon_statistic": 686.0,
+      "wilcoxon_p_two_sided": 0.0,
+      "cliffs_delta": 0.4863,
+      "cliffs_magnitude": "large",
+      "share_households_greenloop_higher": 0.99,
+      "share_households_equal": 0.0045
+    }
+  },
+  "H1": {
+    "beats_max_saving": false,
+    "beats_cost_effective": true,
+    "supported": false,
+    "rule": "GreenLoop mean realised > baseline AND two-sided Wilcoxon p < 0.05, for BOTH max_saving and cost_effective (SPEC \u00a70 Addendum A item 10)"
+  }
+}

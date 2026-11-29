@@ -13,6 +13,25 @@ Read `../CLAUDE.md` first. All values marked **VERIFY** are ballpark figures for
 
 How they are tested (fixed in advance, from §7 and §9): realised saving is simulated with the true behavioural model (§6). The analysis uses the same users for every strategy, ≥30 Monte Carlo repetitions per user, and only CO₂ actions (no awareness-only ones). Comparisons use a paired Wilcoxon signed-rank test with Cliff's delta as the effect size. Effect size, not the p-value, decides practical importance. The robustness run without E3 and the per-domain cap on combined recommendations (§7) apply to both hypotheses.
 
+### Addendum A — stage 6 protocol (registered 2026-11-29, before any stage 6 code or result)
+
+§0 above is unchanged. This addendum was written after exp1 but **before** `recommender.py` or `exp2` existed, and no strategy-comparison result had been produced. **Do not edit it after any exp2 or exp3 result exists.**
+
+**Set by the user:**
+1. **All four strategies use identical constraints:** K = 5 actions, budget B = ₹10,000 (total cost of the recommended set), effort cap E = 12 (total effort), and the same per-domain cap and `excludes` rules.
+2. **With B = ₹10,000, five actions can never be recommended by any strategy**, because each costs more than the whole budget: E3 rooftop solar (₹1,02,000 net), T4 e-two-wheeler (₹90,000), E4 5-star fridge (₹25,000), E6 solar water heater (₹25,000) and A3 rainwater harvesting (₹15,000).
+3. **Stage 8 adds a "no budget" setting.** The robustness run without E3 applies to that setting, because E3 is already unreachable at B = ₹10,000.
+4. **k_floor = 0.3 is fixed in advance** and is not tuned on results. It is only varied in the stage 8 sensitivity sweep.
+
+**Implementation details fixed now by Claude, because SPEC §7 leaves them open:**
+
+5. **Out-of-sample P_adopt.** Every household's P_adopt comes from a model that never saw that household. Households are split into 5 folds by user. For each fold, the exp1 model choice (logistic regression + Platt calibration) is refit on the other 4 folds, with Platt fitted on a 15% user-level slice of those folds, and then predicts the held-out fold. All 2,000 households are then evaluated. The training labels are the exp1 label draw.
+6. **Realised outcomes.** R = 30 Monte Carlo repetitions. Each one draws fresh noise and coin flips from the true behavioural model (§6), independent of the training labels. **Common random numbers:** in a given repetition, a given household–action pair gets the same draw under every strategy, so strategies are compared on identical luck.
+7. **Per-domain cap.** For both theoretical and realised saving, the sum over a household's recommended (or adopted) actions within one domain is capped at that household's footprint in that domain. During selection, an action is skipped if its domain's recommended savings already reach the domain footprint.
+8. **Greedy selection.** Candidates are sorted by the strategy's key, highest first, with ties broken by catalogue order. Each is added if it keeps the set within K, B, E, `excludes` and the domain cap; otherwise it is skipped and the next one is tried. `random` uses a seeded random order and then the same greedy rule.
+9. **Knowledge term.** k = the household's observed, smoothed 3-per-topic quiz score for the action's topic. g(k) = 0.3 + 0.7·k.
+10. **H1 decision rule.** H1 is **supported** only if GreenLoop's mean realised saving per household is **higher than both** `max_saving` and `cost_effective`, each with a two-sided Wilcoxon signed-rank p < 0.05 on the per-household means. Effect size is Cliff's delta between the two per-household distributions, read with the thresholds of Romano et al. (2006): |δ| < 0.147 negligible, < 0.33 small, < 0.474 medium, otherwise large. The paired share of households where GreenLoop is higher is also reported. If either comparison fails, H1 is **not supported**: stop and report (the CLAUDE.md stage 6 checkpoint).
+
 ---
 
 ## 1. Emission factors — `config/factors.yaml`
@@ -301,7 +320,15 @@ Action: topic (one-hot), cost, effort, visibility, scaled saving, cost-to-income
 - Logistic regression was chosen (val AUC 0.608 vs HistGB 0.602), with Platt calibration.
 - **Test AUC is 0.606.** Test Brier goes from 0.2039 to 0.2036 after calibration, and ECE from 0.0157 to 0.0095.
 - The ceilings under the SPEC behavioural model (validation): an oracle using the hidden traits without the noise gets AUC 0.639, and the true probability *including* its noise draw gets **0.714**. **AUC 0.75 is therefore unreachable by any model** with these SPEC coefficients: the remaining randomness is the Bernoulli draw itself.
-- The simulation was **not** tuned to reach 0.75. The decision is pending with the user.
+- The simulation was **not** tuned to reach 0.75.
+
+**Addendum — stage 5 gate replaced (2026-11-29, approved by the user).** The AUC ≥ 0.75 target was set in this spec before the behavioural model existed, and it is unreachable under that model: even the true probability scores only 0.714. **New gate:**
+- report test AUC next to **both ceilings**: the oracle without noise (hidden traits, noise-free logit) and the oracle with noise (the true probability);
+- **test ECE < 0.02**.
+
+Result: test AUC 0.606 against ceilings of 0.633 (test) and 0.714 (validation), and test ECE 0.0095. **The gate passes.** β1–β5 and σ are unchanged. *Context for the paper:* behaviour is only modestly predictable even with rich psychological measures. Armitage & Conner (2001), *Br. J. Soc. Psychol.* 40:471–499, a meta-analysis of 185 studies, found that the Theory of Planned Behaviour "accounted for 27% and 39% of the variance in behaviour and intention", and only R² = .21 for objectively measured behaviour. (Confirmed from the abstract; the full text was not read.)
+
+**What exp1 reports in the paper:** test AUC, Brier score, ECE, the calibration curve, and the two ceilings. **Accuracy, precision, recall and F1 at a 0.5 threshold are NOT reported as results.** No predicted probability reaches 0.5, so every household is classified "not adopted": precision and recall are 0, and accuracy (0.696) just equals the majority-class baseline. The recommender uses the calibrated probability, never a 0/1 decision. The exp1 script still writes these numbers to the JSON for completeness.
 
 ---
 

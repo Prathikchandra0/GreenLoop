@@ -255,6 +255,36 @@ class Calibrator:
         return np.asarray(p_raw)
 
 
+def crossfit_p_adopt(pairs: pd.DataFrame, labels: np.ndarray, seed: int,
+                     n_folds: int = 5, cal_share: float = 0.15) -> np.ndarray:
+    """
+    Out-of-sample P_adopt for EVERY pair (pre-registration Addendum A, item 5).
+
+    Households are split into `n_folds` groups. For each group, a logistic
+    regression + Platt calibrator (the exp1 choice) is trained on the OTHER
+    groups — Platt on a 15% user-level slice of them — and predicts this group.
+    So no household's P_adopt comes from a model that has seen that household.
+    """
+    users = np.array(sorted(pairs["user_id"].unique()))
+    rng = np.random.default_rng([seed, 11])
+    fold_of = dict(zip(rng.permutation(users), np.arange(len(users)) % n_folds))
+    fold = pairs["user_id"].map(fold_of).to_numpy()
+    X = feature_matrix(pairs)
+    p = np.zeros(len(pairs))
+    for f in range(n_folds):
+        train_users = np.array([u for u in users if fold_of[u] != f])
+        cal_users = set(rng.choice(train_users, size=int(round(cal_share * len(train_users))),
+                                   replace=False).tolist())
+        is_cal = pairs["user_id"].isin(cal_users).to_numpy()
+        fit_rows = (fold != f) & ~is_cal
+        cal_rows = (fold != f) & is_cal
+        model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000))
+        model.fit(X[fit_rows], labels[fit_rows])
+        cal = Calibrator("platt").fit(model.predict_proba(X[cal_rows])[:, 1], labels[cal_rows])
+        p[fold == f] = cal.transform(model.predict_proba(X[fold == f])[:, 1])
+    return p
+
+
 class AdoptionModel:
     """The final system component: a fitted classifier + its calibrator."""
 

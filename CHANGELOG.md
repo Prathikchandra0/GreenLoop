@@ -16,7 +16,48 @@
 - [ ] In Green et al. Table A4 the printed TOTAL is about 3–10% lower than the sum of the stage columns for most food groups. Check whether this comes from our text extraction or from the table itself.
 - [ ] Replace every remaining `verify: true` entry in `config/factors.yaml` with a checked primary source, or say in the paper that it is unverified.
 
-## Stage 5 — adoption model (2026-11-29) — gate FAILED (reported, not tuned)
+## Stage 6 — recommender + exp2 (2026-11-29) — 🚩 CHECKPOINT: H1 NOT SUPPORTED
+
+**Built** (after SPEC §0 Addendum A was registered):
+- `greenloop/recommender.py`: `g(k)`, the four strategy keys, greedy `select` (K, B, E, excludes, domain cap; skips rather than stops), `capped_total`, `explain`.
+- `greenloop/adoption.py`: `crossfit_p_adopt` (5-fold user-level, logistic + Platt).
+- `experiments/exp2_strategy_comparison.py`: writes `results/exp2_per_user.csv`, `results/exp2_summary.json` and `figures/exp2_strategies.png`.
+- `tests/test_recommender.py`: 8 tests, written before exp2 was run. **75 tests pass.**
+
+**Results (seed 42, 2,000 households, R=30, K=5, B=₹10,000, E=12, k_floor=0.3).** The out-of-fold P_adopt has AUC 0.617.
+
+| Strategy | Mean realised kg/yr [95% CI] | Mean theoretical | Realised/theoretical |
+|---|---|---|---|
+| random | 124.87 [119.11, 130.63] | 394.66 | 0.316 |
+| max_saving | 256.50 [245.27, 267.73] | 822.77 | 0.312 |
+| cost_effective | 222.90 [211.26, 234.55] | 715.58 | 0.311 |
+| **greenloop** | **256.94 [245.72, 268.16]** | 815.76 | 0.315 |
+
+| GreenLoop vs | Mean difference [95% CI] | Wilcoxon p | Cliff's δ | Households where GreenLoop is higher |
+|---|---|---|---|---|
+| max_saving | **+0.44 [−0.09, 0.98]** | **0.337** | 0.002 (negligible) | 23.3% |
+| cost_effective | +34.04 [32.48, 35.60] | 7e-256 | 0.221 (small) | 82.6% |
+| random | +132.07 [124.66, 139.48] | ≈0 | 0.486 (large) | 99.0% |
+
+**H1 (pre-registered): NOT SUPPORTED.** GreenLoop beats cost_effective but is statistically and practically indistinguishable from max_saving.
+
+**Descriptive context (from the saved results, no new runs):**
+- GreenLoop and max_saving choose the **identical set for 52.4% of households**, and on average share 4.44 of their 5 actions.
+- At B = ₹10,000 the expensive, rarely adopted actions (E3, T4, E4, E6, A3) are excluded for **every** strategy. That removes exactly the "high paper saving, low adoption" case the method targets.
+- Among the remaining cheap actions, P_adopt varies little, so ranking by `saving × P_adopt × g(k)` is close to ranking by saving.
+
+Stage 7 (ablation) was **not** run. Stopped at the checkpoint as CLAUDE.md requires. The simulation was not tuned.
+
+## Stage 5 addendum — gate replaced (2026-11-29)
+
+- **Reason:** the AUC ≥ 0.75 target came before the behavioural model existed, and it is unreachable under it. The true probability itself scores AUC 0.714 on validation.
+- **New gate (user-approved):** test AUC reported against both ceilings, plus ECE < 0.02. Result: AUC 0.606 against ceilings of 0.633 (test, no noise) and 0.714 (validation, with noise), and ECE 0.0095. **PASS.** β1–β5 and σ are unchanged.
+- **Paper reporting for exp1:** AUC, Brier, ECE, the calibration curve and the ceilings only. Accuracy, precision and recall at 0.5 are not reported, because no prediction reaches 0.5 and accuracy just equals the majority baseline.
+- **Citation, confirmed from the abstract:** Armitage & Conner (2001), *Br. J. Soc. Psychol.* 40:471–499. The TPB "accounted for 27% and 39% of the variance in behaviour and intention" (185 studies), and R² = .21 for objectively measured behaviour.
+- **Pre-registration Addendum A** (stage 6 protocol) was added below SPEC §0 before any stage 6 code. §0 itself is unchanged. It contains the user's constraints and the implementation details Claude fixed in advance (cross-fitted P_adopt, R=30 with common random numbers, domain cap, greedy rule, H1 decision rule).
+- CLAUDE.md §6 stage-5 gate row updated.
+
+## Stage 5 — adoption model (2026-11-29) — original gate failed, replaced by the addendum above
 
 **Pre-registration:** SPEC §0, "Pre-registered hypotheses" (H1, H2), was written and dated 2026-11-29 *before* any adoption or strategy result existed. It must not be edited from now on.
 
