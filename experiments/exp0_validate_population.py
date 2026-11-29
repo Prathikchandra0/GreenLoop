@@ -10,7 +10,7 @@ section `validation`):
 
     electricity   mean kWh per household per month        vs Prayas
     waste         mean kg per person per day              vs NIUA / CPHEEO
-    water         mean litres per person per day          vs CPHEEO 135 lpcd
+    water         mean litres per person per day          vs CPHEEO 150 lpcd (metro)
     diet          mean kg CO2e per person per year        vs Green et al. 2018
     transport     mean trip length (km)                   vs MoUD 2008
 

@@ -93,7 +93,14 @@ def compute_footprints(df: pd.DataFrame, f: dict) -> pd.DataFrame:
     prim = df["primary_mode"].map(f) * df["km_month"]
     # Households without a secondary mode have "none", which is not a factor
     # name, so .map gives NaN; fillna(0) turns that into "no emissions".
-    sec = df["secondary_mode"].map(f).fillna(0.0) * df["secondary_km_month"]
+    # ONLY "none" may do that: a misspelled mode (e.g. "buss") would also give
+    # NaN and silently count as zero, so any other unknown name is an error.
+    sec_factor = df["secondary_mode"].map(f)
+    unknown_sec = sec_factor.isna() & (df["secondary_mode"] != "none")
+    if unknown_sec.any():
+        bad = sorted(df.loc[unknown_sec, "secondary_mode"].astype(str).unique())
+        raise ValueError(f"Unknown secondary_mode name(s), no factor found: {bad}")
+    sec = sec_factor.fillna(0.0) * df["secondary_km_month"]
     out["transport"] = (prim + sec) * 12
 
     # Diet: the factor is per person per year, so multiply by household size.

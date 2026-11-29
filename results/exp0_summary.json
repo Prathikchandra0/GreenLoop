@@ -30,15 +30,15 @@
     },
     "water_lpcd": {
       "observed": 146.504,
-      "anchor": 135,
+      "anchor": 150,
       "accept_range": [
-        115,
-        155
+        127.5,
+        172.5
       ],
       "unit": "litres / person / day (mean)",
       "passed": true,
-      "source": "CPHEEO Manual on Water Supply and Treatment (1999): 135 lpcd design norm for metro cities with sewerage. NOTE: a supply design norm, not measured consumption",
-      "source_verified": false
+      "source": "CPHEEO Manual on Water Supply and Treatment (1999), Table 2.1: 150 lpcd for metropolitan and mega cities with piped water and sewerage (135 lpcd other cities with sewerage; 70 lpcd towns without sewerage). Confirmed by user against Table 2.1 and a 2024 Rajya Sabha answer. NOTE: a supply design norm, not measured consumption",
+      "source_verified": true
     },
     "diet_kg_person_year": {
       "observed": 889.024,

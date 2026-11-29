@@ -80,3 +80,13 @@ def test_unknown_mode_raises(data):
     bad.loc[0, "primary_mode"] = "hovercraft"
     with pytest.raises(ValueError):
         compute_footprints(bad, f)
+
+
+def test_misspelled_secondary_mode_raises(data):
+    # Only "none" may mean "no secondary mode"; a typo must not count as zero.
+    pop, f = data
+    bad = pop.head(3).copy()
+    bad.loc[0, "secondary_mode"] = "buss"
+    bad.loc[0, "secondary_km_month"] = 50.0
+    with pytest.raises(ValueError, match="secondary_mode"):
+        compute_footprints(bad, f)

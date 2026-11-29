@@ -189,7 +189,10 @@ ARCH_COMPOST_P_IF_INDEP = {"affluent_ac": 0.15, "commuter_belt": 0.15,
                            "dense_market": 0.10, "peri_urban": 0.33}
 
 # --- Water ---------------------------------------------------------------------------
-# kL/month = 0.135 kL/person/day (CPHEEO 135 lpcd norm) * 30 * hh * income tilt.
+# kL/month = 0.135 kL/person/day * 30 * hh * income tilt. 0.135 is the CPHEEO norm for
+# non-metro cities with sewerage, used as the base; the income tilt and the
+# independent-house uplift lift the city mean to ~146 lpcd. exp0 checks it against the
+# metro norm (150 lpcd, Table 2.1). Generator left unchanged when the anchor moved.
 WATER_LPCD_KL = 0.135
 WATER_INCOME_ELAST = 0.2
 WATER_INDEP_MULT = 1.15

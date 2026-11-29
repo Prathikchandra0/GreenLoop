@@ -57,7 +57,7 @@ Every entry carries `value`, `unit`, `source`, `verify`.
 |---|---|---|---|
 | Electricity | mean kWh / household / month | Prayas, Pune smart-meter study ≈156 | 100–200 |
 | Waste | kg / person / day | NIUA 0.45 (CPHEEO range ≈0.1–0.65) | 0.34–0.56 |
-| Water | litres / person / day | CPHEEO 135 lpcd norm | 115–155 |
+| Water | litres / person / day | CPHEEO Table 2.1: 150 lpcd for metropolitan/mega cities with sewerage | 127.5–172.5 |
 | Diet | kg CO₂e / person / year | Green et al. 2018 mean 883 | ±15% |
 | Transport | mean trip length, km (km_month ÷ 60) | MoUD 2008: 6–7 km medium cities, ~10 km megacities | 6–10 |
 

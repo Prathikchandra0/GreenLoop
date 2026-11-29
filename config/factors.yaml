@@ -191,11 +191,11 @@ validation:
     source: "NIUA projection basis 450 g/person/day; CPHEEO MSW Manual 2016 range ~0.10 (rural) to ~0.65 (metro) kg/cap/day"
     verify: true
   water_lpcd:
-    value: 135
-    accept_range: [115, 155]         # ±15%
+    value: 150
+    accept_range: [127.5, 172.5]     # ±15%
     unit: litres / person / day (mean)
-    source: "CPHEEO Manual on Water Supply and Treatment (1999): 135 lpcd design norm for metro cities with sewerage. NOTE: a supply design norm, not measured consumption"
-    verify: true
+    source: "CPHEEO Manual on Water Supply and Treatment (1999), Table 2.1: 150 lpcd for metropolitan and mega cities with piped water and sewerage (135 lpcd other cities with sewerage; 70 lpcd towns without sewerage). Confirmed by user against Table 2.1 and a 2024 Rajya Sabha answer. NOTE: a supply design norm, not measured consumption"
+    verify: false
   diet_kg_person_year:
     value: 883.3
     accept_range: [750.8, 1015.8]    # ±15%
