@@ -1,0 +1,207 @@
+# GreenLoop — emission factors
+# ---------------------------------------------------------------------------
+# Every factor has four fields:
+#   value  : the number used in calculations
+#   unit   : what the number means
+#   source : where the number should come from (intended citation)
+#   verify : true  = ballpark scaffolding value, NOT yet checked against the source
+#            false = value has been checked and the citation attached
+#
+# RULE (CLAUDE.md §7): every value stays `verify: true` until a student has
+# looked it up in the named source and pasted the exact figure + edition/year.
+# Do NOT change these to make exp0 pass — retune datagen.py instead (SPEC §1).
+# ---------------------------------------------------------------------------
+
+electricity:
+  grid_india:
+    value: 0.71
+    unit: kg CO2 / kWh
+    source: "CEA CO2 Baseline Database for the Indian Power Sector (latest version) — weighted average grid emission factor"
+    verify: true
+
+# Transport factors are per vehicle-km for private vehicles and
+# per passenger-km for shared/public modes (bus, metro).
+transport:
+  car_petrol:
+    value: 0.150
+    unit: kg CO2 / km
+    source: "India GHG Program (WRI India / CII / TERI) — India Specific Road Transport Emission Factors"
+    verify: true
+  car_diesel:
+    value: 0.170
+    unit: kg CO2 / km
+    source: "India GHG Program — India Specific Road Transport Emission Factors"
+    verify: true
+  car_cng:
+    value: 0.110
+    unit: kg CO2 / km
+    source: "India GHG Program — India Specific Road Transport Emission Factors"
+    verify: true
+  car_electric:
+    value: 0.065
+    unit: kg CO2 / km
+    source: "Derived: typical EV consumption (kWh/km) x grid_india; grid-dependent"
+    verify: true
+  two_wheeler_petrol:
+    value: 0.045
+    unit: kg CO2 / km
+    source: "India GHG Program — India Specific Road Transport Emission Factors"
+    verify: true
+  two_wheeler_electric:
+    value: 0.020
+    unit: kg CO2 / km
+    source: "Derived: typical e-2W consumption (kWh/km) x grid_india"
+    verify: true
+  auto_rickshaw_cng:
+    value: 0.070
+    unit: kg CO2 / km
+    source: "India GHG Program — India Specific Road Transport Emission Factors"
+    verify: true
+  bus:
+    value: 0.025
+    unit: kg CO2 / passenger-km
+    source: "India GHG Program — per passenger-km for city bus"
+    verify: true
+  metro_rail:
+    value: 0.015
+    unit: kg CO2 / passenger-km
+    source: "Metro rail operator sustainability reports / CEA grid factor applied to traction energy"
+    verify: true
+  walk_cycle:
+    value: 0.0
+    unit: kg CO2 / km
+    source: "Zero by definition (no fuel or electricity used)"
+    verify: false
+
+# Diet factors are per PERSON per year; Module 1 multiplies by household_size.
+# SOURCE: Green R. et al. (2018) "Greenhouse gas emissions and water footprints
+#   of typical dietary patterns in India", Sci. Total Environ. 643:1411-1418,
+#   doi:10.1016/j.scitotenv.2018.06.258, Table 1 (kg CO2e/capita/day, mean).
+#   Full life cycle: production (Cool Farm Tool, Vetter et al. 2017), storage,
+#   processing, transport, cooking, packaging, food waste.
+#   Survey: Indian Migration Study, n=6775 adults, incl. Hyderabad (2005-07).
+# CAVEATS (state in paper):
+#   * Green et al. define diets by staple pattern, NOT by veg/non-veg. The mapping
+#     of their patterns onto our 4 categories is OUR assumption (see each entry).
+#   * Values are for adults; applying them to every household member overstates
+#     children's diets (our generator has no age structure).
+#   * Narrower-boundary estimate for comparison: Pathak et al. (2010) ~0.7 (veg)
+#     and ~1.0 (non-veg) kg CO2e/capita/day — as quoted in Green et al. §4.3.
+# verify: false = number checked against Green et al. Table 1 (PMC6137647).
+#   Students must still re-read Table 1 themselves before submission.
+diet:
+  vegetarian:
+    value: 839.5          # 2.30 kg/day x 365
+    unit: kg CO2e / person / year
+    source: "Green et al. 2018, Table 1, 'Wheat & pulses' pattern (2.30 kg CO2e/cap/day). MAPPING ASSUMPTION: pulse-based protein used as proxy for vegetarian diet"
+    verify: false
+  eggetarian:
+    value: 861.4          # midpoint of vegetarian and mixed: 2.36 kg/day x 365
+    unit: kg CO2e / person / year
+    source: "NO DIRECT SOURCE. Interpolated midpoint of vegetarian (2.30) and mixed (2.42) kg/day from Green et al. 2018"
+    verify: true
+  mixed:
+    value: 883.3          # 2.42 kg/day x 365
+    unit: kg CO2e / person / year
+    source: "Green et al. 2018, Table 1, 'All' (population mean, 2.42 kg CO2e/cap/day). MAPPING ASSUMPTION: typical Indian diet = occasional meat"
+    verify: false
+  non_veg_frequent:
+    value: 1208.2         # 3.31 kg/day x 365
+    unit: kg CO2e / person / year
+    source: "Green et al. 2018, Table 1, 'Rice & meat' pattern (3.31 kg CO2e/cap/day)"
+    verify: false
+  # Previous SPEC scaffolding values (1000/1250/1600/2200) were retired on
+  # 2026-11-29: they were not sourced and the higher values matched Western diets.
+
+waste:
+  waste_landfill:
+    value: 0.60
+    unit: kg CO2e / kg waste
+    source: "IPCC 2006 Guidelines Vol. 5 (Waste) — first-order decay, Indian MSW composition"
+    verify: true
+  waste_composted:
+    value: 0.10
+    unit: kg CO2e / kg waste
+    source: "IPCC 2006 Guidelines Vol. 5, Ch. 4 (Biological treatment)"
+    verify: true
+  waste_recycled:
+    value: 0.05
+    unit: kg CO2e / kg waste
+    source: "To confirm — lifecycle study of dry-waste recycling in India"
+    verify: true
+  # Composition of Indian urban MSW by weight. Used by Module 1 to decide
+  # which share of a household's waste is DIVERTED: the organic share goes to
+  # compost if the household composts; the recyclable share goes to recycling if
+  # it segregates. Everything not diverted is landfilled at waste_landfill
+  # (which is a factor for MIXED waste, so it already reflects the inert share).
+  msw_organic_share:
+    value: 0.51
+    unit: fraction of MSW mass
+    source: "NIUA 'Bio-waste in India' note (51% biodegradable, 32% inert); CPHEEO MSW Manual 2016 gives 50-60% — confirm in Manual Part II Ch.3"
+    verify: true
+  msw_recyclable_share:
+    value: 0.17
+    unit: fraction of MSW mass
+    source: "Remainder after NIUA 51% organic + 32% inert; CPHEEO MSW Manual 2016 range 15-20% recyclables — confirm"
+    verify: true
+
+water:
+  water_supply:
+    value: 0.35
+    unit: kg CO2 / kilolitre
+    source: "To confirm — pumping + treatment energy of Indian municipal supply x grid_india"
+    verify: true
+
+fuel:
+  lpg:
+    value: 2.98
+    unit: kg CO2 / kg LPG
+    source: "IPCC 2006 Guidelines Vol. 2 (Energy), default LPG combustion factor"
+    verify: true
+
+# ---------------------------------------------------------------------------
+# Validation anchors used by experiments/exp0_validate_population.py
+# Each domain is checked SEPARATELY against its own published statistic.
+# IMPORTANT (state in paper): the generator was built with these same sources
+# in mind, so passing shows the generator matches published aggregates — it is
+# a calibration check, not independent proof of realism.
+# ---------------------------------------------------------------------------
+validation:
+  electricity_kwh_household_month:
+    value: 156
+    accept_range: [100, 200]
+    unit: kWh / household / month (mean)
+    source: "Prayas (Energy Group), eMARC smart-meter study, Pune city: mean ~156 kWh/month, monthly averages 100-200 kWh. National 2014 mean ~90 kWh (all households, incl. rural); Delhi ~250-270 kWh"
+    verify: true
+  waste_kg_person_day:
+    value: 0.45
+    accept_range: [0.34, 0.56]       # ±25%
+    unit: kg MSW / person / day (mean)
+    source: "NIUA projection basis 450 g/person/day; CPHEEO MSW Manual 2016 range ~0.10 (rural) to ~0.65 (metro) kg/cap/day"
+    verify: true
+  water_lpcd:
+    value: 135
+    accept_range: [115, 155]         # ±15%
+    unit: litres / person / day (mean)
+    source: "CPHEEO Manual on Water Supply and Treatment (1999): 135 lpcd design norm for metro cities with sewerage. NOTE: a supply design norm, not measured consumption"
+    verify: true
+  diet_kg_person_year:
+    value: 883.3
+    accept_range: [750.8, 1015.8]    # ±15%
+    unit: kg CO2e / person / year (mean)
+    source: "Green et al. 2018, Table 1, all-pattern mean 2.42 kg CO2e/cap/day"
+    verify: false
+  transport_avg_trip_km:
+    value: 8.0
+    accept_range: [6.0, 10.0]
+    unit: km per trip (mean, primary mode, assuming 2 trips/day x 30 days)
+    source: "MoUD (2008) Wilbur Smith 'Study on Traffic and Transportation Policies and Strategies in Urban Areas in India': ATL ~10 km megacities, 6-7 km medium cities (quoted via secondary source — confirm in report)"
+    verify: true
+  # CONTEXT ONLY — not a gate. National per-capita CO2 covers ALL sectors
+  # (industry, power for industry, agriculture...), and is CO2-only; our number
+  # is a household consumption footprint in CO2e. Different scope.
+  india_per_capita_t:
+    value: 1.9
+    unit: tonnes CO2 / person / year (national, all sectors)
+    source: "Global Carbon Project / World Bank WDI — confirm year"
+    verify: true

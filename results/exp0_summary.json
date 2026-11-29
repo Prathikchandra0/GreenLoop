@@ -1,0 +1,88 @@
+{
+  "seed": 42,
+  "n_households": 2000,
+  "n_people": 6312,
+  "gate_passed_all_domains": true,
+  "domain_checks": {
+    "electricity_kwh_household_month": {
+      "observed": 144.547,
+      "anchor": 156,
+      "accept_range": [
+        100,
+        200
+      ],
+      "unit": "kWh / household / month (mean)",
+      "passed": true,
+      "source": "Prayas (Energy Group), eMARC smart-meter study, Pune city: mean ~156 kWh/month, monthly averages 100-200 kWh. National 2014 mean ~90 kWh (all households, incl. rural); Delhi ~250-270 kWh",
+      "source_verified": false
+    },
+    "waste_kg_person_day": {
+      "observed": 0.445,
+      "anchor": 0.45,
+      "accept_range": [
+        0.34,
+        0.56
+      ],
+      "unit": "kg MSW / person / day (mean)",
+      "passed": true,
+      "source": "NIUA projection basis 450 g/person/day; CPHEEO MSW Manual 2016 range ~0.10 (rural) to ~0.65 (metro) kg/cap/day",
+      "source_verified": false
+    },
+    "water_lpcd": {
+      "observed": 146.504,
+      "anchor": 135,
+      "accept_range": [
+        115,
+        155
+      ],
+      "unit": "litres / person / day (mean)",
+      "passed": true,
+      "source": "CPHEEO Manual on Water Supply and Treatment (1999): 135 lpcd design norm for metro cities with sewerage. NOTE: a supply design norm, not measured consumption",
+      "source_verified": false
+    },
+    "diet_kg_person_year": {
+      "observed": 889.024,
+      "anchor": 883.3,
+      "accept_range": [
+        750.8,
+        1015.8
+      ],
+      "unit": "kg CO2e / person / year (mean)",
+      "passed": true,
+      "source": "Green et al. 2018, Table 1, all-pattern mean 2.42 kg CO2e/cap/day",
+      "source_verified": true
+    },
+    "transport_avg_trip_km": {
+      "observed": 9.339,
+      "anchor": 8.0,
+      "accept_range": [
+        6.0,
+        10.0
+      ],
+      "unit": "km per trip (mean, primary mode, assuming 2 trips/day x 30 days)",
+      "passed": true,
+      "source": "MoUD (2008) Wilbur Smith 'Study on Traffic and Transportation Policies and Strategies in Urban Areas in India': ATL ~10 km megacities, 6-7 km medium cities (quoted via secondary source — confirm in report)",
+      "source_verified": false
+    }
+  },
+  "headline_per_capita_t_population_weighted": 1.5683,
+  "mean_of_household_per_capita_t": 1.6702,
+  "per_capita_kg_by_domain": {
+    "electricity": 390.2,
+    "transport": 180.1,
+    "diet": 889.0,
+    "waste": 90.5,
+    "water": 18.5
+  },
+  "domain_share_of_total": {
+    "electricity": 0.2488,
+    "transport": 0.1148,
+    "diet": 0.5669,
+    "waste": 0.0577,
+    "water": 0.0118
+  },
+  "context_national_per_capita_t": {
+    "value": 1.9,
+    "note": "Context only, not a gate: national figure covers all sectors and is CO2-only; ours is a household consumption footprint in CO2e."
+  }
+}

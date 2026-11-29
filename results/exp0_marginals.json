@@ -1,0 +1,53 @@
+{
+  "household_size_mean": 3.156,
+  "single_person_share": 0.11,
+  "income_median": 42900.0,
+  "dwelling_share": {
+    "apartment": 0.548,
+    "independent": 0.343,
+    "shared": 0.108
+  },
+  "dwelling_target": {
+    "apartment": 0.55,
+    "independent": 0.35,
+    "shared": 0.1
+  },
+  "has_ac_share": 0.34,
+  "lighting_share": {
+    "all_led": 0.472,
+    "mixed": 0.32,
+    "cfl": 0.139,
+    "incandescent": 0.069
+  },
+  "primary_mode_share": {
+    "two_wheeler_petrol": 0.294,
+    "car_petrol": 0.176,
+    "bus": 0.156,
+    "walk_cycle": 0.086,
+    "auto_rickshaw_cng": 0.074,
+    "metro_rail": 0.064,
+    "car_diesel": 0.062,
+    "two_wheeler_electric": 0.036,
+    "car_cng": 0.031,
+    "car_electric": 0.02
+  },
+  "diet_share": {
+    "mixed": 0.379,
+    "vegetarian": 0.372,
+    "eggetarian": 0.172,
+    "non_veg_frequent": 0.078
+  },
+  "segregates_share": 0.248,
+  "composts_share": 0.073,
+  "waste_kg_person_day_range": [
+    0.2,
+    0.65
+  ],
+  "mean_true_knowledge": {
+    "energy": 0.53,
+    "transport": 0.481,
+    "waste": 0.428,
+    "water": 0.473,
+    "consumption": 0.401
+  }
+}

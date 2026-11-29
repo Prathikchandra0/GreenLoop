@@ -1,0 +1,318 @@
+# GreenLoop — Technical Specification
+
+Read `../CLAUDE.md` first. All values marked **VERIFY** are ballpark figures for scaffolding and must be replaced with cited published values before the paper is written.
+
+---
+
+## 1. Emission factors — `config/factors.yaml`
+
+Every entry carries `value`, `unit`, `source`, `verify`.
+
+### Electricity
+| Key | Value | Unit | Intended source |
+|---|---|---|---|
+| `grid_india` | 0.71 **VERIFY** | kg CO₂ / kWh | CEA CO₂ Baseline Database for the Indian Power Sector |
+
+### Transport (kg CO₂ / km)
+| Mode | Value |
+|---|---|
+| `car_petrol` | 0.150 **VERIFY** |
+| `car_diesel` | 0.170 **VERIFY** |
+| `car_cng` | 0.110 **VERIFY** |
+| `car_electric` | 0.065 **VERIFY** (grid-dependent) |
+| `two_wheeler_petrol` | 0.045 **VERIFY** |
+| `two_wheeler_electric` | 0.020 **VERIFY** |
+| `auto_rickshaw_cng` | 0.070 **VERIFY** |
+| `bus` | 0.025 **VERIFY** (per passenger-km) |
+| `metro_rail` | 0.015 **VERIFY** (per passenger-km) |
+| `walk_cycle` | 0.0 |
+
+### Diet (kg CO₂e / person / year)
+*Revised 2026-11-29.* The original values (1000 / 1250 / 1600 / 2200) had no source and the higher ones resembled Western diets, so they were withdrawn. New values come from Green et al. (2018), *Sci. Total Environ.* 643:1411–1418, Table 1 (full life cycle, Indian Migration Study adults). Green et al. define diets by staple pattern, so the mapping onto our 4 categories is our own assumption and must be stated in the paper.
+
+| Type | Value | Basis |
+|---|---|---|
+| `vegetarian` | 839.5 | "Wheat & pulses" pattern, 2.30 kg/day (mapping assumption) |
+| `eggetarian` | 861.4 **VERIFY** | No source; midpoint of vegetarian and mixed |
+| `mixed` | 883.3 | All-pattern mean, 2.42 kg/day |
+| `non_veg_frequent` | 1208.2 | "Rice & meat" pattern, 3.31 kg/day |
+
+### Waste / water / fuel
+| Key | Value | Unit |
+|---|---|---|
+| `waste_landfill` | 0.60 **VERIFY** | kg CO₂e / kg waste |
+| `waste_composted` | 0.10 **VERIFY** | kg CO₂e / kg waste |
+| `waste_recycled` | 0.05 **VERIFY** | kg CO₂e / kg waste |
+| `msw_organic_share` | 0.51 **VERIFY** | fraction of MSW mass (NIUA; CPHEEO 2016 gives 50–60%) |
+| `msw_recyclable_share` | 0.17 **VERIFY** | fraction of MSW mass (CPHEEO 2016 gives 15–20%) |
+| `water_supply` | 0.35 **VERIFY** | kg CO₂ / kilolitre |
+| `lpg` | 2.98 **VERIFY** | kg CO₂ / kg LPG |
+
+### Validation anchors (revised 2026-11-29)
+`exp0` checks each domain **separately** against its own published statistic. Each one passes or fails on its own. Anchors, acceptance ranges and citations are in `factors.yaml → validation`.
+
+| Domain | Statistic | Anchor | Accept |
+|---|---|---|---|
+| Electricity | mean kWh / household / month | Prayas, Pune smart-meter study ≈156 | 100–200 |
+| Waste | kg / person / day | NIUA 0.45 (CPHEEO range ≈0.1–0.65) | 0.34–0.56 |
+| Water | litres / person / day | CPHEEO 135 lpcd norm | 115–155 |
+| Diet | kg CO₂e / person / year | Green et al. 2018 mean 883 | ±15% |
+| Transport | mean trip length, km (km_month ÷ 60) | MoUD 2008: 6–7 km medium cities, ~10 km megacities | 6–10 |
+
+The headline per-capita figure is **population-weighted** (total emissions ÷ total people). The national ≈1.9 t figure is reported only as **context**: it covers all sectors and counts CO₂ only, while we measure a household consumption footprint in CO₂e, so the two have different scopes. If a domain fails, retune the generator, **never** the factors. A factor may change only when it is corrected to a cited value.
+
+The generator was built with these same sources in mind. Passing therefore shows calibration, not independent realism; say so in the paper.
+
+---
+
+## 2. Synthetic population — `greenloop/datagen.py`
+
+`generate_population(n=2000, seed=42) -> pd.DataFrame`
+
+| Column | Type | Distribution |
+|---|---|---|
+| `user_id` | int | 0…n-1 |
+| `ward_id` | int | 0…11 (12 wards), non-uniform weights |
+| `household_size` | int | 1 + Poisson(λ−1 = 2.2), clipped [1,8] (mean 3.2, ≈11% single-person) |
+| `monthly_income` | float | Lognormal, median ₹45,000, clipped [12k, 400k] |
+| `dwelling_type` | cat | apartment 0.55 / independent 0.35 / shared 0.10 |
+| `electricity_kwh_month` | float | f(income, household_size, dwelling, ward) + noise |
+| `has_ac` | bool | P rises with income |
+| `ac_hours_day` | float | 0 if no AC, else Gamma |
+| `lighting_type` | cat | incandescent / cfl / mixed / all_led — P(led) rises with income |
+| `primary_mode` | cat | from transport list, conditioned on income + ward |
+| `km_month` | float | Gamma, mean varies by mode |
+| `secondary_mode` | cat | optional (≈40%); one of auto / bus / metro / walk-cycle / 2W petrol; never equal to primary; `"none"` if absent |
+| `secondary_km_month` | float | *Added 2026-11-29 (approved).* 0 if no secondary mode; else Gamma(shape 3), mean = 25% of that mode's primary-use mean distance. Needed so that Σ_modes in Module 1 has a distance for every mode |
+| `diet_type` | cat | from diet list |
+| `waste_kg_person_day` | float | 0.20–0.65 kg/person/day (CPHEEO range), rises with income; city mean ≈0.45 (NIUA) |
+| `waste_kg_day` | float | **household** total = `waste_kg_person_day × household_size` |
+| `segregates_waste` | bool | P ≈ 0.25 |
+| `composts` | bool | P ≈ 0.08, needs independent dwelling |
+| `water_kl_month` | float | f(household_size, income) |
+| `env_attitude` | float | Beta(2,2) — latent pro-environment disposition |
+| `social_connectivity` | float | Beta(2,3) — exposure to community norms |
+| `true_knowledge_{topic}` | float ×5 | Beta, mean rises with education proxy |
+
+**Ward structure matters.** Wards must differ systematically — some high-income/high-AC, some transport-heavy, some waste-heavy — so Module 4's map shows real variation rather than noise. Define 4 ward archetypes and assign 3 wards to each.
+
+`env_attitude`, `social_connectivity` and `true_knowledge_*` are **latent** — used to generate quiz responses and adoption outcomes, but never given to any model as a feature. Models see only observed quiz scores.
+
+---
+
+## 3. Module 1 — Footprint · `greenloop/footprint.py`
+
+```
+compute_footprint(user_row, factors) -> dict
+```
+
+Returns per-domain kg CO₂e/year plus total:
+`{electricity, transport, diet, waste, water, total}`
+
+| Domain | Formula |
+|---|---|
+| Electricity | `kwh_month × 12 × grid_india` |
+| Transport | `Σ_modes km_month × 12 × factor[mode]` |
+| Diet | `diet_factor × household_size` |
+| Waste | `waste_kg_day × 365 × effective_factor`, with `effective_factor = organic_share × (composts ? composted : landfill) + recyclable_share × (segregates ? recycled : landfill) + (1 − organic − recyclable) × landfill`. `waste_landfill` is a mixed-waste factor, so any mass not diverted uses it unchanged |
+| Water | `water_kl_month × 12 × water_supply` |
+
+**Unit test:** a hand-calculated test household (approved 2026-11-29) must reproduce to within 1 kg. The `CLAUDE.md` §2 example is illustrative only and is not used as a test.
+
+---
+
+## 4. Module 2 — Quiz · `config/quiz.yaml` + `greenloop/quiz.py`
+
+Five topics: `energy`, `transport`, `waste`, `water`, `consumption`.
+
+Question bank: **30 questions**, 6 per topic, each with `id`, `topic`, `difficulty` (easy/medium/hard), `text`, `options` (4), `answer_index`, `explanation`.
+
+Content must be factually correct and India-relevant. The `explanation` field is shown after answering — this is the *education* half of the project.
+
+- Administer 10 questions: 2 per topic, difficulty-balanced.
+- `knowledge_score[topic] ∈ [0,1]` = fraction correct in that topic.
+- With only 2 questions/topic the score is coarse (0, 0.5, 1.0). **Apply Laplace smoothing:** `(correct + 1) / (attempted + 2)`. Document this — a reviewer will ask.
+
+**Simulating responses for experiments:** `P(correct) = sigmoid(a·true_knowledge[topic] − b·difficulty + ε)`. Tune `a`, `b` so observed scores correlate with latent knowledge at roughly r ≈ 0.75.
+
+---
+
+## 5. Action catalogue — `config/actions.yaml`
+
+28 actions. Each has: `id`, `topic`, `name`, `description`, `base_saving_kg`, `scaling`, `cost_inr`, `effort` (1–5), `visibility` (1–5), `requires` (preconditions).
+
+**Savings must scale with the user's own profile** — LED retrofit saves more in a high-lighting-load household. `scaling` names the rule, e.g. `proportional_to:electricity`, `proportional_to:transport`, `fixed`. Cap scaled savings at the relevant domain footprint (an action cannot save more than the domain emits).
+
+### Energy
+| id | Action | base_saving_kg | cost_inr | effort |
+|---|---|---|---|---|
+| E1 | Replace all bulbs with LED | 180 | 1,500 | 1 |
+| E2 | Set AC to 24°C instead of 20°C | 320 | 0 | 2 |
+| E3 | Rooftop solar PV (3 kW) | 2,400 | 180,000 | 5 |
+| E4 | Upgrade to 5-star refrigerator | 250 | 25,000 | 3 |
+| E5 | Eliminate standby power draw | 80 | 0 | 2 |
+| E6 | Solar water heater | 600 | 25,000 | 4 |
+| E7 | Use ceiling fan in place of AC where viable | 400 | 0 | 2 |
+
+### Transport
+| id | Action | base_saving_kg | cost_inr | effort |
+|---|---|---|---|---|
+| T1 | Public transport 3 days/week | 150 | 0 | 3 |
+| T2 | Carpool for commute | 300 | 0 | 3 |
+| T3 | Walk/cycle trips under 2 km | 90 | 0 | 2 |
+| T4 | Switch to electric two-wheeler | 180 | 90,000 | 4 |
+| T5 | Combine errands into one trip | 70 | 0 | 1 |
+| T6 | Maintain tyre pressure and servicing | 60 | 1,000 | 1 |
+| T7 | Work from home one day/week | 200 | 0 | 2 |
+
+### Waste  *(covers "waste-to-energy" from the registered technology list)*
+| id | Action | base_saving_kg | cost_inr | effort |
+|---|---|---|---|---|
+| W1 | Home composting of food waste | 120 | 1,200 | 3 |
+| W2 | Segregate dry and wet waste | 60 | 200 | 2 |
+| W3 | Route e-waste to authorised recycler | 40 | 0 | 2 |
+| W4 | Refuse single-use plastic | 25 | 150 | 1 |
+| W5 | Join community biogas / waste-to-energy scheme | 180 | 500 | 3 |
+
+### Water
+| id | Action | base_saving_kg | cost_inr | effort |
+|---|---|---|---|---|
+| A1 | Repair leaking taps | 45 | 500 | 1 |
+| A2 | Install low-flow aerators | 70 | 800 | 2 |
+| A3 | Rainwater harvesting | 150 | 15,000 | 4 |
+| A4 | Reuse RO reject water | 35 | 0 | 2 |
+
+### Consumption  *(covers "sustainable materials")*
+| id | Action | base_saving_kg | cost_inr | effort |
+|---|---|---|---|---|
+| C1 | One meat-free day per week | 110 | 0 | 2 |
+| C2 | Buy local and seasonal produce | 90 | 0 | 2 |
+| C3 | Repair rather than replace appliances | 130 | 2,000 | 3 |
+| C4 | Choose recycled / sustainable-material goods | 80 | 1,000 | 2 |
+| C5 | Reduce new clothing purchases | 100 | 0 | 2 |
+
+**Preconditions** must be enforced: E1 is unavailable if `lighting_type == all_led`; E2/E7 require `has_ac`; W1 requires independent dwelling; T4 requires an existing two-wheeler; A3 requires independent dwelling.
+
+---
+
+## 6. ML component — Adoption model · `greenloop/adoption.py`
+
+Predicts **P(user adopts action)**.
+
+### Label generation (simulation only — never seen by the model)
+```
+cost_barrier   = cost_inr / (monthly_income × 3)
+logit = β0
+      − β1 · cost_barrier
+      − β2 · (effort / 5)
+      + β3 · true_knowledge[topic]
+      + β4 · env_attitude
+      + β5 · social_connectivity · visibility/5
+      + ε,     ε ~ Normal(0, 0.6)
+adopted ~ Bernoulli(sigmoid(logit))
+```
+Starting coefficients: `β0=-0.5, β1=2.5, β2=1.8, β3=1.5, β4=1.2, β5=0.8`.
+Target overall adoption rate ≈ 25–35%. The noise term is essential — without it the task is trivially learnable and the AUC is meaningless.
+
+### Features the model actually receives
+User: income band, household size, dwelling type, domain footprints, **observed quiz score** for the action's topic, ward archetype.
+Action: topic (one-hot), cost, effort, visibility, scaled saving, cost-to-income ratio.
+
+> The model never sees `true_knowledge`, `env_attitude` or `social_connectivity`. It sees the noisy quiz score as a proxy. This gap is what makes the task non-trivial.
+
+### Model and protocol
+- `GradientBoostingClassifier` or `HistGradientBoostingClassifier`
+- Baselines: majority class, logistic regression
+- **Split by `user_id`, not by row** — 70/15/15 train/val/test. A user-action pair leaking across the split inflates AUC; state the protocol in the paper.
+- Report: accuracy, precision, recall, F1, ROC-AUC, Brier score, calibration curve
+- **Calibration matters more than accuracy here** — the probability is multiplied into the recommendation score, so it must be meaningful, not just rank-correct. Apply isotonic or Platt calibration on the validation split and report before/after.
+
+---
+
+## 7. Module 3 — Recommender · `greenloop/recommender.py` ⭐
+
+This is the contribution. Do not change the formula without asking.
+
+```
+score(u, a) = scaled_saving(u, a) × P_adopt(u, a) × g(knowledge(u, topic(a)))
+
+g(k) = k_floor + (1 − k_floor) · k        # k_floor = 0.3
+```
+
+`k_floor` prevents a zero-knowledge topic from zeroing the score outright — it dampens rather than eliminates. Justify this choice in the paper and include `k_floor` in the sensitivity sweep.
+
+Select top-`K` (default K=5) eligible actions by score, subject to a budget `B` (default ₹10,000) and effort cap `E` (default 12). Greedy selection by score under the constraints — **not** a DP knapsack. Greedy is near-optimal at this scale and far easier to defend in a viva. Note this reasoning in a code comment.
+
+### The four strategies to compare
+| Name | Selection rule |
+|---|---|
+| `random` | K eligible actions at random |
+| `max_saving` | highest `scaled_saving` — *the baseline representing current apps* |
+| `cost_effective` | highest `scaled_saving / (cost + 1)` |
+| `greenloop` | highest `score` as above |
+
+### Measuring the outcome
+For each user and each strategy, simulate whether each recommended action is adopted, using the **true** behavioural model from §6 (not the classifier — the classifier is the system's belief; the behavioural model is ground truth).
+
+```
+realised_saving = Σ_{a ∈ recommended}  scaled_saving(u,a) × 1[adopted]
+theoretical_saving = Σ_{a ∈ recommended} scaled_saving(u,a)
+```
+
+Average over ≥30 Monte Carlo repetitions per user to reduce variance.
+
+---
+
+## 8. Module 4 — Community · `greenloop/community.py` + `svgmap.py`
+
+- Aggregate users by `ward_id`: mean total footprint, per-domain means, mean knowledge per topic, adoption rate.
+- Identify each ward's **main emission problem** = the domain whose per-capita value is furthest **above the city average** (largest ward ÷ city ratio), *not* its largest raw domain. Diet is the largest raw domain everywhere, so the raw rule would be uninformative (approved 2026-11-29). Also identify its **weakest knowledge topic**.
+- Emit a priority recommendation per ward: *"Ward 7 — highest emissions, transport-dominated, weakest topic: transport. Prioritise transport awareness."*
+- Optional and simple: K-means on ward feature vectors into 3–4 "sustainability archetypes", reported with silhouette score. Keep it optional; drop it if it complicates the viva.
+
+**Map rendering:** hand-written SVG. Define 12 ward polygons as a static coordinate list (a stylised grid/hex layout is fine — it does not need real geography). Colour-fill by mean footprint on a sequential scale, with a legend and ward labels. Must render with no network access. Output both standalone `.svg` and an embeddable snippet for the Flask app.
+
+---
+
+## 9. Experiments
+
+| Script | Produces |
+|---|---|
+| `exp0_validate_population.py` | Per-domain validation against published statistics (§1); distribution plots; per-ward domain ratios to city average |
+| `exp1_adoption_model.py` | Classifier metrics, ROC curve, calibration curve, confusion matrix, feature importances |
+| `exp2_strategy_comparison.py` | **Main result.** Mean realised saving per strategy, with 95% CI; Wilcoxon signed-rank, GreenLoop vs each baseline; Cliff's delta effect size; theoretical-vs-realised gap |
+| `exp3_ablation.py` | Remove `P_adopt`; remove `g(k)`; remove both. Isolates each term's contribution |
+| `exp4_sensitivity.py` | Sweep `k_floor`, budget B, K, noise σ, β coefficients. Show the ranking is stable |
+| `exp5_community.py` | Ward table, SVG map, per-ward priorities |
+
+All write to `results/*.csv` and `results/*.json`. `make_figures.py` reads only from `results/` — never recomputes.
+
+### Statistics
+Paired tests across users (same users, different strategies). Report effect sizes alongside p-values. With n=2000 everything is significant; **effect size is what matters** and the paper must say so.
+
+---
+
+## 10. Flask app — `app/`
+
+Five routes, no login, SQLite or in-memory.
+
+| Route | Purpose |
+|---|---|
+| `/` | Landing + start |
+| `/profile` | Footprint questionnaire |
+| `/quiz` | 10 questions, explanation shown after each |
+| `/results` | Footprint breakdown chart, knowledge radar, **top-5 action plan with reasons** |
+| `/community` | SVG ward map + priorities |
+| `/export` | CSV download of all collected responses |
+
+`/export` exists specifically to enable the real-world pilot described in `CLAUDE.md` §8.
+
+The `/results` page must show **why** each action was recommended — the three multiplied terms, in plain language. This is the viva demo moment.
+
+Must run fully offline: no CDN links, no web fonts, no map tiles. Vendor any CSS locally.
+
+---
+
+## 11. Testing
+
+`pytest` covering: footprint arithmetic against hand-computed values; action precondition enforcement; scaled saving never exceeding its domain footprint; quiz scoring including the smoothing; reproducibility (same seed → identical output); user-level split containing no leaked `user_id`.
