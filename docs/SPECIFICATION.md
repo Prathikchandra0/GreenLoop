@@ -4,6 +4,17 @@ Read `../CLAUDE.md` first. All values marked **VERIFY** are ballpark figures for
 
 ---
 
+## 0. Pre-registered hypotheses
+
+**Registered: 2026-11-29.** This section was written at the start of build stage 5, **before** the adoption model (exp1) or the strategy comparison (exp2/exp3) had been built or run. At that point `results/` held only the exp0 population checks and the quiz reliability analysis. **Do not edit this section after any exp1, exp2 or exp3 result exists.** Corrections go in a dated addendum below it, and the original text stays unchanged.
+
+- **H1 (main claim).** Ranking actions by expected realised saving (`scaled_saving × P_adopt × g(k)`, §7) gives **higher realised CO₂ saving** than the `max_saving` and `cost_effective` strategies.
+- **H2 (ablation).** The knowledge term `g(k)` adds realised saving **beyond `scaled_saving × P_adopt` alone**. P_adopt already uses the quiz score as a feature, so H2 may fail. If it does, we report that honestly, and the paper's claim becomes that knowledge enters the recommendation **through the adoption model**.
+
+How they are tested (fixed in advance, from §7 and §9): realised saving is simulated with the true behavioural model (§6). The analysis uses the same users for every strategy, ≥30 Monte Carlo repetitions per user, and only CO₂ actions (no awareness-only ones). Comparisons use a paired Wilcoxon signed-rank test with Cliff's delta as the effect size. Effect size, not the p-value, decides practical importance. The robustness run without E3 and the per-domain cap on combined recommendations (§7) apply to both hypotheses.
+
+---
+
 ## 1. Emission factors — `config/factors.yaml`
 
 Every entry carries `value`, `unit`, `source`, `verify`.
@@ -261,6 +272,8 @@ logit = β0
 adopted ~ Bernoulli(sigmoid(logit))
 ```
 Starting coefficients: `β0=-0.5, β1=2.5, β2=1.8, β3=1.5, β4=1.2, β5=0.8`.
+
+**Used (2026-11-29): β0 = −1.51**, with β1–β5 and σ = 0.6 unchanged. With β0 = −0.5 the adoption rate was 50.7%, outside the 25–35% target. Only the intercept was moved: bisection on β0 to a 30% target gave −1.5066, rounded to −1.51, and the rate became 30.6%.
 Target overall adoption rate ≈ 25–35%. The noise term is essential — without it the task is trivially learnable and the AUC is meaningless.
 
 ### Features the model actually receives
@@ -275,6 +288,20 @@ Action: topic (one-hot), cost, effort, visibility, scaled saving, cost-to-income
 - **Split by `user_id`, not by row** — 70/15/15 train/val/test. A user-action pair leaking across the split inflates AUC; state the protocol in the paper.
 - Report: accuracy, precision, recall, F1, ROC-AUC, Brier score, calibration curve
 - **Calibration matters more than accuracy here** — the probability is multiplied into the recommendation score, so it must be meaningful, not just rank-correct. Apply isotonic or Platt calibration on the validation split and report before/after.
+
+**Protocol as run (2026-11-29, `experiments/exp1_adoption_model.py`):**
+
+- Labels come from the behavioural model with the true hidden traits. Only CO₂ actions and only eligible pairs are used: 29,211 pairs, 2,000 users, 23 actions.
+- The model sees the 3-per-topic shuffled quiz score as its only knowledge signal. Hidden traits and income in rupees are excluded; the income band and the cost-to-income ratio are included.
+- Users are split 70/15/15: 1,400 / 300 / 300 users, or 20,422 / 4,320 / 4,469 pairs.
+- The model is chosen on validation AUC. The calibration method (none, Platt or isotonic) is chosen by 5-fold cross-fitting inside validation, with folds grouped by user. The test split is evaluated in one frozen pass.
+
+**Result: the stage-5 gate (test AUC ≥ 0.75) FAILS.**
+
+- Logistic regression was chosen (val AUC 0.608 vs HistGB 0.602), with Platt calibration.
+- **Test AUC is 0.606.** Test Brier goes from 0.2039 to 0.2036 after calibration, and ECE from 0.0157 to 0.0095.
+- The ceilings under the SPEC behavioural model (validation): an oracle using the hidden traits without the noise gets AUC 0.639, and the true probability *including* its noise draw gets **0.714**. **AUC 0.75 is therefore unreachable by any model** with these SPEC coefficients: the remaining randomness is the Bernoulli draw itself.
+- The simulation was **not** tuned to reach 0.75. The decision is pending with the user.
 
 ---
 

@@ -180,9 +180,10 @@ def action_saving(user, action: dict, factors: dict, params: dict, footprint=Non
     return max(0.0, min(raw, cap))        # never negative, never above the domain
 
 
-def household_savings(user, actions: list, factors: dict, params: dict) -> dict:
-    """{action_id: saving} for every action this household can do (CO2 actions only)."""
-    fp = compute_footprint(user, factors)            # compute once, reuse for every cap
+def household_savings(user, actions: list, factors: dict, params: dict, footprint=None) -> dict:
+    """{action_id: saving} for every action this household can do (CO2 actions only).
+    `footprint` may be passed in if already computed (same numbers, just faster)."""
+    fp = footprint if footprint is not None else compute_footprint(user, factors)
     out = {}
     for a in actions:
         s = action_saving(user, a, factors, params, footprint=fp)

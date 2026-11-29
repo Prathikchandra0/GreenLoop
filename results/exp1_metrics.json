@@ -1,0 +1,199 @@
+{
+  "seed": 42,
+  "n_pairs": 29211,
+  "n_users": 2000,
+  "n_actions": 23,
+  "split_users": {
+    "train": 1400,
+    "val": 300,
+    "test": 300
+  },
+  "split_pairs": {
+    "train": 20422,
+    "val": 4320,
+    "test": 4469
+  },
+  "beta0_adjustment": {
+    "spec_beta0": -0.5,
+    "rate_at_spec_beta0": 0.5067,
+    "used_beta0": -1.51,
+    "rate_at_used_beta0": 0.3056,
+    "target_range": [
+      0.25,
+      0.35
+    ],
+    "method": "bisection on b0 only (solve_beta0, target 0.30); b1..b5 and noise unchanged"
+  },
+  "betas_used": {
+    "b0": -1.51,
+    "b1": 2.5,
+    "b2": 1.8,
+    "b3": 1.5,
+    "b4": 1.2,
+    "b5": 0.8
+  },
+  "noise_sd": 0.6,
+  "adoption_rate_by_action": {
+    "A1": 0.384,
+    "A2": 0.318,
+    "A3": 0.181,
+    "A4": 0.308,
+    "C1": 0.329,
+    "C2": 0.322,
+    "E1": 0.377,
+    "E2": 0.346,
+    "E3": 0.041,
+    "E4": 0.199,
+    "E5": 0.344,
+    "E6": 0.191,
+    "E7": 0.34,
+    "T1": 0.271,
+    "T2": 0.289,
+    "T3": 0.371,
+    "T4": 0.05,
+    "T5": 0.413,
+    "T6": 0.401,
+    "T7": 0.332,
+    "W1": 0.252,
+    "W2": 0.319,
+    "W5": 0.284
+  },
+  "validation_raw": {
+    "majority": {
+      "roc_auc": 0.5,
+      "brier": 0.2104,
+      "accuracy": 0.6991,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "mean_predicted": 0.307,
+      "observed_rate": 0.3009
+    },
+    "logistic": {
+      "roc_auc": 0.6083,
+      "brier": 0.2033,
+      "accuracy": 0.6981,
+      "precision": 0.4565,
+      "recall": 0.0162,
+      "f1": 0.0312,
+      "mean_predicted": 0.3082,
+      "observed_rate": 0.3009
+    },
+    "hist_gb": {
+      "roc_auc": 0.6017,
+      "brier": 0.2042,
+      "accuracy": 0.6988,
+      "precision": 0.4902,
+      "recall": 0.0192,
+      "f1": 0.037,
+      "mean_predicted": 0.3067,
+      "observed_rate": 0.3009
+    }
+  },
+  "chosen_model": "logistic",
+  "calibration_choice_val_crossfit_brier": {
+    "none": 0.20328,
+    "platt": 0.20299,
+    "isotonic": 0.20371
+  },
+  "chosen_calibration": "platt",
+  "validation_ece": {
+    "before": 0.0141,
+    "after_crossfit": 0.0059
+  },
+  "test_raw": {
+    "majority": {
+      "roc_auc": 0.5,
+      "brier": 0.2115,
+      "accuracy": 0.6964,
+      "precision": 0.0,
+      "recall": 0.0,
+      "f1": 0.0,
+      "mean_predicted": 0.307,
+      "observed_rate": 0.3036
+    },
+    "logistic": {
+      "roc_auc": 0.6059,
+      "brier": 0.2039,
+      "accuracy": 0.6977,
+      "precision": 0.6364,
+      "recall": 0.0103,
+      "f1": 0.0203,
+      "mean_predicted": 0.3106,
+      "observed_rate": 0.3036
+    },
+    "hist_gb": {
+      "roc_auc": 0.6003,
+      "brier": 0.2047,
+      "accuracy": 0.6975,
+      "precision": 0.5385,
+      "recall": 0.0258,
+      "f1": 0.0492,
+      "mean_predicted": 0.3085,
+      "observed_rate": 0.3036
+    }
+  },
+  "test_final": {
+    "roc_auc": 0.6059,
+    "brier": 0.2036,
+    "accuracy": 0.6964,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "mean_predicted": 0.3029,
+    "observed_rate": 0.3036
+  },
+  "test_brier_before_after": {
+    "before": 0.2039,
+    "after": 0.2036
+  },
+  "test_ece_before_after": {
+    "before": 0.0157,
+    "after": 0.0095
+  },
+  "test_confusion_matrix_at_0.5": {
+    "rows=true [0,1], cols=pred [0,1]": [
+      [
+        3112,
+        0
+      ],
+      [
+        1357,
+        0
+      ]
+    ]
+  },
+  "reference_oracle_auc_hidden_traits_no_noise": 0.6334,
+  "gate_auc_threshold": 0.75,
+  "gate_passed": false,
+  "logistic_coefficients_standardised": {
+    "household_size": -0.0018,
+    "fp_electricity": -0.0359,
+    "fp_transport": 0.0044,
+    "fp_diet": 0.0445,
+    "fp_waste": -0.0021,
+    "fp_water": -0.0201,
+    "quiz_score": 0.204,
+    "cost_inr": -0.0062,
+    "effort": -0.2778,
+    "visibility": 0.083,
+    "saving_kg": -0.0509,
+    "cost_to_income": -0.6173,
+    "income_band=<25k": -0.0444,
+    "income_band=25-50k": -0.0173,
+    "income_band=50-100k": 0.021,
+    "income_band=>100k": 0.0447,
+    "dwelling_type=apartment": 0.0142,
+    "dwelling_type=independent": -0.0081,
+    "dwelling_type=shared": -0.0106,
+    "ward_archetype=affluent_ac": -0.0117,
+    "ward_archetype=commuter_belt": 0.0233,
+    "ward_archetype=dense_market": -0.0236,
+    "ward_archetype=peri_urban": 0.0162,
+    "topic=energy": 0.015,
+    "topic=transport": 0.0203,
+    "topic=waste": -0.0211,
+    "topic=water": -0.0181,
+    "topic=consumption": -0.003
+  }
+}

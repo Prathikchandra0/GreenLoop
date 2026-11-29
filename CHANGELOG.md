@@ -16,6 +16,43 @@
 - [ ] In Green et al. Table A4 the printed TOTAL is about 3–10% lower than the sum of the stage columns for most food groups. Check whether this comes from our text extraction or from the table itself.
 - [ ] Replace every remaining `verify: true` entry in `config/factors.yaml` with a checked primary source, or say in the paper that it is unverified.
 
+## Stage 5 — adoption model (2026-11-29) — gate FAILED (reported, not tuned)
+
+**Pre-registration:** SPEC §0, "Pre-registered hypotheses" (H1, H2), was written and dated 2026-11-29 *before* any adoption or strategy result existed. It must not be edited from now on.
+
+**Built**
+- `greenloop/adoption.py`:
+  - `build_pairs`: eligible (household, CO₂ action) pairs. Observed features plus `latent_*` columns used only by the behavioural model.
+  - `behavioural_logit` and `draw_adoption`: the SPEC §6 ground truth.
+  - `solve_beta0`, `user_split`, `feature_matrix`, `make_models`, `Calibrator` (none / Platt / isotonic) and `AdoptionModel`.
+- `experiments/exp1_adoption_model.py`: the full protocol, writing `results/exp1_metrics.json`, `exp1_roc.csv`, `exp1_calibration.csv`, `exp1_feature_importance.csv` and `figures/exp1_adoption.png`.
+- `greenloop/actions.py`: `household_savings` can take an already-computed footprint (same numbers, faster).
+- `tests/test_adoption.py`: 7 tests (CO₂-only and eligible pairs, no hidden traits in the features, a disjoint and reproducible user split, the behavioural logit checked by hand, only β0 differing from SPEC, labels reproducible with the rate in target, calibrators valid). **67 tests pass.** exp0 still passes.
+
+**Results (seed 42)**
+- Pairs: 29,211 (2,000 users, 23 CO₂ actions). Split by user: 1,400 / 300 / 300.
+- **Adoption rate: 50.7% at the SPEC β0 = −0.5, so only β0 was changed, to −1.51. The rate is now 30.6%.** β1–β5 and σ are unchanged.
+- Per-action adoption rates: E3 rooftop solar 4.1%, T4 e-two-wheeler 5.0%, E4 fridge 19.9%, A3 rainwater harvesting 18.1%, E6 solar water heater 19.1%. Low-effort actions are 34–41% (E1 37.7%, T5 41.3%, T6 40.1%).
+- Validation AUC: majority 0.500, **logistic 0.608**, HistGB 0.602. Logistic was chosen.
+- Calibration chosen by validation cross-fit Brier: none 0.20328, **Platt 0.20299**, isotonic 0.20371.
+- **Test (single frozen pass):**
+
+| Model | AUC |
+|---|---|
+| Majority | 0.500 |
+| Logistic | 0.606 |
+| HistGB | 0.600 |
+| **Final (logistic + Platt)** | **0.606** |
+
+- Final model on test: Brier 0.2039 before and 0.2036 after calibration; ECE 0.0157 before and **0.0095** after. Mean prediction 0.303 against an observed rate of 0.304.
+- At a 0.5 threshold, precision and recall are 0, because no predicted probability reaches 0.5. Class decisions are not used by the recommender; only the calibrated probability is.
+- Permutation importance (validation, AUC drop): effort 0.037, **quiz_score 0.027**, cost_to_income 0.021, then everything else is ≤0.003.
+- **The ceilings show the gate is unreachable.** An oracle using the hidden traits without noise gets AUC 0.633 (test) and 0.639 (validation). The true probability including its noise draw gets 0.714 (validation). Any model, even one with perfect knowledge, stays below 0.75 under the SPEC behavioural model.
+- Why: the noise-free logit has a standard deviation of only 0.88 across pairs (true probability from 0.08 to 0.48 between the 5th and 95th percentile). The noise is σ = 0.6, and the 0/1 coin flip comes on top of that.
+- The diagnostics beyond the frozen pass (ceilings, logit spread) were computed on **validation only**. I reran exp1 once to confirm it reproduces; it gave identical numbers, with no changes to the selection.
+
+**Status:** gate failed, reported as is. The simulation, coefficients and noise were **not** tuned. The decision is pending with the user.
+
 ## Stage 4 revision (2026-11-29)
 
 - **C5 (fewer new clothes) is now awareness-only**, for consistency with W3, W4, C3 and C4. Its 22 kg figure came via a secondary source, and another source says 3 kg. The `clothing` domain and the two clothing parameters were removed. **Result: 23 CO₂ actions and 5 awareness-only (W3, W4, C3, C4, C5)**, 28 in total.
