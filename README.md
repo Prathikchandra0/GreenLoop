@@ -169,15 +169,6 @@ docs/          the full technical specification and design notes
 
 SDG 4 (quality education) · SDG 7 (clean energy) · SDG 11 (sustainable communities) · SDG 12 (responsible consumption) · SDG 13 (climate action)
 
-## Team
-
-**Students:** V Prathik Chandra · P Chinna Babu · Shivam Yadav
-**Supervisor:** Mr. M Hari Krishna
-Department of Computer Science and Engineering, Institute of Aeronautical Engineering, Hyderabad
-
-## Use of AI tools
-
-AI tools (Claude, by Anthropic) assisted with code development, data simulation, running experiments, and generating figures, tables and this README. The students designed the project, reviewed the work at every stage, and are responsible for its content.
 
 ## Licence
 
