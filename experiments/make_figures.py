@@ -65,7 +65,8 @@ def check_and_save(fig, name):
              if t.get_visible() and t.get_text().strip() and t.get_fontsize() < MIN_PT]
     assert not small, f"{name}: text below {MIN_PT} pt: {small}"
     OUT.mkdir(parents=True, exist_ok=True)
-    fig.savefig(OUT / f"{name}.pdf")
+    # No creation date in the PDF, so re-running gives byte-identical files (no spurious git changes).
+    fig.savefig(OUT / f"{name}.pdf", metadata={"CreationDate": None})
     fig.savefig(OUT / f"{name}.png", dpi=300)
     plt.close(fig)
     return name

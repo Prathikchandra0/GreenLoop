@@ -1,13 +1,17 @@
 """
-GreenLoop — Flask demo and pilot app  (SPEC §10)
-===============================================
+GreenLoop — Flask demo and pilot app  (SPEC §10, §14)
+====================================================
 
-Pages:  /           consent (must agree before anything else)
-        /profile    household questionnaire
-        /quiz       15 questions, explanation after each answer
-        /results    footprint, knowledge, top-5 GreenLoop plan with reasons
-        /community  ward map + ward priorities
-        /export     CSV of all stored responses (no personal identifiers)
+Pages:  /             welcome + consent (must agree before anything else)
+        /profile      household questionnaire (5-step wizard, live carbon meter)
+        /quiz         15 flip-card questions, explanation after each answer
+        /results      carbon bill, knowledge, plan cards, what-if, commit
+        /actions      My actions: mark as done, CO2 saved, level, badges
+        /resume       continue later with an anonymous return code
+        /community    hex ward map, ward panel, ward leaderboard (aggregate only)
+        /about        how it works
+        /export       CSV of all stored responses (no personal identifiers)
+API:    POST /api/footprint   live footprint for the meter (stores nothing)
 
 Runs fully offline: no CDN, web fonts or external scripts; charts are inline
 SVG drawn on the server. Start with:  python -m app   (binds 127.0.0.1, debug off)
@@ -23,11 +27,10 @@ from pathlib import Path
 import joblib
 import numpy as np
 from flask import (Flask, Response, abort, jsonify, redirect, render_template, request,
-                   session, url_for)
-from markupsafe import Markup
+                   send_from_directory, session, url_for)
 
-from app import db, logic
-from app.charts import bar_chart
+from app import db, engage, logic, wards
+from greenloop.actions import load_actions
 from greenloop.footprint import DOMAINS
 from greenloop.quiz import TOPICS
 
@@ -36,6 +39,8 @@ ROOT = APP_DIR.parent
 DEFAULT_MODEL = APP_DIR / "model" / "adoption_model.joblib"
 DEFAULT_DB = APP_DIR / "data" / "pilot.db"
 BUDGETS = {"10000": 10_000, "none": math.inf}       # the two settings evaluated in the paper
+# The two paper figures shown on /about (served read-only from figures/paper/).
+ABOUT_FIGURES = {"fig_strategy_comparison.png", "fig_theoretical_vs_realised.png"}
 
 
 def load_or_train_model(path: Path):
@@ -48,6 +53,10 @@ def load_or_train_model(path: Path):
     return joblib.load(path)            # only ever loads the file this app wrote itself
 
 
+def read_json(path: Path):
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
+
+
 def create_app(db_path=None, model_path=None, testing: bool = False) -> Flask:
     app = Flask(__name__)
     app.config.update(
@@ -57,24 +66,29 @@ def create_app(db_path=None, model_path=None, testing: bool = False) -> Flask:
         SESSION_COOKIE_SAMESITE="Lax",
     )
     app.jinja_env.filters["inr"] = logic.format_inr        # {{ 102000|inr }} -> Rs 1,02,000
-    Path(app.config["DB_PATH"]).parent.mkdir(parents=True, exist_ok=True)
-    db.connect(app.config["DB_PATH"]).close()      # create the table if needed
+    app.jinja_env.filters["kg"] = lambda v: f"{v:,.0f}"    # {{ 1234.5|kg }} -> 1,234
+    app.jinja_env.filters["day"] = logic.format_day        # {{ "2026-11-30"|day }} -> 30 Nov 2026
+    DB = app.config["DB_PATH"]
+    Path(DB).parent.mkdir(parents=True, exist_ok=True)
+    db.connect(DB).close()                          # create the tables if needed
     model = load_or_train_model(Path(model_path or DEFAULT_MODEL))
-    # Simulated city average per person (kg CO2e/yr) for the meter's reference tick.
-    # Read once from the exp0 results file; the app never writes to results/.
-    city_per_person = None
-    exp0 = ROOT / "results" / "exp0_summary.json"
-    if exp0.exists():
-        city_per_person = round(json.loads(exp0.read_text(encoding="utf-8"))
-                                ["headline_per_capita_t_population_weighted"] * 1000)
+    _, ACTIONS = load_actions()
+    ACTION = {a["id"]: a for a in ACTIONS}
+    TOPIC_OF = {a["id"]: a["topic"] for a in ACTIONS}
+
+    # Numbers READ from results/ (the app never writes there).
+    exp0 = read_json(ROOT / "results" / "exp0_summary.json")
+    # Simulated city average per person (kg CO2e/yr): the meter's reference tick.
+    city_per_person = round(exp0["headline_per_capita_t_population_weighted"] * 1000) if exp0 else None
+    exp2 = read_json(ROOT / "results" / "exp2_summary.json")
 
     # ------------------------------------------------------------------ helpers
     def current():
         rid = session.get("rid")
-        return db.get(app.config["DB_PATH"], rid) if rid else None
+        return db.get(DB, rid) if rid else None
 
     def need(step):
-        """Redirect to the first unfinished step (consent -> profile -> quiz)."""
+        """Redirect to the first unfinished step (consent -> profile -> quiz -> results)."""
         r = current()
         if r is None:
             return redirect(url_for("consent"))
@@ -85,18 +99,38 @@ def create_app(db_path=None, model_path=None, testing: bool = False) -> Flask:
             return redirect(url_for("quiz"))
         return None
 
-    # ------------------------------------------------------------------ routes
+    @app.context_processor
+    def nav_state():
+        """Whether this visitor has a plan yet (the nav shows 'My actions' either way)."""
+        return {"city_per_person": city_per_person}
+
+    # ------------------------------------------------------------------ welcome
     @app.route("/", methods=["GET", "POST"])
     def consent():
         error = None
         if request.method == "POST":
             if request.form.get("agree") == "yes":
                 session.clear()
-                session["rid"] = db.create_response(app.config["DB_PATH"])
+                session["rid"] = db.create_response(DB)
                 return redirect(url_for("profile"))
             error = "Please tick the box to agree before continuing."
         return render_template("consent.html", error=error)
 
+    @app.route("/resume", methods=["GET", "POST"])
+    def resume():
+        """Continue on another day with the anonymous return code (e.g. GL-7KQ2)."""
+        error = None
+        if request.method == "POST":
+            rid = db.find_by_code(DB, request.form.get("code", ""))
+            if rid:
+                session.clear()
+                session["rid"] = rid
+                session["code_shown"] = True            # they clearly have it already
+                return redirect(url_for("actions"))     # actions sends them on to any unfinished step
+            error = "We could not find that code. Check it and try again (it looks like GL-7KQ2)."
+        return render_template("resume.html", error=error), (400 if error else 200)
+
+    # ------------------------------------------------------------------ profile
     @app.route("/profile", methods=["GET", "POST"])
     def profile():
         if (r := need("profile")) is not None:
@@ -106,15 +140,33 @@ def create_app(db_path=None, model_path=None, testing: bool = False) -> Flask:
             form = request.form
             household, errors = logic.validate_profile(form)
             if not errors:
-                db.update(app.config["DB_PATH"], session["rid"], profile_json=household)
+                db.update(DB, session["rid"], profile_json=household)
                 if not current().get("quiz_json"):
                     rng = np.random.default_rng(int(session["rid"], 16))   # reproducible per participant
-                    db.update(app.config["DB_PATH"], session["rid"], quiz_json=logic.new_quiz(rng),
+                    db.update(DB, session["rid"], quiz_json=logic.new_quiz(rng, household),
                               answers_json=[])
                 return redirect(url_for("quiz"))
         return render_template("profile.html", errors=errors, form=form, L=logic,
-                               city_per_person=city_per_person,
                                status=400 if errors else 200), (400 if errors else 200)
+
+    # ------------------------------------------------------------------ quiz
+    def correct_run(answers):
+        """How many answers in a row, ending with the latest, were right (for the gentle streak chip)."""
+        n = 0
+        for a in reversed(answers):
+            if not a["correct"]:
+                break
+            n += 1
+        return n
+
+    def quiz_page(rec, q, n, total, feedback=None, error=None, last=False, status=200):
+        answers = rec["answers_json"] or []
+        eligible = logic.eligible_actions(rec["profile_json"])
+        mine = [a for a in (q.get("linked_actions") or []) if a in eligible]
+        return render_template("quiz.html", q=q, n=n, total=total, feedback=feedback, error=error,
+                               last=last, run=correct_run(answers),
+                               topic_label=logic.TOPIC_LABELS[q["topic"]],
+                               linked=[ACTION[a]["name"] for a in mine]), status
 
     @app.route("/quiz", methods=["GET", "POST"])
     def quiz():
@@ -129,19 +181,19 @@ def create_app(db_path=None, model_path=None, testing: bool = False) -> Flask:
             shown = logic.shown_question(qz[i])
             choice = request.form.get("choice")
             if choice not in [str(k) for k in range(len(shown["options"]))]:
-                return render_template("quiz.html", q=shown, n=i + 1, total=len(qz),
-                                       error="Please choose an answer.", feedback=None), 400
+                return quiz_page(rec, shown, i + 1, len(qz), error="Please choose an answer.", status=400)
             choice = int(choice)
             answers.append({"id": shown["id"], "choice": choice, "correct": choice == shown["answer_index"]})
-            db.update(app.config["DB_PATH"], session["rid"], answers_json=answers)
-            return render_template("quiz.html", q=shown, n=i + 1, total=len(qz), error=None,
-                                   feedback={"choice": choice, "correct": choice == shown["answer_index"]},
-                                   last=len(answers) == len(qz))
+            db.update(DB, session["rid"], answers_json=answers)
+            rec["answers_json"] = answers
+            return quiz_page(rec, shown, i + 1, len(qz),
+                             feedback={"choice": choice, "correct": choice == shown["answer_index"]},
+                             last=len(answers) == len(qz))
         if len(answers) >= len(qz):
             return redirect(url_for("results"))
-        return render_template("quiz.html", q=logic.shown_question(qz[len(answers)]),
-                               n=len(answers) + 1, total=len(qz), error=None, feedback=None)
+        return quiz_page(rec, logic.shown_question(qz[len(answers)]), len(answers) + 1, len(qz))
 
+    # ------------------------------------------------------------------ results
     @app.route("/results")
     def results():
         if (r := need("results")) is not None:
@@ -154,30 +206,123 @@ def create_app(db_path=None, model_path=None, testing: bool = False) -> Flask:
         out = logic.build_plan(rec["profile_json"], scores, model, BUDGETS[key])
         plans = rec.get("plans_json") or {}
         plans[key] = [p["id"] for p in out["plan"]]
-        db.update(app.config["DB_PATH"], session["rid"], scores_json=scores,
-                  footprint_json=out["footprint"], plans_json=plans)
+        db.update(DB, session["rid"], scores_json=scores, footprint_json=out["footprint"], plans_json=plans)
+        # Remember what each plan card showed, so "Commit" stores exactly those numbers.
+        cache = session.get("plan_cards", {})
+        cache[key] = {p["id"]: [round(p["saving_kg"], 2), round(p["p_adopt"], 4)] for p in out["plan"]}
+        session["plan_cards"] = cache
+        for p in out["plan"]:
+            p["quiz"] = logic.linked_question(p["id"], rec["quiz_json"], rec["answers_json"])
+        hh = rec["profile_json"]
         fp = out["footprint"]
-        hh = rec["profile_json"]["household_size"]
-        fp_chart = bar_chart([(d.capitalize(), fp[d]) for d in DOMAINS], "kg CO2e/yr")
-        k_chart = bar_chart([(logic.TOPIC_LABELS[t], scores[t] * 100) for t in TOPICS], "%",
-                            max_value=100, colour="#3b528b")
-        return render_template("results.html", out=out, fp=fp, per_capita=fp["total"] / hh,
-                               fp_chart=Markup(fp_chart), k_chart=Markup(k_chart),
-                               budget=key, n_correct=sum(a["correct"] for a in rec["answers_json"]),
-                               total=len(rec["answers_json"]))
+        committed = {c["action_id"] for c in db.commitments(DB, session["rid"])}
+        # The biggest single saving on the plan sets the scale for every card's bar,
+        # so the cards can be compared with each other (the comparison has its own scale).
+        scale = max([p["saving_kg"] for p in out["plan"]] + [1])
+        return render_template(
+            "results.html", out=out, fp=fp, hh=hh, per_person=fp["total"] / hh["household_size"],
+            bill=logic.carbon_bill(hh, fp), scores=scores, topics=TOPICS, labels=logic.TOPIC_LABELS,
+            budget=key, n_correct=sum(a["correct"] for a in rec["answers_json"]),
+            total=len(rec["answers_json"]), committed=committed, bar_scale=scale,
+            house={"dwelling": hh["dwelling_type"], "ac": "yes" if hh["has_ac"] else "no",
+                   "light": hh["lighting_type"], "people": min(8, hh["household_size"]),
+                   "vehicle": logic.HOUSE_VEHICLE.get(hh["primary_mode"], "none"),
+                   "bins": "segregated" if hh["segregates_waste"] else "mixed",
+                   "compost": "yes" if hh["composts"] else "no", "diet": hh["diet_type"],
+                   "viewbox": "4 16 476 286"})
 
+    @app.route("/commit", methods=["POST"])
+    def commit():
+        """Commit to one action from the plan just shown; then go to My actions."""
+        if (r := need("results")) is not None:
+            return r
+        key, aid = request.form.get("budget", "10000"), request.form.get("action_id", "")
+        card = session.get("plan_cards", {}).get(key, {}).get(aid)
+        if card is None:                  # only actions on a plan this person was shown
+            abort(400)
+        db.commit(DB, session["rid"], aid, key, card[0], card[1])
+        return redirect(url_for("actions", _anchor=f"act-{aid}"))
+
+    # ------------------------------------------------------------------ my actions
+    @app.route("/actions")
+    def actions():
+        if (r := need("results")) is not None:
+            return r
+        rec = current()
+        items = db.commitments(DB, session["rid"])
+        for c in items:
+            c["name"] = ACTION[c["action_id"]]["name"]
+            c["topic"] = TOPIC_OF[c["action_id"]]
+        done_ids = [c["action_id"] for c in items if c["done_date"]]
+        hh = rec["profile_json"]
+        yearly = engage.yearly_saving(items)
+        show_code = not session.get("code_shown")
+        session["code_shown"] = True                      # shown in full once; later behind a button
+        return render_template(
+            "actions.html", items=items, yearly=yearly, so_far=engage.saved_so_far(items),
+            level=engage.level(yearly), levels=engage.LEVELS, streak=engage.streak(items),
+            badges=engage.badges(items, TOPIC_OF), code=rec["return_code"], show_code=show_code,
+            celebrate=session.pop("celebrate", False), labels=logic.TOPIC_LABELS,
+            house={"dwelling": hh["dwelling_type"], "ac": "yes" if hh["has_ac"] else "no",
+                   "light": hh["lighting_type"], "people": min(8, hh["household_size"]),
+                   "vehicle": logic.HOUSE_VEHICLE.get(hh["primary_mode"], "none"),
+                   "bins": "segregated" if hh["segregates_waste"] else "mixed",
+                   "compost": "yes" if hh["composts"] else "no", "diet": hh["diet_type"],
+                   "actions": engage.house_tokens(done_ids),
+                   "level": engage.level(yearly)["name"].lower(), "viewbox": "4 16 476 286"})
+
+    @app.route("/actions/<aid>/<what>", methods=["POST"])
+    def action_change(aid, what):
+        """what = done | undo | remove. Only ever changes this participant's own rows."""
+        if (r := need("results")) is not None:
+            return r
+        if what not in ("done", "undo", "remove") or aid not in ACTION:
+            abort(400)
+        before = db.commitments(DB, session["rid"])
+        if aid not in {c["action_id"] for c in before}:
+            abort(404)
+        if what == "done":
+            db.set_done(DB, session["rid"], aid, True)
+            # The one celebration moment: the FIRST action ever marked done.
+            if not any(c["done_date"] for c in before):
+                session["celebrate"] = True
+        elif what == "undo":
+            db.set_done(DB, session["rid"], aid, False)
+        else:
+            db.uncommit(DB, session["rid"], aid)
+        return redirect(url_for("actions", _anchor=f"act-{aid}" if what != "remove" else None))
+
+    # ------------------------------------------------------------------ community
     @app.route("/community")
     def community():
-        snippet = ROOT / "figures" / "ward_map_snippet.svg"
-        pri = ROOT / "results" / "exp5_priorities.json"
-        if not snippet.exists() or not pri.exists():
-            return render_template("community.html", svg=None, lines=[], my_ward=None)
-        lines = json.loads(pri.read_text(encoding="utf-8"))["priorities"]
+        ward_list = wards.load_wards(ROOT / "results", city_per_person)
         rec = current()
         my_ward = rec["profile_json"]["ward_id"] if rec and rec.get("profile_json") else None
-        return render_template("community.html", svg=Markup(snippet.read_text(encoding="utf-8")),
-                               lines=lines, my_ward=my_ward)
+        sel = request.args.get("ward", type=int)
+        if sel is None:
+            sel = my_ward if my_ward is not None else 0
+        selected = next((w for w in ward_list if w["id"] == sel), None)
+        ranked, too_few = wards.leaderboard(db.ward_progress(DB))
+        width, height = wards.map_size()
+        return render_template("community.html", wards=ward_list, selected=selected, my_ward=my_ward,
+                               ranked=ranked, too_few=too_few, steps=wards.STEPS,
+                               width=width, height=height, action_names={a: ACTION[a]["name"] for a in ACTION},
+                               topic_labels=logic.TOPIC_LABELS)
 
+    # ------------------------------------------------------------------ about
+    @app.route("/about")
+    def about():
+        s = exp2["strategies"] if exp2 else None
+        return render_template("about.html", s=s, n_households=exp0["n_households"] if exp0 else None)
+
+    @app.route("/figure/<name>")
+    def figure(name):
+        """Serve one of the two paper figures used on /about (read-only, whitelisted)."""
+        if name not in ABOUT_FIGURES:
+            abort(404)
+        return send_from_directory(ROOT / "figures" / "paper", name)
+
+    # ------------------------------------------------------------------ API + export
     @app.route("/api/footprint", methods=["POST"])
     def api_footprint():
         """
@@ -194,7 +339,7 @@ def create_app(db_path=None, model_path=None, testing: bool = False) -> Flask:
 
     @app.route("/export")
     def export():
-        text = db.export_csv(app.config["DB_PATH"], TOPICS, DOMAINS)
+        text = db.export_csv(DB, TOPICS, DOMAINS)
         return Response(text, mimetype="text/csv",
                         headers={"Content-Disposition": "attachment; filename=greenloop_responses.csv"})
 

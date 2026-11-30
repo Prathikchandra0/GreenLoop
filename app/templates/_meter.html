@@ -6,6 +6,8 @@
   value / 4000 x 180 degrees, so one simple rule positions both.
   Bands: green up to 1,500, turmeric 1,500-2,500, kumkum above 2,500.
   wizard.js updates data-value, the needle and the text from /api/footprint.
+  Optional variables (results page): meter_value (kg per person, sets the needle
+  on the server), meter_basis and meter_explain (replace the two wizard lines).
 #}
 <div class="meter-card" id="meter" data-max="4000" data-city="{{ city_per_person or '' }}" aria-live="polite">
   {# viewBox starts above 0 so the "2,000" label sits clear ABOVE the arc #}
@@ -26,18 +28,18 @@
     </g>
     {% endif %}
     <!-- needle -->
-    <g class="needle" style="transform: rotate(0deg)">
+    <g class="needle" style="transform: rotate({{ ([meter_value or 0, 4000]|min / 4000 * 180)|round(2) }}deg)">
       <path d="M150 146 L48 150 L150 154 Z" fill="#1F2A52"/>
     </g>
     <circle cx="150" cy="150" r="10" fill="#1F2A52"/><circle cx="150" cy="150" r="4" fill="#fff"/>
   </svg>
-  <p class="meter-value"><span class="num" id="meter-value">—</span>
+  <p class="meter-value"><span class="num" id="meter-value">{{ "{:,.0f}".format(meter_value) if meter_value else "—" }}</span>
      <span class="meter-delta" id="meter-delta" hidden></span></p>
   <p class="meter-unit">kg CO₂e per person per year</p>
   {# Honest about how much of the number is still guesswork while the wizard is unfinished #}
-  <p class="meter-basis" id="meter-basis">Starts from typical values and updates as you answer.</p>
+  <p class="meter-basis" id="meter-basis">{{ meter_basis or "Starts from typical values and updates as you answer." }}</p>
   <p class="meter-note" id="meter-note" role="status" hidden></p>
-  <p class="meter-explain">Lights and AC are already counted in your electricity units; they shape your plan.</p>
+  <p class="meter-explain">{{ meter_explain or "Lights and AC are already counted in your electricity units; they shape your plan." }}</p>
   {% if city_per_person %}
   <p class="meter-compare" id="meter-compare">Simulated city average: <b>{{ "{:,.0f}".format(city_per_person) }}</b> <span class="tick-note">(dashed tick)</span></p>
   {% endif %}
