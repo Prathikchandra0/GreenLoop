@@ -390,9 +390,17 @@ Average over ≥30 Monte Carlo repetitions per user to reduce variance.
 - Identify each ward's **main emission problem** = the domain whose per-capita value is furthest **above the city average** (largest ward ÷ city ratio), *not* its largest raw domain. Diet is the largest raw domain everywhere, so the raw rule would be uninformative (approved 2026-11-29). Also identify its **weakest knowledge topic**.
 - **Threshold (recorded 2026-11-29; implement at stage 9):** a domain counts as the ward's main problem only if its ratio to the city average is **≥ 1.10**. If no domain reaches 1.10×, label the ward **"no single domain stands out"**. Without this, peri-urban wards would be labelled "water" or "diet" at 1.00–1.02×, which is meaningless. The threshold goes in the `exp4` sensitivity notes.
 - Emit a priority recommendation per ward: *"Ward 7 — highest emissions, transport-dominated, weakest topic: transport. Prioritise transport awareness."*
-- Optional and simple: K-means on ward feature vectors into 3–4 "sustainability archetypes", reported with silhouette score. Keep it optional; drop it if it complicates the viva.
+- ~~Optional K-means~~ **Dropped (user decision, 2026-11-30).** The 12 wards were *generated* from 4 archetypes in `datagen.py`. Clustering the ward features would only rediscover the structure we put in, which is circular, so it is not done and not reported.
 
 **Map rendering:** hand-written SVG. Define 12 ward polygons as a static coordinate list (a stylised grid/hex layout is fine — it does not need real geography). Colour-fill by mean footprint on a sequential scale, with a legend and ward labels. Must render with no network access. Output both standalone `.svg` and an embeddable snippet for the Flask app.
+
+**As built (2026-11-30):**
+- Per-capita figures are computed as ward emissions ÷ ward people.
+- The main problem is the domain with the highest ward ÷ city ratio, provided it is ≥ 1.10×; otherwise "no single domain stands out". The rule is also reported at 1.05× and 1.20×.
+- Recommendation shares come from GreenLoop at B = ₹10,000, read from the exp2 run itself (`results/exp2_per_user.csv`).
+- The map is a **stylised** 3 × 4 hexagon grid, **not real geography**. It is coloured on a 5-step viridis scale (colourblind-safe, light = low, dark = high), with ward labels, `<title>` tooltips and a legend. It is fully offline: no fonts, tiles or external links.
+- **Real GHMC ward boundaries are future work.**
+- Outputs: `figures/ward_map.svg` (standalone) and `figures/ward_map_snippet.svg` (for the Flask app).
 
 ---
 
@@ -571,3 +579,34 @@ Sources: `results/exp4_sensitivity.csv`, `results/exp4_sensitivity_summary.json`
 - **The gain grows with the budget:** +0.17% at ₹10k, +0.19% at ₹20k, +1.4% at ₹50k, +2.7% at ₹100k, +9.2% with no budget. Over the same budgets max_saving's realised saving goes 256.5 → 256.5 → 256.9 → 253.5 → 245.5 kg.
 - **water_heating_max_share has no effect.** E6 costs ₹25,000 (unaffordable at ₹10,000) and is rarely chosen even without a budget. The swept action assumptions change every strategy's absolute savings (for example fan_replace_share 0.25 → 0.75 moves GreenLoop from 235 to 279 kg at ₹10,000), but never the conclusions.
 - **Not swept yet:** the Module 4 1.10× threshold. It belongs to stage 9 and will be swept with `exp5`.
+
+### Stage 9 — exp5 community view (2026-11-30)
+
+Sources: `results/exp5_ward_table.csv`, `exp5_recommendation_shares.csv`, `exp5_priorities.json`, `figures/ward_map.svg`.
+
+City per-capita (kg CO₂e/yr): electricity 390.2, transport 180.1, diet 889.0, waste 90.5, water 18.5, total 1,568.3. Ward totals range from 1.33 t (ward 6) to 1.83 t (ward 0). They agree with exp0's ward summary, and the script checks this.
+
+**Main problem at the 1.10× threshold: 6 of 12 wards have a standout domain.**
+
+| Ward priorities (1.10×, GreenLoop at ₹10,000) |
+|---|
+| Ward 0: electricity 1.5x city average, weakest topic consumption; most-recommended actions: T1, E7, T2 |
+| Ward 1: transport 2.1x city average, weakest topic waste; most-recommended actions: T1, W5, T7 |
+| Ward 2: no single domain stands out (highest 1.08x), weakest topic consumption; most-recommended actions: W5, E5, C2 |
+| Ward 3: no single domain stands out (highest 1.00x), weakest topic consumption; most-recommended actions: E5, C2, W5 |
+| Ward 4: transport 1.8x city average, weakest topic consumption; most-recommended actions: W5, T7, E5 |
+| Ward 5: electricity 1.4x city average, weakest topic consumption; most-recommended actions: T1, E7, W5 |
+| Ward 6: no single domain stands out (highest 1.06x), weakest topic waste; most-recommended actions: W5, C2, E5 |
+| Ward 7: no single domain stands out (highest 1.01x), weakest topic consumption; most-recommended actions: E5, C2, W5 |
+| Ward 8: electricity 1.5x city average, weakest topic waste; most-recommended actions: E7, T1, E2 |
+| Ward 9: no single domain stands out (highest 1.08x), weakest topic consumption; most-recommended actions: W5, E5, C2 |
+| Ward 10: no single domain stands out (highest 1.02x), weakest topic consumption; most-recommended actions: E5, C2, W5 |
+| Ward 11: transport 1.6x city average, weakest topic consumption; most-recommended actions: W5, T7, E5 |
+
+**Threshold sensitivity (descriptive):**
+- **1.05×: 9 wards** flagged. The three dense-market wards (2, 6, 9) are flagged as **waste** at 1.06–1.08×.
+- **1.10×: 6 wards** flagged.
+- **1.20×: 6 wards** flagged (the same six).
+- So the 1.10× threshold correctly picks out the affluent (electricity, 1.4–1.5×) and commuter (transport, 1.6–2.1×) archetypes. It does **not** flag the waste-heavy archetype, whose waste excess is only 6–8% above the city average. The 1.10× choice is a judgement call and should be stated as one.
+
+**Caveat on "weakest topic":** it is "consumption" in 9 of 12 wards and "waste" in 3. That mostly reflects the generator's built-in topic offsets (consumption −0.08, waste −0.05 in `KNOW_TOPIC_OFFSET`), not something the system discovered. It should be presented as an illustration of the feature, not as a finding.

@@ -1,0 +1,68 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 682 380" role="img" aria-label="Per-capita carbon footprint by ward" font-family="sans-serif">
+<title>Per-capita carbon footprint by ward</title>
+<text x="20" y="36" font-size="18" font-weight="bold">Per-capita carbon footprint by ward</text>
+<text x="20" y="54" font-size="11" fill="#555555">Stylised layout - not real ward boundaries</text>
+<g id="wards">
+<g class="ward" data-ward="0"><title>Ward 0: 1.83 t CO2e / person / yr</title>
+<polygon points="120.5,89.0 120.5,147.0 70.2,176.0 20.0,147.0 20.0,89.0 70.2,60.0" fill="#440154" stroke="#ffffff" stroke-width="3"/>
+<text x="70.2" y="114.0" text-anchor="middle" font-size="15" font-weight="bold" fill="#ffffff">Ward 0</text>
+<text x="70.2" y="132.0" text-anchor="middle" font-size="12" fill="#ffffff">1.83 t</text></g>
+<g class="ward" data-ward="1"><title>Ward 1: 1.74 t CO2e / person / yr</title>
+<polygon points="220.9,89.0 220.9,147.0 170.7,176.0 120.5,147.0 120.5,89.0 170.7,60.0" fill="#440154" stroke="#ffffff" stroke-width="3"/>
+<text x="170.7" y="114.0" text-anchor="middle" font-size="15" font-weight="bold" fill="#ffffff">Ward 1</text>
+<text x="170.7" y="132.0" text-anchor="middle" font-size="12" fill="#ffffff">1.74 t</text></g>
+<g class="ward" data-ward="2"><title>Ward 2: 1.35 t CO2e / person / yr</title>
+<polygon points="321.4,89.0 321.4,147.0 271.1,176.0 220.9,147.0 220.9,89.0 271.1,60.0" fill="#fde725" stroke="#ffffff" stroke-width="3"/>
+<text x="271.1" y="114.0" text-anchor="middle" font-size="15" font-weight="bold" fill="#000000">Ward 2</text>
+<text x="271.1" y="132.0" text-anchor="middle" font-size="12" fill="#000000">1.35 t</text></g>
+<g class="ward" data-ward="3"><title>Ward 3: 1.44 t CO2e / person / yr</title>
+<polygon points="421.8,89.0 421.8,147.0 371.6,176.0 321.4,147.0 321.4,89.0 371.6,60.0" fill="#5ec962" stroke="#ffffff" stroke-width="3"/>
+<text x="371.6" y="114.0" text-anchor="middle" font-size="15" font-weight="bold" fill="#000000">Ward 3</text>
+<text x="371.6" y="132.0" text-anchor="middle" font-size="12" fill="#000000">1.44 t</text></g>
+<g class="ward" data-ward="4"><title>Ward 4: 1.66 t CO2e / person / yr</title>
+<polygon points="170.7,176.0 170.7,234.0 120.5,263.0 70.2,234.0 70.2,176.0 120.5,147.0" fill="#3b528b" stroke="#ffffff" stroke-width="3"/>
+<text x="120.5" y="201.0" text-anchor="middle" font-size="15" font-weight="bold" fill="#ffffff">Ward 4</text>
+<text x="120.5" y="219.0" text-anchor="middle" font-size="12" fill="#ffffff">1.66 t</text></g>
+<g class="ward" data-ward="5"><title>Ward 5: 1.80 t CO2e / person / yr</title>
+<polygon points="271.1,176.0 271.1,234.0 220.9,263.0 170.7,234.0 170.7,176.0 220.9,147.0" fill="#440154" stroke="#ffffff" stroke-width="3"/>
+<text x="220.9" y="201.0" text-anchor="middle" font-size="15" font-weight="bold" fill="#ffffff">Ward 5</text>
+<text x="220.9" y="219.0" text-anchor="middle" font-size="12" fill="#ffffff">1.80 t</text></g>
+<g class="ward" data-ward="6"><title>Ward 6: 1.33 t CO2e / person / yr</title>
+<polygon points="371.6,176.0 371.6,234.0 321.4,263.0 271.1,234.0 271.1,176.0 321.4,147.0" fill="#fde725" stroke="#ffffff" stroke-width="3"/>
+<text x="321.4" y="201.0" text-anchor="middle" font-size="15" font-weight="bold" fill="#000000">Ward 6</text>
+<text x="321.4" y="219.0" text-anchor="middle" font-size="12" fill="#000000">1.33 t</text></g>
+<g class="ward" data-ward="7"><title>Ward 7: 1.48 t CO2e / person / yr</title>
+<polygon points="472.1,176.0 472.1,234.0 421.8,263.0 371.6,234.0 371.6,176.0 421.8,147.0" fill="#5ec962" stroke="#ffffff" stroke-width="3"/>
+<text x="421.8" y="201.0" text-anchor="middle" font-size="15" font-weight="bold" fill="#000000">Ward 7</text>
+<text x="421.8" y="219.0" text-anchor="middle" font-size="12" fill="#000000">1.48 t</text></g>
+<g class="ward" data-ward="8"><title>Ward 8: 1.82 t CO2e / person / yr</title>
+<polygon points="120.5,263.0 120.5,321.0 70.2,350.0 20.0,321.0 20.0,263.0 70.2,234.0" fill="#440154" stroke="#ffffff" stroke-width="3"/>
+<text x="70.2" y="288.0" text-anchor="middle" font-size="15" font-weight="bold" fill="#ffffff">Ward 8</text>
+<text x="70.2" y="306.0" text-anchor="middle" font-size="12" fill="#ffffff">1.82 t</text></g>
+<g class="ward" data-ward="9"><title>Ward 9: 1.34 t CO2e / person / yr</title>
+<polygon points="220.9,263.0 220.9,321.0 170.7,350.0 120.5,321.0 120.5,263.0 170.7,234.0" fill="#fde725" stroke="#ffffff" stroke-width="3"/>
+<text x="170.7" y="288.0" text-anchor="middle" font-size="15" font-weight="bold" fill="#000000">Ward 9</text>
+<text x="170.7" y="306.0" text-anchor="middle" font-size="12" fill="#000000">1.34 t</text></g>
+<g class="ward" data-ward="10"><title>Ward 10: 1.46 t CO2e / person / yr</title>
+<polygon points="321.4,263.0 321.4,321.0 271.1,350.0 220.9,321.0 220.9,263.0 271.1,234.0" fill="#5ec962" stroke="#ffffff" stroke-width="3"/>
+<text x="271.1" y="288.0" text-anchor="middle" font-size="15" font-weight="bold" fill="#000000">Ward 10</text>
+<text x="271.1" y="306.0" text-anchor="middle" font-size="12" fill="#000000">1.46 t</text></g>
+<g class="ward" data-ward="11"><title>Ward 11: 1.65 t CO2e / person / yr</title>
+<polygon points="421.8,263.0 421.8,321.0 371.6,350.0 321.4,321.0 321.4,263.0 371.6,234.0" fill="#3b528b" stroke="#ffffff" stroke-width="3"/>
+<text x="371.6" y="288.0" text-anchor="middle" font-size="15" font-weight="bold" fill="#ffffff">Ward 11</text>
+<text x="371.6" y="306.0" text-anchor="middle" font-size="12" fill="#ffffff">1.65 t</text></g>
+</g>
+<g id="legend">
+<text x="492.06526077547693" y="70" font-size="12" font-weight="bold">t CO2e / person / yr</text>
+<rect x="492.06526077547693" y="82" width="22" height="20" fill="#fde725" stroke="#999999"/>
+<text x="522.0652607754769" y="97" font-size="12">1.33 - 1.43</text>
+<rect x="492.06526077547693" y="108" width="22" height="20" fill="#5ec962" stroke="#999999"/>
+<text x="522.0652607754769" y="123" font-size="12">1.43 - 1.53</text>
+<rect x="492.06526077547693" y="134" width="22" height="20" fill="#21918c" stroke="#999999"/>
+<text x="522.0652607754769" y="149" font-size="12">1.53 - 1.63</text>
+<rect x="492.06526077547693" y="160" width="22" height="20" fill="#3b528b" stroke="#999999"/>
+<text x="522.0652607754769" y="175" font-size="12">1.63 - 1.73</text>
+<rect x="492.06526077547693" y="186" width="22" height="20" fill="#440154" stroke="#999999"/>
+<text x="522.0652607754769" y="201" font-size="12">1.73 - 1.83</text>
+</g>
+</svg>

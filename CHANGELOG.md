@@ -16,6 +16,22 @@
 - [ ] In Green et al. Table A4 the printed TOTAL is about 3–10% lower than the sum of the stage columns for most food groups. Check whether this comes from our text extraction or from the table itself.
 - [ ] Replace every remaining `verify: true` entry in `config/factors.yaml` with a checked primary source, or say in the paper that it is unverified.
 
+## Stage 9 — community view + offline ward map (2026-11-30) — gate PASSED
+
+**Built**
+- `greenloop/community.py`: `ward_table` (per-capita = ward emissions ÷ ward people; mean quiz score per topic), `city_per_capita`, `domain_ratios`, `main_problem` (≥ threshold, else "no single domain stands out"), `recommendation_shares`, `weakest_topic` and `priority_line`. No K-means, because it would be circular (SPEC §8).
+- `greenloop/svgmap.py`: a hand-written SVG with a stylised 3×4 hex grid, a 5-step viridis (colourblind-safe) scale, ward labels, tooltips and a legend. No external resources. It renders as a standalone file or as an embeddable snippet.
+- `experiments/exp5_community.py`: reads GreenLoop's ₹10,000 recommendations from `results/exp2_per_user.csv` and checks ward totals against exp0. It writes `results/exp5_*` and `figures/ward_map.svg` + `ward_map_snippet.svg`.
+- `tests/test_community.py`: 12 tests. They cover aggregation summing back to the city, a hand-checked ward value, five threshold cases, the priority line, recommendation shares, the SVG being valid XML with 12 wards and a 5-swatch legend (both variants, no external references), and colour bins. **88 tests pass.**
+- The map was checked visually in the browser: it renders offline, with readable labels on light and dark cells.
+
+**Results:**
+- 6 of 12 wards have a standout domain at 1.10×: affluent → electricity 1.4–1.5×, commuter → transport 1.6–2.1×.
+- 9 wards at 1.05× (the dense-market wards are flagged as waste at 1.06–1.08×); 6 at 1.20×.
+- The weakest topic is mostly consumption, which reflects the generator's topic offsets. Not presented as a finding.
+- Ward per-capita ranges from 1.33 to 1.83 t.
+- **Gate: the ward map renders offline.**
+
 ## Stage 8 — exp4 sensitivity (2026-11-30) — gate PASSED (descriptive robustness)
 
 **Built**

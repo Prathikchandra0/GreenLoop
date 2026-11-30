@@ -1,0 +1,77 @@
+{
+  "seed": 42,
+  "threshold_used": 1.1,
+  "city_per_capita_kg": {
+    "electricity": 390.22,
+    "transport": 180.08,
+    "diet": 889.02,
+    "waste": 90.52,
+    "water": 18.46,
+    "total": 1568.3
+  },
+  "priorities": [
+    "Ward 0: electricity 1.5x city average, weakest topic consumption; most-recommended actions: T1, E7, T2",
+    "Ward 1: transport 2.1x city average, weakest topic waste; most-recommended actions: T1, W5, T7",
+    "Ward 2: no single domain stands out (highest 1.08x), weakest topic consumption; most-recommended actions: W5, E5, C2",
+    "Ward 3: no single domain stands out (highest 1.00x), weakest topic consumption; most-recommended actions: E5, C2, W5",
+    "Ward 4: transport 1.8x city average, weakest topic consumption; most-recommended actions: W5, T7, E5",
+    "Ward 5: electricity 1.4x city average, weakest topic consumption; most-recommended actions: T1, E7, W5",
+    "Ward 6: no single domain stands out (highest 1.06x), weakest topic waste; most-recommended actions: W5, C2, E5",
+    "Ward 7: no single domain stands out (highest 1.01x), weakest topic consumption; most-recommended actions: E5, C2, W5",
+    "Ward 8: electricity 1.5x city average, weakest topic waste; most-recommended actions: E7, T1, E2",
+    "Ward 9: no single domain stands out (highest 1.08x), weakest topic consumption; most-recommended actions: W5, E5, C2",
+    "Ward 10: no single domain stands out (highest 1.02x), weakest topic consumption; most-recommended actions: E5, C2, W5",
+    "Ward 11: transport 1.6x city average, weakest topic consumption; most-recommended actions: W5, T7, E5"
+  ],
+  "main_problem_by_threshold": {
+    "1.05": {
+      "0": "electricity",
+      "1": "transport",
+      "2": "waste",
+      "3": "no single domain stands out",
+      "4": "transport",
+      "5": "electricity",
+      "6": "waste",
+      "7": "no single domain stands out",
+      "8": "electricity",
+      "9": "waste",
+      "10": "no single domain stands out",
+      "11": "transport"
+    },
+    "1.10": {
+      "0": "electricity",
+      "1": "transport",
+      "2": "no single domain stands out",
+      "3": "no single domain stands out",
+      "4": "transport",
+      "5": "electricity",
+      "6": "no single domain stands out",
+      "7": "no single domain stands out",
+      "8": "electricity",
+      "9": "no single domain stands out",
+      "10": "no single domain stands out",
+      "11": "transport"
+    },
+    "1.20": {
+      "0": "electricity",
+      "1": "transport",
+      "2": "no single domain stands out",
+      "3": "no single domain stands out",
+      "4": "transport",
+      "5": "electricity",
+      "6": "no single domain stands out",
+      "7": "no single domain stands out",
+      "8": "electricity",
+      "9": "no single domain stands out",
+      "10": "no single domain stands out",
+      "11": "transport"
+    }
+  },
+  "wards_with_standout_domain": {
+    "1.05": 9,
+    "1.10": 6,
+    "1.20": 6
+  },
+  "recommendations_source": "results/exp2_per_user.csv, strategy=greenloop (B = Rs 10,000)",
+  "clustering": "not done: wards come from 4 generator archetypes, so clustering would be circular"
+}
