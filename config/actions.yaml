@@ -57,7 +57,7 @@ parameters:
   solar_kwh_per_kwp_year:
     value: 1600
     unit: kWh / kWp / year
-    source: "CSE (Centre for Science and Environment) rooftop solar report: ~1,600 units per kW per year; consistent with MNRE consumer FAQ 4-5.5 units/kWp on a clear day (verify)"
+    source: "MNRE consumer FAQ 'Grid Connected Solar Rooftop System', Q1.6: 'On a clear sunny day, 1 kWp solar power plant can generate 4 to 5.5 units in a day' -> at most ~1,460-2,008 kWh/yr if every day were clear; 1,600 lies inside that range, but the true annual average is likely lower (FAQ Q1.7: generation varies day to day). The earlier CSE citation was withdrawn (figure not in the document). Sensitivity: exp2c at 1,200/1,460/2,000 leaves H3/H3b unchanged. Students: a reproducible NREL PVWatts run for Hyderabad would give a defensible annual figure (verify)"
   fridge_kwh_saved_year:
     value: 150
     unit: kWh / year

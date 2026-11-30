@@ -27,7 +27,30 @@ It contains **no ready-made sentences**. The students write all prose themselves
 - Attitude-behaviour gap — cite `kollmuss2002gap`.
 - Behaviour only modestly predictable: TPB explains about 27% of behaviour variance — cite `armitage2001tpb` (figure from the abstract).
 - Recommended actions often skew to low-impact or high-impact without adoption realism — cite `wynes2017gap`, `gardner2008shortlist`.
-- Closest prior idea: technical potential × behavioural plasticity = "reasonably achievable" reduction — cite `dietz2009wedge`. **Must be acknowledged; it limits the novelty claim.**
+- **Novelty — what prior work already did** (both must be cited; both limit the claim):
+  - `dietz2009wedge`:
+    - weights each household action's technical potential by its behavioural plasticity (how much of it is realistically taken up) to get a "reasonably achievable" emission reduction;
+    - population-level, for the United States;
+    - an estimate per action type, not a per-household recommender;
+    - no budget constraint, no knowledge measure, no comparison of ranking rules.
+    - Students: check these points against the paper before writing; quote no numbers from it unless read in the original.
+  - `starke2017rasch`:
+    - energy recommender that places user ability and measure difficulty on one Rasch scale and tailors advice to the user;
+    - two user studies with real users: lower effort, more measures adopted (from the abstract);
+    - Netherlands / Western households;
+    - adoption-aware tailoring, but not ranking by CO2 saved × adoption probability, and not a realised-vs-paper CO2 evaluation.
+- **Novelty — what this work adds:**
+  - per-household ranking under explicit constraints (K = 5 [setting.K], budget Rs 10,000 [setting.budget], effort cap 12 [setting.effort], domain caps), for Indian urban households with India-specific factors;
+  - a pre-registered comparison of four ranking rules on identical households, judged on **realised** saving (Monte Carlo adoption), not paper saving;
+  - the **budget as a boundary condition**:
+    - no gain at Rs 10,000 (+0.44 [h1.vs_max_saving.diff]);
+    - a gain that grows with the budget (+0.2% → +9.2% [sens.budget_10000.gain] [sens.budget_none.gain]);
+  - the **theoretical-vs-realised gap** for every strategy:
+    - about 31% [h1.max_saving.share] realised at Rs 10,000;
+    - max-saving 20% [h3.max_saving.share] with no budget, where its paper saving rises (822.77 → 1224.97) but its realised saving falls (256.50 → 245.46);
+  - knowledge measured by a quiz and tested as a separate term (H2: adds nothing beyond P_adopt) — a negative result worth reporting;
+  - an offline, pilot-ready demonstrator with CSV export.
+- **Do NOT claim:** that GreenLoop beats current apps (H1 not supported), or that multiplying by adoption probability is new (Dietz 2009).
 - Research question: does ranking by expected realised saving beat ranking by paper saving?
 - Contributions to list (bullet form in the paper is fine):
   - pre-registered simulation comparison of 4 strategies on identical households;
@@ -43,8 +66,9 @@ It contains **no ready-made sentences**. The students write all prose themselves
   - `dietz2009wedge` (plasticity × potential, population level);
   - `starke2017rasch` (Rasch-based energy recommender matching advice to user ability; more measures adopted).
 - Thread 4, calibrated probabilities for decision use: `niculescu2005calibration`, `platt1999probabilistic`.
-- Gap statement ingredients:
+- Gap statement ingredients (see the Introduction novelty bullets for what `dietz2009wedge` and `starke2017rasch` already cover):
   - individual-level, India-specific, budget-constrained comparison of ranking rules on realised (not paper) savings;
+  - the budget as the boundary condition;
   - pre-registered;
   - knowledge measured by quiz and tested as a separate term.
 - Target: 18–25 references; add recent (last 6 years) work found by the students.

@@ -2,7 +2,7 @@
 
 ## Student to-do list (before paper submission)
 
-- [ ] **References:** resolve every NOT-VERIFIED and PARTLY-VERIFIED entry in `paper/refs.bib`. Above all, find a real source for E3's 1,600 kWh/kWp/yr, or change the value. Then compile the paper once.
+- [ ] **References:** resolve every NOT-VERIFIED and PARTLY-VERIFIED entry in `paper/refs.bib`. E3's yield is now sourced to the MNRE FAQ (a clear-day figure). If possible, add a reproducible NREL PVWatts run for Hyderabad. Then compile the paper once.
 - [ ] **Tables:** compile `paper/main.tex` in the conference's IEEEtran template and confirm there are no overfull boxes.
 - [ ] **Related work:** read Dietz et al. 2009 and Starke et al. 2017 and state clearly how this work differs.
 - [ ] **AI disclosure:** edit `paper/acknowledgement_draft.txt` to match what you actually did, and have the supervisor approve it.
@@ -20,6 +20,35 @@
 - [ ] Optional: read the original Hot or Cool 2022 report. If its India clothing figure holds up, C5 could become a CO₂ action again.
 - [ ] In Green et al. Table A4 the printed TOTAL is about 3–10% lower than the sum of the stage columns for most food groups. Check whether this comes from our text extraction or from the table itself.
 - [ ] Replace every remaining `verify: true` entry in `config/factors.yaml` with a checked primary source, or say in the paper that it is unverified.
+
+## refs.bib cleanup (2026-11-30, from the user's bibtex run)
+
+- A comment line containing "@misc" was reworded. bibtex reads any "@" outside an entry as an entry start.
+- 3 stray "}" lines were removed (after pmsuryaghar, the withdrawn CSE entry, and mnre_faq). They were left behind by my stage-12 edit script, which cut each old entry at its last field instead of its closing brace.
+- ashrae55: no edition was chosen, so the year is "n.d." with a marked comment. Students must pick the edition they actually consult.
+- New test `test_refs_bib_parses_cleanly` checks:
+  - no "@" outside an entry start;
+  - balanced braces, every entry closed before the next one starts;
+  - a year on every article/inproceedings/incollection/techreport/manual/book entry.
+- The test was checked against copies with each reported error put back: it catches all three. **136 tests pass.**
+
+## Stage 12 follow-ups (2026-11-30)
+
+- **refs.bib:**
+  - green2018diets now has the full Crossref author list (user-confirmed).
+  - The CSE entry is withdrawn.
+  - mnre_faq is now PARTLY-VERIFIED, with the Q1.6 quote extracted from the PDF.
+  - pmsuryaghar is now PARTLY-VERIFIED, citing the PIB-hosted annexure (Rs 30,000 + 30,000 + 18,000 = Rs 78,000 for 3 kWp).
+  - 37 entries in total.
+- **E3 solar yield:** `config/actions.yaml` now cites the MNRE FAQ, with the clear-day caveat. The value stays at 1,600 so the main results do not change.
+- **New `experiments/exp2c_solar_yield_check.py`** → `results/exp2c_solar_yield_check.json` (descriptive).
+  - Yields 1,200 / 1,460 / 1,600 / 2,000 kWh/kWp/yr give H3 +8.3% / +8.9% / +9.2% / +9.4% (δ 0.110–0.117, negligible) and H3b +3.8% (δ 0.067) at every yield. **Conclusions unchanged.**
+  - The 1,600 run reproduces exp2b exactly.
+  - E3 is in 34.2% of max-saving no-budget plans at every yield (its saving is capped at the electricity footprint).
+- `numbers.md` now has 221 numbers (adds the solar check).
+- `limitations.md` item 20 is rewritten.
+- `outline.md` has explicit novelty bullets (Dietz 2009, Starke 2017 vs this work).
+- **135 tests pass.** All earlier results files are unchanged (sha256).
 
 ## Stage 12 — paper kit (2026-11-30) — gate PASSED (with student actions listed)
 

@@ -151,6 +151,30 @@ factors). Do not edit by hand. Quote each number exactly as printed in the Value
 | `sens.budget_50000.gain` | +1.4% | GreenLoop gain vs max_saving at budget 50000 | `exp4_sensitivity.csv` | `sweep=budget, value=50000, rel_vs_max_saving` |
 | `sens.budget_100000.gain` | +2.7% | GreenLoop gain vs max_saving at budget 100000 | `exp4_sensitivity.csv` | `sweep=budget, value=100000, rel_vs_max_saving` |
 | `sens.budget_none.gain` | +9.2% | GreenLoop gain vs max_saving at budget none | `exp4_sensitivity.csv` | `sweep=budget, value=none, rel_vs_max_saving` |
+| `solar.1200.yield` | 1,200 | solar yield tested, kWh per kWp per year | `exp2c_solar_yield_check.json` | `yields.1200 (key)` |
+| `solar.1200.h3.rel` | +8.3% | GreenLoop gain vs max_saving, no_budget, solar yield 1200 kWh/kWp/yr | `exp2c_solar_yield_check.json` | `yields.1200.no_budget.rel_vs_max_saving` |
+| `solar.1200.h3.delta` | 0.110 | Cliff's delta vs max_saving, no_budget, solar yield 1200 | `exp2c_solar_yield_check.json` | `yields.1200.no_budget.delta_vs_max_saving` |
+| `solar.1200.h3b.rel` | +3.8% | GreenLoop gain vs max_saving, no_budget_without_E3, solar yield 1200 kWh/kWp/yr | `exp2c_solar_yield_check.json` | `yields.1200.no_budget_without_E3.rel_vs_max_saving` |
+| `solar.1200.h3b.delta` | 0.067 | Cliff's delta vs max_saving, no_budget_without_E3, solar yield 1200 | `exp2c_solar_yield_check.json` | `yields.1200.no_budget_without_E3.delta_vs_max_saving` |
+| `solar.1200.e3_share` | 34.2% | share of max-saving no-budget plans containing E3, yield 1200 | `exp2c_solar_yield_check.json` | `yields.1200.no_budget.share_max_saving_plans_with_E3` |
+| `solar.1460.yield` | 1,460 | solar yield tested, kWh per kWp per year | `exp2c_solar_yield_check.json` | `yields.1460 (key)` |
+| `solar.1460.h3.rel` | +8.9% | GreenLoop gain vs max_saving, no_budget, solar yield 1460 kWh/kWp/yr | `exp2c_solar_yield_check.json` | `yields.1460.no_budget.rel_vs_max_saving` |
+| `solar.1460.h3.delta` | 0.115 | Cliff's delta vs max_saving, no_budget, solar yield 1460 | `exp2c_solar_yield_check.json` | `yields.1460.no_budget.delta_vs_max_saving` |
+| `solar.1460.h3b.rel` | +3.8% | GreenLoop gain vs max_saving, no_budget_without_E3, solar yield 1460 kWh/kWp/yr | `exp2c_solar_yield_check.json` | `yields.1460.no_budget_without_E3.rel_vs_max_saving` |
+| `solar.1460.h3b.delta` | 0.067 | Cliff's delta vs max_saving, no_budget_without_E3, solar yield 1460 | `exp2c_solar_yield_check.json` | `yields.1460.no_budget_without_E3.delta_vs_max_saving` |
+| `solar.1460.e3_share` | 34.2% | share of max-saving no-budget plans containing E3, yield 1460 | `exp2c_solar_yield_check.json` | `yields.1460.no_budget.share_max_saving_plans_with_E3` |
+| `solar.1600.yield` | 1,600 | solar yield tested, kWh per kWp per year | `exp2c_solar_yield_check.json` | `yields.1600 (key)` |
+| `solar.1600.h3.rel` | +9.2% | GreenLoop gain vs max_saving, no_budget, solar yield 1600 kWh/kWp/yr | `exp2c_solar_yield_check.json` | `yields.1600.no_budget.rel_vs_max_saving` |
+| `solar.1600.h3.delta` | 0.116 | Cliff's delta vs max_saving, no_budget, solar yield 1600 | `exp2c_solar_yield_check.json` | `yields.1600.no_budget.delta_vs_max_saving` |
+| `solar.1600.h3b.rel` | +3.8% | GreenLoop gain vs max_saving, no_budget_without_E3, solar yield 1600 kWh/kWp/yr | `exp2c_solar_yield_check.json` | `yields.1600.no_budget_without_E3.rel_vs_max_saving` |
+| `solar.1600.h3b.delta` | 0.067 | Cliff's delta vs max_saving, no_budget_without_E3, solar yield 1600 | `exp2c_solar_yield_check.json` | `yields.1600.no_budget_without_E3.delta_vs_max_saving` |
+| `solar.1600.e3_share` | 34.2% | share of max-saving no-budget plans containing E3, yield 1600 | `exp2c_solar_yield_check.json` | `yields.1600.no_budget.share_max_saving_plans_with_E3` |
+| `solar.2000.yield` | 2,000 | solar yield tested, kWh per kWp per year | `exp2c_solar_yield_check.json` | `yields.2000 (key)` |
+| `solar.2000.h3.rel` | +9.4% | GreenLoop gain vs max_saving, no_budget, solar yield 2000 kWh/kWp/yr | `exp2c_solar_yield_check.json` | `yields.2000.no_budget.rel_vs_max_saving` |
+| `solar.2000.h3.delta` | 0.117 | Cliff's delta vs max_saving, no_budget, solar yield 2000 | `exp2c_solar_yield_check.json` | `yields.2000.no_budget.delta_vs_max_saving` |
+| `solar.2000.h3b.rel` | +3.8% | GreenLoop gain vs max_saving, no_budget_without_E3, solar yield 2000 kWh/kWp/yr | `exp2c_solar_yield_check.json` | `yields.2000.no_budget_without_E3.rel_vs_max_saving` |
+| `solar.2000.h3b.delta` | 0.067 | Cliff's delta vs max_saving, no_budget_without_E3, solar yield 2000 | `exp2c_solar_yield_check.json` | `yields.2000.no_budget_without_E3.delta_vs_max_saving` |
+| `solar.2000.e3_share` | 34.2% | share of max-saving no-budget plans containing E3, yield 2000 | `exp2c_solar_yield_check.json` | `yields.2000.no_budget.share_max_saving_plans_with_E3` |
 | `ward.standout.1.10` | 6 | wards with a standout domain at 1.10x | `exp5_priorities.json` | `wards_with_standout_domain.1.10` |
 | `ward.standout.1.05` | 9 | wards with a standout domain at 1.05x | `exp5_priorities.json` | `wards_with_standout_domain.1.05` |
 | `ward.standout.1.20` | 6 | wards with a standout domain at 1.20x | `exp5_priorities.json` | `wards_with_standout_domain.1.20` |

@@ -35,7 +35,14 @@ themselves; the paper should state the most important ones plainly. Numbers are 
 17. **Some savings are the same for every household** (E4 fridge, E5 standby, A1 leak): the generator has no fridge, standby or leak data.
 18. **Awareness-only actions** (W3, W4, C3, C4, C5) have no CO2 estimate and are excluded from all CO2 experiments.
 19. **Action parameters are assumptions**, e.g. commute share, fan share, degrees raised, public-transport share, water-heating cap. They are swept in exp4, but not sourced.
-20. **E3 solar yield.** The 1,600 kWh/kWp/yr figure is attributed to a CSE source that, when checked, did not contain it.
+20. **E3 solar yield is an assumption inside an official clear-day range.**
+    - The 1,600 kWh/kWp/yr [param.solar_kwh_per_kwp_year] used for E3 is not a cited annual figure. The CSE source first cited did not contain it and was withdrawn.
+    - The official MNRE FAQ gives 4–5.5 kWh per kWp per day **on a clear sunny day** (`mnre_faq`). That is at most about 1,460–2,000/yr, so the true annual average is likely lower.
+    - Descriptive check (exp2c) at 1,200 / 1,460 / 2,000 kWh/kWp/yr:
+      - H3 gain vs max-saving: +8.3% [solar.1200.h3.rel] to +9.4% [solar.2000.h3.rel]; δ 0.110–0.117 [solar.1200.h3.delta] [solar.2000.h3.delta], negligible throughout.
+      - H3b unchanged: +3.8% [solar.1200.h3b.rel], δ 0.067.
+      - E3 is in 34.2% [solar.1200.e3_share] of max-saving no-budget plans at every yield, because its saving is capped at the household's electricity footprint.
+    - A reproducible NREL PVWatts run for Hyderabad would give a defensible annual value.
 21. **Secondary hypotheses.** H3/H3b were registered after H1 failed. Their effect against max-saving is negligible by Cliff's δ: 0.116 [h3.vs_max_saving.delta] and 0.067 [h3b.vs_max_saving.delta].
 22. **Large n makes tiny differences "significant".** Effect sizes, not p-values, decide importance (pre-registered rule).
 23. **Greedy selection, not optimal.** It is near-optimal at this scale, but this has not been proven for every household.

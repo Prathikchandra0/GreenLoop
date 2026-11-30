@@ -7,15 +7,15 @@
 %   NOT-VERIFIED       could not be opened from the build machine (site refused
 %                      automated access) — STUDENTS MUST CHECK before submission
 % The IEEE rubric penalises every reference error, so check each NOT-VERIFIED and
-% PARTLY-VERIFIED entry by hand, and confirm access dates for every @misc URL.
+% PARTLY-VERIFIED entry by hand, and confirm access dates for every web-page (misc) entry.
 % -----------------------------------------------------------------------------
 
 % ============================ data and emission factors ============================
 
 % VERIFIED-PAGE: full text read on PMC (PMC6137647): title, journal, 643:1411-1418.
-% DOI from the article page / search (Crossref lookup hit a rate limit).
+% DOI, authors, journal, volume and pages confirmed via Crossref by the user (2026-11-30).
 @article{green2018diets,
-  author  = {Green, Rosemary F. and others},
+  author  = {Green, Rosemary F. and Joy, Edward J. M. and Harris, Francesca and Agrawal, Sutapa and Aleksandrowicz, Lukasz and Hillier, Jon and Macdiarmid, Jennie I. and Milner, James and Vetter, Sylvia H. and Smith, Pete and Haines, Andy and Dangour, Alan D.},
   title   = {Greenhouse gas emissions and water footprints of typical dietary patterns in {India}},
   journal = {Science of the Total Environment},
   volume  = {643},
@@ -23,8 +23,7 @@
   year    = {2018},
   doi     = {10.1016/j.scitotenv.2018.06.258}
 }
-% NOTE: only the first author was confirmed; "and others" prints "et al.". Copy the full author
-% list from the article page (PMC6137647) if the conference style needs all authors.
+% Author list: from Crossref, confirmed by the user on 2026-11-30.
 
 % VERIFIED-CROSSREF
 @article{vetter2017indian,
@@ -132,27 +131,20 @@
   note        = {Final report. Check the average trip lengths (6--7 km medium cities, about 10 km megacities)}
 }
 
-% NOT-VERIFIED: pmsuryaghar.gov.in returned 403 and mnre.gov.in a TLS error from the build machine.
-% The Rs 78,000 for 3 kW figure was found only on secondary sites.
+% PARTLY-VERIFIED (2026-11-30): text extracted from the PIB-hosted PDF below, titled "ANNEXURE - I
+% Criteria and details of incentives available to individuals under solar schemes of MNRE" (file
+% created 2024-08-07): PM Surya Ghar CFA "Rs 30,000/kWp" for the first 2 kWp, "Rs 18,000/kWp" for
+% the additional 1 kWp, "No additional CFA" beyond 3 kWp -> Rs 78,000 for 3 kWp. The parent press
+% release / parliamentary answer it is attached to was NOT identified; students should cite that.
 @misc{pmsuryaghar,
   author       = {{Ministry of New and Renewable Energy}},
-  title        = {{PM Surya Ghar: Muft Bijli Yojana}},
-  howpublished = {Government of India},
+  title        = {Annexure {I}: Criteria and details of incentives available to individuals under solar schemes of {MNRE} ({PM Surya Ghar: Muft Bijli Yojana})},
+  howpublished = {Press Information Bureau, Government of India},
   year         = {2024},
-  url          = {https://pmsuryaghar.gov.in/},
-  note         = {Confirm central financial assistance per kW. Accessed: to be filled}
+  url          = {https://static.pib.gov.in/WriteReadData/specificdocs/documents/2024/aug/doc202487368301.pdf},
+  note         = {Accessed: 2026-11-30}
 }
 
-% PARTLY-VERIFIED: the CSE PDF downloaded (a 2017 rooftop solar brochure) but the
-% 1,600 kWh per kWp per year figure used for action E3 was NOT found in it.
-% Students: find a citable source for annual yield per kWp (e.g. MNRE) or change the citation.
-@misc{cse_rooftop,
-  author       = {{Centre for Science and Environment}},
-  title        = {Solar Rooftop (brochure)},
-  year         = {2017},
-  url          = {https://cseindia.org/content/downloadreports/7931},
-  note         = {Does NOT contain the 1,600 kWh/kWp/yr figure; replace or confirm}
-}
 
 % PARTLY-VERIFIED: https://beeindia.gov.in/ opened (BEE, Ministry of Power); the S&L page URL returned 404.
 @misc{bee_labelling,
@@ -378,11 +370,14 @@
 }
 
 % NOT-VERIFIED. Used for: comfort at higher temperature with air movement (quiz QE6).
+% EDITION NOT CHOSEN: no specific edition was read, so the year is "n.d.". Students: pick the
+% edition you actually consult (the standard is revised every few years) and put its year here.
 @techreport{ashrae55,
   author      = {{ASHRAE}},
   title       = {{ANSI/ASHRAE} Standard 55: Thermal Environmental Conditions for Human Occupancy},
   institution = {ASHRAE},
-  note        = {Cite the edition used (elevated air speed section)}
+  year        = {n.d.},
+  note        = {Edition to be chosen; elevated air speed section}
 }
 
 % NOT-VERIFIED. Used for: RO purifier water wastage (quiz QA5, action A4).
@@ -401,12 +396,18 @@
   year        = {2020}
 }
 
-% NOT-VERIFIED: the consumer FAQ was read via a secondary host (a DISCOM site). Used for: 4-5.5 units per kWp per day (action E3).
+% PARTLY-VERIFIED (2026-11-30): text extracted from the PDF below, titled "FAQ : Grid Connected Solar
+% Rooftop System" (10 pages; MNRE FAQ hosted by Jharkhand Bijli Vitran Nigam Ltd; file created 2021).
+% Q1.6: "On a clear sunny day, 1 kWp solar power plant can generate 4 to 5.5 units in a day."
+% Q1.7: daily generation "may not be same every day". Used for action E3's yield (1,600 kWh/kWp/yr).
+% The copy on mnre.gov.in could not be opened (TLS error); students should cite the official MNRE copy if found.
 @misc{mnre_faq,
   author       = {{Ministry of New and Renewable Energy}},
-  title        = {Frequently Asked Questions for Consumers: Grid-connected Rooftop Solar},
-  howpublished = {Government of India},
-  note         = {Find the official MNRE copy}
+  title        = {{FAQ}: Grid Connected Solar Rooftop System},
+  howpublished = {Government of India (copy hosted by Jharkhand Bijli Vitran Nigam Ltd)},
+  year         = {2021},
+  url          = {https://jbvnl.co.in/SOLAR/MNRE%20FAQ%20for%20consumer.pdf},
+  note         = {Q1.6. Accessed: 2026-11-30}
 }
 
 % NOT-VERIFIED (found via search only). Context for the water-heating cap (action E6).

@@ -190,6 +190,23 @@ def build() -> list:
             f"GreenLoop gain vs max_saving at budget {row['value']}", "exp4_sensitivity.csv",
             f"sweep=budget, value={row['value']}, rel_vs_max_saving")
 
+    # ---------------- solar-yield check (exp2c, descriptive) ----------------
+    s2c = load("exp2c_solar_yield_check.json")
+    for y, res in s2c["yields"].items():
+        add(f"solar.{y}.yield", f"{int(y):,}", "solar yield tested, kWh per kWp per year", "exp2c_solar_yield_check.json",
+            f"yields.{y} (key)")
+        for run, h in [("no_budget", "h3"), ("no_budget_without_E3", "h3b")]:
+            r_ = res[run]
+            add(f"solar.{y}.{h}.rel", f"{100 * r_['rel_vs_max_saving']:+.1f}%",
+                f"GreenLoop gain vs max_saving, {run}, solar yield {y} kWh/kWp/yr", "exp2c_solar_yield_check.json",
+                f"yields.{y}.{run}.rel_vs_max_saving")
+            add(f"solar.{y}.{h}.delta", f"{r_['delta_vs_max_saving']:.3f}",
+                f"Cliff's delta vs max_saving, {run}, solar yield {y}", "exp2c_solar_yield_check.json",
+                f"yields.{y}.{run}.delta_vs_max_saving")
+        add(f"solar.{y}.e3_share", f"{100 * res['no_budget']['share_max_saving_plans_with_E3']:.1f}%",
+            f"share of max-saving no-budget plans containing E3, yield {y}", "exp2c_solar_yield_check.json",
+            f"yields.{y}.no_budget.share_max_saving_plans_with_E3")
+
     # ---------------- community (exp5) ----------------
     e5 = load("exp5_priorities.json")
     add("ward.standout.1.10", f"{e5['wards_with_standout_domain']['1.10']}", "wards with a standout domain at 1.10x",

@@ -1,0 +1,144 @@
+{
+  "seed": 42,
+  "status": "descriptive sensitivity check, not a hypothesis test",
+  "source_note": "MNRE FAQ: 4-5.5 kWh per kWp per day on a clear sunny day",
+  "yields": {
+    "1200": {
+      "no_budget": {
+        "mean_realised": {
+          "max_saving": 247.73,
+          "cost_effective": 222.91,
+          "greenloop": 268.35
+        },
+        "diff_vs_max_saving": 20.62,
+        "rel_vs_max_saving": 0.0832,
+        "delta_vs_max_saving": 0.1103,
+        "magnitude_vs_max_saving": "negligible",
+        "p_vs_max_saving": 1.3771918393074423e-124,
+        "diff_vs_cost_effective": 45.44,
+        "delta_vs_cost_effective": 0.2444,
+        "H3_supported_by_rule": true,
+        "share_max_saving_plans_with_E3": 0.3425
+      },
+      "no_budget_without_E3": {
+        "mean_realised": {
+          "max_saving": 250.78,
+          "cost_effective": 222.91,
+          "greenloop": 260.31
+        },
+        "diff_vs_max_saving": 9.54,
+        "rel_vs_max_saving": 0.038,
+        "delta_vs_max_saving": 0.0667,
+        "magnitude_vs_max_saving": "negligible",
+        "p_vs_max_saving": 4.123122380084873e-92,
+        "diff_vs_cost_effective": 37.4,
+        "delta_vs_cost_effective": 0.2441,
+        "H3b_supported_by_rule": true,
+        "share_max_saving_plans_with_E3": 0.0
+      }
+    },
+    "1460": {
+      "no_budget": {
+        "mean_realised": {
+          "max_saving": 246.11,
+          "cost_effective": 222.91,
+          "greenloop": 268.02
+        },
+        "diff_vs_max_saving": 21.9,
+        "rel_vs_max_saving": 0.089,
+        "delta_vs_max_saving": 0.1145,
+        "magnitude_vs_max_saving": "negligible",
+        "p_vs_max_saving": 7.024347696763295e-123,
+        "diff_vs_cost_effective": 45.1,
+        "delta_vs_cost_effective": 0.2439,
+        "H3_supported_by_rule": true,
+        "share_max_saving_plans_with_E3": 0.3425
+      },
+      "no_budget_without_E3": {
+        "mean_realised": {
+          "max_saving": 250.78,
+          "cost_effective": 222.91,
+          "greenloop": 260.31
+        },
+        "diff_vs_max_saving": 9.54,
+        "rel_vs_max_saving": 0.038,
+        "delta_vs_max_saving": 0.0667,
+        "magnitude_vs_max_saving": "negligible",
+        "p_vs_max_saving": 4.123122380084873e-92,
+        "diff_vs_cost_effective": 37.4,
+        "delta_vs_cost_effective": 0.2441,
+        "H3b_supported_by_rule": true,
+        "share_max_saving_plans_with_E3": 0.0
+      }
+    },
+    "1600": {
+      "no_budget": {
+        "mean_realised": {
+          "max_saving": 245.46,
+          "cost_effective": 222.91,
+          "greenloop": 267.99
+        },
+        "diff_vs_max_saving": 22.53,
+        "rel_vs_max_saving": 0.0918,
+        "delta_vs_max_saving": 0.116,
+        "magnitude_vs_max_saving": "negligible",
+        "p_vs_max_saving": 5.6669275931187e-123,
+        "diff_vs_cost_effective": 45.08,
+        "delta_vs_cost_effective": 0.2437,
+        "H3_supported_by_rule": true,
+        "share_max_saving_plans_with_E3": 0.3425
+      },
+      "no_budget_without_E3": {
+        "mean_realised": {
+          "max_saving": 250.78,
+          "cost_effective": 222.91,
+          "greenloop": 260.31
+        },
+        "diff_vs_max_saving": 9.53,
+        "rel_vs_max_saving": 0.038,
+        "delta_vs_max_saving": 0.0667,
+        "magnitude_vs_max_saving": "negligible",
+        "p_vs_max_saving": 4.5074356344337856e-92,
+        "diff_vs_cost_effective": 37.4,
+        "delta_vs_cost_effective": 0.2441,
+        "H3b_supported_by_rule": true,
+        "share_max_saving_plans_with_E3": 0.0
+      }
+    },
+    "2000": {
+      "no_budget": {
+        "mean_realised": {
+          "max_saving": 244.72,
+          "cost_effective": 222.91,
+          "greenloop": 267.85
+        },
+        "diff_vs_max_saving": 23.13,
+        "rel_vs_max_saving": 0.0945,
+        "delta_vs_max_saving": 0.1169,
+        "magnitude_vs_max_saving": "negligible",
+        "p_vs_max_saving": 9.028826267213572e-124,
+        "diff_vs_cost_effective": 44.94,
+        "delta_vs_cost_effective": 0.2436,
+        "H3_supported_by_rule": true,
+        "share_max_saving_plans_with_E3": 0.3425
+      },
+      "no_budget_without_E3": {
+        "mean_realised": {
+          "max_saving": 250.78,
+          "cost_effective": 222.91,
+          "greenloop": 260.3
+        },
+        "diff_vs_max_saving": 9.53,
+        "rel_vs_max_saving": 0.038,
+        "delta_vs_max_saving": 0.0667,
+        "magnitude_vs_max_saving": "negligible",
+        "p_vs_max_saving": 5.0403533157412e-92,
+        "diff_vs_cost_effective": 37.39,
+        "delta_vs_cost_effective": 0.244,
+        "H3b_supported_by_rule": true,
+        "share_max_saving_plans_with_E3": 0.0
+      }
+    }
+  },
+  "reproduces_exp2b_at_1600": true
+}

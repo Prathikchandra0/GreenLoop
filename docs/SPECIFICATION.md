@@ -726,3 +726,24 @@ python experiments\make_tables.py      # -> paper/tables/*.tex  (needs \usepacka
 - 20 entries are NOT-VERIFIED (mainly Indian government sites that refused automated access).
 - **The CSE brochure cited for E3's 1,600 kWh/kWp/yr does not contain that figure.**
 - Romano et al. (2006), the source of the Cliff's δ thresholds, is confirmed only through secondary citations.
+
+### Stage 12 follow-ups (2026-11-30)
+
+- **green2018diets:** the full author list was confirmed via Crossref by the user.
+- **E3 solar yield (descriptive check, `experiments/exp2c_solar_yield_check.py` → `results/exp2c_solar_yield_check.json`):**
+  - The CSE citation is withdrawn. The yield is now sourced to the **MNRE consumer FAQ**, Q1.6: "On a clear sunny day, 1 kWp solar power plant can generate 4 to 5.5 units in a day". The text was extracted from the PDF.
+  - Because that is a clear-day figure, the 1,600 kWh/kWp/yr used lies inside the clear-day range (about 1,460–2,000/yr) but is probably above the true annual average.
+  - Rerun of the no-budget comparison:
+
+| Yield (kWh/kWp/yr) | H3: GreenLoop vs max-saving | H3b (no E3) |
+|---|---|---|
+| 1,200 | +8.3%, δ 0.110 | +3.8%, δ 0.067 |
+| 1,460 | +8.9%, δ 0.115 | +3.8%, δ 0.067 |
+| 1,600 (main) | +9.2%, δ 0.116 | +3.8%, δ 0.067 |
+| 2,000 | +9.4%, δ 0.117 | +3.8%, δ 0.067 |
+
+  - Both are "supported by the rule" at every yield, with negligible δ throughout, so **the conclusions are unchanged**.
+  - E3 appears in 34.2% of max-saving no-budget plans at every yield, because its saving is capped at the household's electricity footprint.
+  - The run at 1,600 reproduces exp2b exactly. The main results are unchanged.
+- **PM Surya Ghar ₹78,000 for 3 kW:** now confirmed from an official PIB-hosted annexure (text extracted): Rs 30,000/kWp for the first 2 kWp, Rs 18,000 for the third, no additional CFA beyond 3 kWp.
+- **paper/outline.md:** explicit novelty bullets: what `dietz2009wedge` and `starke2017rasch` already did, and what this work adds.

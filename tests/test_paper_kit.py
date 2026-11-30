@@ -22,6 +22,7 @@ ALLOWED = {
     1.05, 1.10, 1.20,         # ward main-problem thresholds
     4.7, 13.3,                # SDG targets
     27.0, 39.0,               # Armitage & Conner (2001), quoted from the abstract
+    5.5,                      # MNRE FAQ: 4 to 5.5 units per kWp per clear day (cited figure)
     18.0, 25.0, 30.0, 60.0,   # reference-count target (18-25); pilot size (30-60)
     70.0, 85.0,               # 70/15/15 split
     95.0,                     # "95% CI" confidence level
@@ -129,3 +130,40 @@ def test_acknowledgement_names_the_ai_and_the_uses():
 def test_illustrative_example_is_marked_everywhere():
     assert "ILLUSTRATIVE ONLY" in (ROOT / "CLAUDE.md").read_text(encoding="utf-8")
     assert "ILLUSTRATIVE ONLY" in (ROOT / "docs" / "ACADEMIC.md").read_text(encoding="utf-8")
+
+
+def test_refs_bib_parses_cleanly():
+    """
+    Simple structural check matching what bibtex needs (user-reported errors, 2026-11-30):
+      * bibtex treats ANY "@" outside an entry as the start of a new entry, so no comment
+        line (or other text between entries) may contain "@";
+      * braces must balance, and every entry must be closed before the next one starts;
+      * entry types for which bibtex requires a year must have a year field.
+    """
+    text = (PAPER / "refs.bib").read_text(encoding="utf-8")
+    depth, entries, entry_type, fields = 0, 0, None, set()
+    needs_year = {"article", "inproceedings", "incollection", "techreport", "manual", "book"}
+    missing_year = []
+    for n, line in enumerate(text.splitlines(), 1):
+        if depth == 0:
+            assert "@" not in line or re.match(r"@\w+\{[^,\s]+,\s*$", line), \
+                f"line {n}: '@' outside an entry start (bibtex reads it as a new entry): {line!r}"
+            assert line.strip() != "}", f"line {n}: stray closing brace"
+            m = re.match(r"@(\w+)\{", line)
+            if m:
+                entries += 1
+                entry_type, fields = m.group(1).lower(), set()
+        else:
+            f = re.match(r"\s*(\w+)\s*=", line)
+            if f:
+                fields.add(f.group(1).lower())
+        for ch in line:
+            depth += (ch == "{") - (ch == "}")
+            assert depth >= 0, f"line {n}: more closing than opening braces"
+        if depth == 0 and entry_type:
+            if entry_type in needs_year and "year" not in fields:
+                missing_year.append(n)
+            entry_type = None
+    assert depth == 0, "unclosed entry at end of file"
+    assert entries == len(re.findall(r"^@\w+\{", text, flags=re.M)) >= 30
+    assert not missing_year, f"entries without a year ending at lines {missing_year}"
