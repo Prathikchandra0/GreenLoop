@@ -63,6 +63,15 @@ def strategy_key(cands: pd.DataFrame, strategy: str, rng: np.random.Generator | 
         return (cands["saving_kg"] * cands["p_adopt"] * g(cands["quiz_score"], k_floor)).to_numpy()
     if strategy == "random":
         return rng.random(len(cands))                  # a random order, then the same greedy rule
+    # ---- stage 7 ablation variants (each drops one term of the GreenLoop score) ----
+    if strategy == "saving_x_padopt":                  # GreenLoop without the knowledge term g(k)
+        return (cands["saving_kg"] * cands["p_adopt"]).to_numpy()
+    if strategy == "saving_x_gk":                      # GreenLoop without P_adopt
+        return (cands["saving_kg"] * g(cands["quiz_score"], k_floor)).to_numpy()
+    # ---- EXPLORATORY oracle (not a real strategy): GreenLoop using the TRUE
+    # behavioural adoption probability instead of the classifier's estimate ----
+    if strategy == "greenloop_true_p":
+        return (cands["saving_kg"] * cands["p_true"] * g(cands["quiz_score"], k_floor)).to_numpy()
     raise ValueError(f"unknown strategy {strategy}")
 
 

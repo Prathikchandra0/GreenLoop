@@ -16,6 +16,40 @@
 - [ ] In Green et al. Table A4 the printed TOTAL is about 3–10% lower than the sum of the stage columns for most food groups. Check whether this comes from our text extraction or from the table itself.
 - [ ] Replace every remaining `verify: true` entry in `config/factors.yaml` with a checked primary source, or say in the paper that it is unverified.
 
+## Stage 7 + Addendum B runs (2026-11-30)
+
+**Documents (Part 1):** the authorship rule is recorded in CLAUDE.md §9, the stage-12 row now reads **paper kit**, and SPEC §13 describes the paper kit. Students write all prose. Claude may review drafts but not rewrite them, never copies text from other papers, and puts nothing public before acceptance.
+
+**Pre-run checks:** git converted the files to CRLF line endings, so I checked that exp1 and exp2 still reproduce **bit for bit** (sha256 identical). The first pytest run after the line-ending change reported "1 error" in 25 s. Three reruns all passed, I could not reproduce it, and I did not capture the message. Probably stale compiled caches.
+
+**Built**
+- `greenloop/recommender.py`: new strategy keys `saving_x_padopt`, `saving_x_gk` (ablation) and `greenloop_true_p` (exploratory oracle). The four original strategies are unchanged.
+- `greenloop/evaluation.py`: the shared exp2 protocol (`prepare`, `run`, `compare`, `decide`, `summarise`), plus `p_true` (each pair's true average adoption chance from 200 independent noise draws, own random stream). With `drop_actions`, P_adopt is not refit.
+- `experiments/exp3_ablation.py` → `results/exp3_ablation_summary.json`, `exp3_per_user.csv`, `figures/exp3_ablation.png`.
+- `experiments/exp2b_no_budget.py` → `results/exp2b_no_budget_summary.json`, `exp2b_per_user.csv`, `figures/exp2b_no_budget.png`.
+- Both scripts assert they reproduce `results/exp2_per_user.csv` exactly at ₹10,000 (**pass**).
+- 1 new test for the new keys, written before the runs. **76 tests pass.**
+
+**Results (seed 42).** Settings unchanged: K=5, E=12, k_floor=0.3, β, σ.
+
+| Hypothesis | Setting | GreenLoop vs | Diff kg [95% CI] | p | δ | Verdict |
+|---|---|---|---|---|---|---|
+| H1 primary | ₹10,000 | max_saving | +0.44 [−0.09, 0.98] | 0.337 | 0.002 negl. | NOT supported |
+| H2 | ₹10,000 | saving × P_adopt | −0.83 [−1.11, −0.55] | 1e-10 | −0.003 negl. | NOT supported |
+| H2 repeat | no budget | saving × P_adopt | −1.20 [−1.61, −0.78] | 2e-11 | −0.005 negl. | NOT supported |
+| H3 secondary | no budget | max_saving | +22.53 [20.22, 24.84] | 6e-123 | 0.116 negl. | supported by rule |
+| | | cost_effective | +45.08 [41.97, 48.18] | 7e-219 | 0.244 small | supported by rule |
+| H3b secondary | no budget, no E3 | max_saving | +9.53 [8.62, 10.44] | 5e-92 | 0.067 negl. | supported by rule |
+| | | cost_effective | +37.40 [35.75, 39.05] | 1e-254 | 0.244 small | supported by rule |
+
+- Ablation, mean realised kg at ₹10,000: max_saving 256.50, saving × P_adopt 257.77, saving × g(k) 256.61, full 256.94.
+- Ablation with no budget: 245.46, **269.18**, 245.42, 267.99.
+- The gain comes from P_adopt. g(k) adds nothing alone and slightly lowers realised saving when combined with P_adopt.
+- Without a budget, max_saving's theoretical saving rises to 1,224.97 kg but its realised saving falls to 245.46 kg (20% realised).
+- **Exploratory oracle** (true probability instead of P_adopt): +0.34 kg at ₹10,000 and −1.14 kg with no budget, compared with the classifier. The weak classifier is not the bottleneck.
+
+All results, including the failures, are recorded in SPEC §12.
+
 ## Post-checkpoint documents (2026-11-29) — documents only, nothing run
 
 - **H1 result accepted** by the user. They reproduced exp2 from scratch (identical numbers) and reviewed `recommender.py` and `exp2` with no bug found. Recorded in the new **SPEC §12 "Results log"**. §0 and Addendum A are unchanged; this was checked byte for byte against the previous version.

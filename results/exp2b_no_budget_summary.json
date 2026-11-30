@@ -1,0 +1,595 @@
+{
+  "seed": 42,
+  "n_households": 2000,
+  "reps": 30,
+  "status": "H3/H3b are SECONDARY hypotheses registered after H1 failed (SPEC \u00a70 Addendum B); greenloop_true_p is EXPLORATORY, not a hypothesis",
+  "runs": {
+    "no_budget": {
+      "budget_inr": "none",
+      "dropped_actions": [],
+      "strategies": {
+        "random": {
+          "mean_realised_kg": 121.73,
+          "ci95_realised": [
+            115.98,
+            127.48
+          ],
+          "mean_theoretical_kg": 494.53,
+          "realised_over_theoretical": 0.2462,
+          "mean_adoption_share_of_recommended": 0.303,
+          "mean_n_recommended": 4.921,
+          "mean_cost_inr": 29611.3,
+          "top_actions_share_of_households": {
+            "A1": 0.37,
+            "A4": 0.366,
+            "C2": 0.365,
+            "A2": 0.364,
+            "E4": 0.345,
+            "E5": 0.342,
+            "W5": 0.326,
+            "T7": 0.324,
+            "W2": 0.26,
+            "T6": 0.218
+          }
+        },
+        "max_saving": {
+          "mean_realised_kg": 245.46,
+          "ci95_realised": [
+            233.77,
+            257.16
+          ],
+          "mean_theoretical_kg": 1224.97,
+          "realised_over_theoretical": 0.2004,
+          "mean_adoption_share_of_recommended": 0.258,
+          "mean_n_recommended": 4.524,
+          "mean_cost_inr": 69513.9,
+          "top_actions_share_of_households": {
+            "C2": 0.513,
+            "W5": 0.504,
+            "E4": 0.484,
+            "E3": 0.342,
+            "T1": 0.324,
+            "E1": 0.292,
+            "E5": 0.265,
+            "T2": 0.255,
+            "T5": 0.237,
+            "T4": 0.237
+          }
+        },
+        "cost_effective": {
+          "mean_realised_kg": 222.91,
+          "ci95_realised": [
+            211.27,
+            234.56
+          ],
+          "mean_theoretical_kg": 715.68,
+          "realised_over_theoretical": 0.3115,
+          "mean_adoption_share_of_recommended": 0.3128,
+          "mean_n_recommended": 5.0,
+          "mean_cost_inr": 140.9,
+          "top_actions_share_of_households": {
+            "C2": 0.8,
+            "E5": 0.784,
+            "T7": 0.78,
+            "T1": 0.57,
+            "A4": 0.328,
+            "E7": 0.326,
+            "E2": 0.286,
+            "T2": 0.286,
+            "C1": 0.28,
+            "T3": 0.249
+          }
+        },
+        "greenloop": {
+          "mean_realised_kg": 267.99,
+          "ci95_realised": [
+            256.37,
+            279.61
+          ],
+          "mean_theoretical_kg": 1093.36,
+          "realised_over_theoretical": 0.2451,
+          "mean_adoption_share_of_recommended": 0.294,
+          "mean_n_recommended": 4.825,
+          "mean_cost_inr": 35236.1,
+          "top_actions_share_of_households": {
+            "W5": 0.686,
+            "C2": 0.576,
+            "E5": 0.516,
+            "E4": 0.438,
+            "E1": 0.434,
+            "T1": 0.382,
+            "T7": 0.264,
+            "W2": 0.251,
+            "E7": 0.248,
+            "T2": 0.245
+          }
+        },
+        "greenloop_true_p": {
+          "mean_realised_kg": 266.85,
+          "ci95_realised": [
+            255.27,
+            278.43
+          ],
+          "mean_theoretical_kg": 1102.81,
+          "realised_over_theoretical": 0.242,
+          "mean_adoption_share_of_recommended": 0.2953,
+          "mean_n_recommended": 4.817,
+          "mean_cost_inr": 35611.3,
+          "top_actions_share_of_households": {
+            "W5": 0.666,
+            "C2": 0.572,
+            "E5": 0.516,
+            "E1": 0.434,
+            "E4": 0.43,
+            "T1": 0.38,
+            "T7": 0.272,
+            "W2": 0.271,
+            "T2": 0.246,
+            "E7": 0.239
+          }
+        }
+      },
+      "comparisons": {
+        "greenloop_vs_max_saving": {
+          "mean_a_kg": 267.99,
+          "mean_b_kg": 245.46,
+          "mean_difference_kg": 22.53,
+          "ci95_difference": [
+            20.22,
+            24.84
+          ],
+          "mean_difference_unrounded": 22.526804516673806,
+          "relative_difference": 0.0918,
+          "wilcoxon_statistic": 102409.0,
+          "wilcoxon_p_two_sided": 5.6669275931187e-123,
+          "cliffs_delta": 0.116,
+          "cliffs_magnitude": "negligible",
+          "share_households_a_higher": 0.513,
+          "share_identical_recommendation_sets": 0.3515
+        },
+        "greenloop_vs_cost_effective": {
+          "mean_a_kg": 267.99,
+          "mean_b_kg": 222.91,
+          "mean_difference_kg": 45.08,
+          "ci95_difference": [
+            41.97,
+            48.18
+          ],
+          "mean_difference_unrounded": 45.07551433704667,
+          "relative_difference": 0.2022,
+          "wilcoxon_statistic": 132763.0,
+          "wilcoxon_p_two_sided": 6.994471770284672e-219,
+          "cliffs_delta": 0.2437,
+          "cliffs_magnitude": "small",
+          "share_households_a_higher": 0.8185,
+          "share_identical_recommendation_sets": 0.0715
+        },
+        "greenloop_vs_random": {
+          "mean_a_kg": 267.99,
+          "mean_b_kg": 121.73,
+          "mean_difference_kg": 146.26,
+          "ci95_difference": [
+            138.15,
+            154.36
+          ],
+          "mean_difference_unrounded": 146.25668731288596,
+          "relative_difference": 1.2015,
+          "wilcoxon_statistic": 8405.0,
+          "wilcoxon_p_two_sided": 0.0,
+          "cliffs_delta": 0.5245,
+          "cliffs_magnitude": "large",
+          "share_households_a_higher": 0.979,
+          "share_identical_recommendation_sets": 0.0015
+        },
+        "EXPLORATORY_greenloop_true_p_vs_greenloop": {
+          "mean_a_kg": 266.85,
+          "mean_b_kg": 267.99,
+          "mean_difference_kg": -1.14,
+          "ci95_difference": [
+            -2.09,
+            -0.19
+          ],
+          "mean_difference_unrounded": -1.1353227326240471,
+          "relative_difference": -0.0042,
+          "wilcoxon_statistic": 47978.5,
+          "wilcoxon_p_two_sided": 0.9723129161814366,
+          "cliffs_delta": -0.0025,
+          "cliffs_magnitude": "negligible",
+          "share_households_a_higher": 0.114,
+          "share_identical_recommendation_sets": 0.7805
+        },
+        "EXPLORATORY_greenloop_true_p_vs_max_saving": {
+          "mean_a_kg": 266.85,
+          "mean_b_kg": 245.46,
+          "mean_difference_kg": 21.39,
+          "ci95_difference": [
+            19.28,
+            23.5
+          ],
+          "mean_difference_unrounded": 21.39148178404976,
+          "relative_difference": 0.0871,
+          "wilcoxon_statistic": 103620.0,
+          "wilcoxon_p_two_sided": 6.755233711678738e-126,
+          "cliffs_delta": 0.1142,
+          "cliffs_magnitude": "negligible",
+          "share_households_a_higher": 0.5215,
+          "share_identical_recommendation_sets": 0.342
+        },
+        "EXPLORATORY_greenloop_true_p_vs_cost_effective": {
+          "mean_a_kg": 266.85,
+          "mean_b_kg": 222.91,
+          "mean_difference_kg": 43.94,
+          "ci95_difference": [
+            40.75,
+            47.13
+          ],
+          "mean_difference_unrounded": 43.94019160442262,
+          "relative_difference": 0.1971,
+          "wilcoxon_statistic": 140397.0,
+          "wilcoxon_p_two_sided": 5.582118300685287e-215,
+          "cliffs_delta": 0.2431,
+          "cliffs_magnitude": "small",
+          "share_households_a_higher": 0.816,
+          "share_identical_recommendation_sets": 0.07
+        }
+      },
+      "H3": {
+        "beats_max_saving": true,
+        "beats_cost_effective": true,
+        "supported": true
+      }
+    },
+    "no_budget_without_E3": {
+      "budget_inr": "none",
+      "dropped_actions": [
+        "E3"
+      ],
+      "strategies": {
+        "random": {
+          "mean_realised_kg": 113.01,
+          "ci95_realised": [
+            107.93,
+            118.09
+          ],
+          "mean_theoretical_kg": 395.62,
+          "realised_over_theoretical": 0.2857,
+          "mean_adoption_share_of_recommended": 0.3044,
+          "mean_n_recommended": 4.962,
+          "mean_cost_inr": 23057.8,
+          "top_actions_share_of_households": {
+            "A1": 0.4,
+            "A2": 0.378,
+            "E4": 0.372,
+            "C2": 0.37,
+            "E5": 0.366,
+            "A4": 0.354,
+            "T7": 0.344,
+            "W5": 0.309,
+            "W2": 0.286,
+            "T5": 0.201
+          }
+        },
+        "max_saving": {
+          "mean_realised_kg": 250.78,
+          "ci95_realised": [
+            239.47,
+            262.09
+          ],
+          "mean_theoretical_kg": 889.29,
+          "realised_over_theoretical": 0.282,
+          "mean_adoption_share_of_recommended": 0.2757,
+          "mean_n_recommended": 4.811,
+          "mean_cost_inr": 43755.3,
+          "top_actions_share_of_households": {
+            "E4": 0.714,
+            "W5": 0.504,
+            "E1": 0.442,
+            "C2": 0.44,
+            "E5": 0.326,
+            "T1": 0.318,
+            "E7": 0.294,
+            "T2": 0.261,
+            "T7": 0.232,
+            "E2": 0.226
+          }
+        },
+        "cost_effective": {
+          "mean_realised_kg": 222.91,
+          "ci95_realised": [
+            211.27,
+            234.56
+          ],
+          "mean_theoretical_kg": 715.68,
+          "realised_over_theoretical": 0.3115,
+          "mean_adoption_share_of_recommended": 0.3128,
+          "mean_n_recommended": 5.0,
+          "mean_cost_inr": 140.9,
+          "top_actions_share_of_households": {
+            "C2": 0.8,
+            "E5": 0.784,
+            "T7": 0.78,
+            "T1": 0.57,
+            "A4": 0.328,
+            "E7": 0.326,
+            "E2": 0.286,
+            "T2": 0.286,
+            "C1": 0.28,
+            "T3": 0.249
+          }
+        },
+        "greenloop": {
+          "mean_realised_kg": 260.31,
+          "ci95_realised": [
+            249.17,
+            271.45
+          ],
+          "mean_theoretical_kg": 862.21,
+          "realised_over_theoretical": 0.3019,
+          "mean_adoption_share_of_recommended": 0.3034,
+          "mean_n_recommended": 4.965,
+          "mean_cost_inr": 19533.9,
+          "top_actions_share_of_households": {
+            "W5": 0.699,
+            "E5": 0.591,
+            "C2": 0.556,
+            "E4": 0.531,
+            "E1": 0.485,
+            "T1": 0.38,
+            "E7": 0.306,
+            "T7": 0.286,
+            "T2": 0.254,
+            "E2": 0.246
+          }
+        }
+      },
+      "comparisons": {
+        "greenloop_vs_max_saving": {
+          "mean_a_kg": 260.31,
+          "mean_b_kg": 250.78,
+          "mean_difference_kg": 9.53,
+          "ci95_difference": [
+            8.62,
+            10.44
+          ],
+          "mean_difference_unrounded": 9.531597134661665,
+          "relative_difference": 0.038,
+          "wilcoxon_statistic": 146630.0,
+          "wilcoxon_p_two_sided": 4.5074356344337856e-92,
+          "cliffs_delta": 0.0667,
+          "cliffs_magnitude": "negligible",
+          "share_households_a_higher": 0.49,
+          "share_identical_recommendation_sets": 0.349
+        },
+        "greenloop_vs_cost_effective": {
+          "mean_a_kg": 260.31,
+          "mean_b_kg": 222.91,
+          "mean_difference_kg": 37.4,
+          "ci95_difference": [
+            35.75,
+            39.05
+          ],
+          "mean_difference_unrounded": 37.397650590200236,
+          "relative_difference": 0.1678,
+          "wilcoxon_statistic": 63550.0,
+          "wilcoxon_p_two_sided": 9.735461687783963e-255,
+          "cliffs_delta": 0.2441,
+          "cliffs_magnitude": "small",
+          "share_households_a_higher": 0.8245,
+          "share_identical_recommendation_sets": 0.0905
+        },
+        "greenloop_vs_random": {
+          "mean_a_kg": 260.31,
+          "mean_b_kg": 113.01,
+          "mean_difference_kg": 147.3,
+          "ci95_difference": [
+            139.09,
+            155.5
+          ],
+          "mean_difference_unrounded": 147.2971171863243,
+          "relative_difference": 1.3034,
+          "wilcoxon_statistic": 1408.0,
+          "wilcoxon_p_two_sided": 0.0,
+          "cliffs_delta": 0.5632,
+          "cliffs_magnitude": "large",
+          "share_households_a_higher": 0.9905,
+          "share_identical_recommendation_sets": 0.002
+        }
+      },
+      "H3b": {
+        "beats_max_saving": true,
+        "beats_cost_effective": true,
+        "supported": true
+      }
+    },
+    "budget_10000_exploratory": {
+      "budget_inr": 10000,
+      "dropped_actions": [],
+      "strategies": {
+        "max_saving": {
+          "mean_realised_kg": 256.5,
+          "ci95_realised": [
+            245.27,
+            267.73
+          ],
+          "mean_theoretical_kg": 822.77,
+          "realised_over_theoretical": 0.3117,
+          "mean_adoption_share_of_recommended": 0.3145,
+          "mean_n_recommended": 5.0,
+          "mean_cost_inr": 1394.5,
+          "top_actions_share_of_households": {
+            "C2": 0.69,
+            "E5": 0.645,
+            "W5": 0.561,
+            "E1": 0.477,
+            "T1": 0.472,
+            "T7": 0.392,
+            "W2": 0.36,
+            "E7": 0.308,
+            "T2": 0.27,
+            "E2": 0.246
+          }
+        },
+        "cost_effective": {
+          "mean_realised_kg": 222.9,
+          "ci95_realised": [
+            211.26,
+            234.55
+          ],
+          "mean_theoretical_kg": 715.58,
+          "realised_over_theoretical": 0.3115,
+          "mean_adoption_share_of_recommended": 0.3129,
+          "mean_n_recommended": 5.0,
+          "mean_cost_inr": 128.7,
+          "top_actions_share_of_households": {
+            "C2": 0.8,
+            "E5": 0.784,
+            "T7": 0.78,
+            "T1": 0.57,
+            "A4": 0.328,
+            "E7": 0.326,
+            "E2": 0.286,
+            "T2": 0.286,
+            "C1": 0.28,
+            "T3": 0.249
+          }
+        },
+        "greenloop": {
+          "mean_realised_kg": 256.94,
+          "ci95_realised": [
+            245.72,
+            268.16
+          ],
+          "mean_theoretical_kg": 815.76,
+          "realised_over_theoretical": 0.315,
+          "mean_adoption_share_of_recommended": 0.3204,
+          "mean_n_recommended": 5.0,
+          "mean_cost_inr": 1222.4,
+          "top_actions_share_of_households": {
+            "W5": 0.746,
+            "E5": 0.673,
+            "C2": 0.664,
+            "E1": 0.486,
+            "T1": 0.466,
+            "T7": 0.397,
+            "W2": 0.376,
+            "E7": 0.312,
+            "T2": 0.264,
+            "E2": 0.253
+          }
+        },
+        "greenloop_true_p": {
+          "mean_realised_kg": 257.29,
+          "ci95_realised": [
+            246.06,
+            268.52
+          ],
+          "mean_theoretical_kg": 814.8,
+          "realised_over_theoretical": 0.3158,
+          "mean_adoption_share_of_recommended": 0.322,
+          "mean_n_recommended": 5.0,
+          "mean_cost_inr": 1245.5,
+          "top_actions_share_of_households": {
+            "W5": 0.726,
+            "E5": 0.67,
+            "C2": 0.657,
+            "E1": 0.489,
+            "T1": 0.465,
+            "T7": 0.402,
+            "W2": 0.38,
+            "E7": 0.308,
+            "T2": 0.26,
+            "E2": 0.252
+          }
+        }
+      },
+      "comparisons": {
+        "greenloop_vs_max_saving": {
+          "mean_a_kg": 256.94,
+          "mean_b_kg": 256.5,
+          "mean_difference_kg": 0.44,
+          "ci95_difference": [
+            -0.09,
+            0.98
+          ],
+          "mean_difference_unrounded": 0.4445191571080954,
+          "relative_difference": 0.0017,
+          "wilcoxon_statistic": 209492.5,
+          "wilcoxon_p_two_sided": 0.336742684895567,
+          "cliffs_delta": 0.0024,
+          "cliffs_magnitude": "negligible",
+          "share_households_a_higher": 0.2325,
+          "share_identical_recommendation_sets": 0.524
+        },
+        "greenloop_vs_cost_effective": {
+          "mean_a_kg": 256.94,
+          "mean_b_kg": 222.9,
+          "mean_difference_kg": 34.04,
+          "ci95_difference": [
+            32.48,
+            35.6
+          ],
+          "mean_difference_unrounded": 34.04006989853952,
+          "relative_difference": 0.1527,
+          "wilcoxon_statistic": 54459.0,
+          "wilcoxon_p_two_sided": 7.331680758461069e-256,
+          "cliffs_delta": 0.2208,
+          "cliffs_magnitude": "small",
+          "share_households_a_higher": 0.826,
+          "share_identical_recommendation_sets": 0.1035
+        },
+        "EXPLORATORY_greenloop_true_p_vs_greenloop": {
+          "mean_a_kg": 257.29,
+          "mean_b_kg": 256.94,
+          "mean_difference_kg": 0.34,
+          "ci95_difference": [
+            0.08,
+            0.61
+          ],
+          "mean_difference_unrounded": 0.34491807559619075,
+          "relative_difference": 0.0013,
+          "wilcoxon_statistic": 19497.5,
+          "wilcoxon_p_two_sided": 0.006030160484815763,
+          "cliffs_delta": 0.0011,
+          "cliffs_magnitude": "negligible",
+          "share_households_a_higher": 0.0845,
+          "share_identical_recommendation_sets": 0.845
+        },
+        "EXPLORATORY_greenloop_true_p_vs_max_saving": {
+          "mean_a_kg": 257.29,
+          "mean_b_kg": 256.5,
+          "mean_difference_kg": 0.79,
+          "ci95_difference": [
+            0.27,
+            1.31
+          ],
+          "mean_difference_unrounded": 0.7894372327042861,
+          "relative_difference": 0.0031,
+          "wilcoxon_statistic": 199583.5,
+          "wilcoxon_p_two_sided": 0.023067587130879728,
+          "cliffs_delta": 0.0035,
+          "cliffs_magnitude": "negligible",
+          "share_households_a_higher": 0.242,
+          "share_identical_recommendation_sets": 0.524
+        },
+        "EXPLORATORY_greenloop_true_p_vs_cost_effective": {
+          "mean_a_kg": 257.29,
+          "mean_b_kg": 222.9,
+          "mean_difference_kg": 34.38,
+          "ci95_difference": [
+            32.83,
+            35.94
+          ],
+          "mean_difference_unrounded": 34.38498797413571,
+          "relative_difference": 0.1543,
+          "wilcoxon_statistic": 49040.0,
+          "wilcoxon_p_two_sided": 1.2274222273332928e-260,
+          "cliffs_delta": 0.2213,
+          "cliffs_magnitude": "small",
+          "share_households_a_higher": 0.83,
+          "share_identical_recommendation_sets": 0.1005
+        }
+      }
+    }
+  },
+  "reproduces_exp2_at_budget_10000": true
+}

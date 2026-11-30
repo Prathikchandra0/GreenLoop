@@ -87,3 +87,16 @@ def test_explanation_mentions_all_three_terms():
     row = pd.Series({"saving_kg": 180, "p_adopt": 0.85, "quiz_score": 0.8, "topic": "energy"})
     text = rec.explain(row)
     assert "180 kg" in text and "85%" in text and "80%" in text
+
+
+def test_ablation_and_oracle_keys():
+    # Written before exp3/exp2b were run. Each variant drops one term of the score.
+    c = cands([["A", "water", 100, 0, 1, 0.2, 0.0, "water"],
+               ["B", "water", 50, 0, 1, 0.6, 1.0, "water"]])
+    c["p_true"] = [0.9, 0.1]
+    assert list(rec.strategy_key(c, "saving_x_padopt")) == pytest.approx([20.0, 30.0])
+    assert list(rec.strategy_key(c, "saving_x_gk")) == pytest.approx([30.0, 50.0])
+    assert list(rec.strategy_key(c, "greenloop")) == pytest.approx([6.0, 30.0])
+    assert list(rec.strategy_key(c, "greenloop_true_p")) == pytest.approx([27.0, 5.0])
+    with pytest.raises(ValueError):
+        rec.strategy_key(c, "no_such_strategy")
