@@ -2,6 +2,11 @@
 
 ## Student to-do list (before paper submission)
 
+- [ ] **References:** resolve every NOT-VERIFIED and PARTLY-VERIFIED entry in `paper/refs.bib`. Above all, find a real source for E3's 1,600 kWh/kWp/yr, or change the value. Then compile the paper once.
+- [ ] **Tables:** compile `paper/main.tex` in the conference's IEEEtran template and confirm there are no overfull boxes.
+- [ ] **Related work:** read Dietz et al. 2009 and Starke et al. 2017 and state clearly how this work differs.
+- [ ] **AI disclosure:** edit `paper/acknowledgement_draft.txt` to match what you actually did, and have the supervisor approve it.
+
 - [ ] Open Green et al. 2018, *Sci. Total Environ.* 643:1411–1418 (doi:10.1016/j.scitotenv.2018.06.258), **Table 1**. Personally confirm **2.30** (Wheat & pulses), **2.42** (All) and **3.31** (Rice & meat) kg CO₂e per person per day. Record the page number here.
 - [ ] Open Green et al. 2018 Appendix A, Table A4. Confirm the "Cooking" column, e.g. wheat 0.044, rice 0.042 and pulses 0.242 kg CO₂e/kg, and find which source each column cites. Claude's text extraction lost the source markers.
 - [ ] Confirm the **mutton** total in Green et al. 2018 Appendix A Table A4. Claude's extraction read **85.57 kg CO₂e/kg**, while global averages are about 40. Until it is confirmed, quiz question QC1 gives no number.
@@ -15,6 +20,37 @@
 - [ ] Optional: read the original Hot or Cool 2022 report. If its India clothing figure holds up, C5 could become a CO₂ action again.
 - [ ] In Green et al. Table A4 the printed TOTAL is about 3–10% lower than the sum of the stage columns for most food groups. Check whether this comes from our text extraction or from the table itself.
 - [ ] Replace every remaining `verify: true` entry in `config/factors.yaml` with a checked primary source, or say in the paper that it is unverified.
+
+## Stage 12 — paper kit (2026-11-30) — gate PASSED (with student actions listed)
+
+**Stage 11 review fixes**
+- The 7 single-column tables now fit (\scriptsize, tabcolsep 3 pt, short headers, abbreviations in the notes). Estimated widths are 149–222 pt against a 252 pt column, from a width estimator calibrated on the user's pdflatex measurement (84 vs 83 pt over for the old tab_validation).
+- Tests cover the estimator's calibration and require every table to fit. A final IEEEtran compile is still needed.
+- fig_gain_vs_budget: "(%)" on the gain axis; "axis does not start at 0" on the realised axis.
+- `make_tables.py` / `make_figures.py` now close their files (ResourceWarning fixed).
+
+**Kit built**
+- `paper/main.tex`, `outline.md`, `numbers.md` (197 numbers, generated), `refs.bib` (38 entries), `acknowledgement_draft.txt`, `limitations.md` (29 items), `titles.md` (4 titles).
+- `report/outline.md`.
+- `docs/ACADEMIC.md` Parts A and D updated.
+- New scripts: `experiments/make_numbers.py`, `experiments/exp6_worked_example.py` (→ `results/worked_example.json`) and `experiments/table_width.py`.
+- New tests: `tests/test_paper_kit.py` (11). **135 tests pass.** The 20 earlier results files are unchanged (sha256).
+
+**Worked example (real, replaces the illustrative one):**
+- The household is an independent house (4 people, 350 kWh, AC 6 h, car 800 km, quiz 0.6).
+- At Rs 10,000 the plan is T1, E7, T2, E2, T7: paper 1777.0 kg, expected 542.9 kg.
+- With no limit the plan is E3, T1, T2, T5: paper 4000.3 kg, expected 447.4 kg.
+- Max-saving picks the same sets, so this is an honest example of the null result.
+
+**Reference checking:**
+- 18 entries are confirmed or partly confirmed: Crossref for 8 DOIs, plus official pages.
+- 20 are NOT-VERIFIED, because Indian government sites refused automated access.
+- Found while checking:
+  - the CSE brochure does NOT contain the 1,600 kWh/kWp/yr figure used for E3;
+  - IAI confirms "recycling saves 95% of the energy" (quiz QC6 is consistent);
+  - Romano et al. 2006 is confirmed only via secondary citations;
+  - Green et al. 2018 is cited with "and others" until the full author list is checked.
+- Prior work found that **limits the novelty claim**: Dietz et al. 2009 (potential × plasticity) and Starke et al. 2017 (Rasch-based energy recommender). Both are written into the outline and the viva answers.
 
 ## Stage 11 — publication figures + LaTeX tables (2026-11-30) — gate PASSED
 

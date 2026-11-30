@@ -1,0 +1,156 @@
+% GreenLoop — IEEE conference paper SKELETON (paper kit, stage 12)
+% ---------------------------------------------------------------------------
+% The students write ALL prose (CLAUDE.md §9). This file only provides the
+% structure: section headings, every table (\input) and every figure
+% (\includegraphics). Facts and numbers for each section: paper/outline.md and
+% paper/numbers.md. Do not edit the generated tables by hand: rerun
+% experiments/make_tables.py.
+% Requires: IEEEtran.cls (use the version your conference specifies), booktabs,
+% graphicx, amsmath. Compile: pdflatex main && bibtex main && pdflatex main x2.
+% ---------------------------------------------------------------------------
+\documentclass[conference]{IEEEtran}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath,amssymb}
+\usepackage{cite}
+\usepackage[hidelinks]{hyperref}
+\graphicspath{{../figures/paper/}}
+
+\begin{document}
+
+% TODO: students choose the title (candidates in paper/titles.md)
+\title{TODO: Title}
+
+% TODO: confirm author order and affiliation with the supervisor before submission
+\author{
+\IEEEauthorblockN{TODO: Author 1, Author 2, Author 3, Supervisor}
+\IEEEauthorblockA{Department of CSE, Institute of Aeronautical Engineering, Hyderabad, India\\
+TODO: emails}
+}
+
+\maketitle
+
+\begin{abstract}
+% TODO: students write this
+\end{abstract}
+
+\begin{IEEEkeywords}
+% TODO: students write this
+\end{IEEEkeywords}
+
+% ===========================================================================
+\section{Introduction}
+% TODO: students write this
+
+% ===========================================================================
+\section{Related Work}
+% TODO: students write this
+
+% ===========================================================================
+\section{Proposed System}
+% TODO: students write this
+
+\subsection{Footprint module}
+% TODO: students write this
+
+\subsection{Knowledge quiz}
+% TODO: students write this
+
+\subsection{Action catalogue and adoption model}
+% TODO: students write this
+
+\subsection{Recommendation strategies}
+% TODO: students write this
+% The scoring formula belongs here as a numbered equation (see outline.md, System).
+
+\subsection{Community view}
+% TODO: students write this
+
+% ===========================================================================
+\section{Experimental Setup}
+% TODO: students write this
+
+\input{tables/tab_validation}
+\input{tables/tab_quiz}
+\input{tables/tab_adoption}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_adoption_model}
+% TODO: students write the caption (facts: outline.md, Results / adoption model)
+\caption{TODO}
+\label{fig:adoption}
+\end{figure*}
+
+% ===========================================================================
+\section{Results}
+% TODO: students write this
+
+\input{tables/tab_strategies}
+\input{tables/tab_hypotheses}
+\input{tables/tab_ablation}
+\input{tables/tab_no_budget}
+\input{tables/tab_sensitivity}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_strategy_comparison}
+% TODO: students write the caption
+\caption{TODO}
+\label{fig:strategies}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_theoretical_vs_realised}
+% TODO: students write the caption
+\caption{TODO}
+\label{fig:gap}
+\end{figure*}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_ablation}
+% TODO: students write the caption. It must say the y-axis starts at 200.
+\caption{TODO}
+\label{fig:ablation}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_gain_vs_budget}
+% TODO: students write the caption. It must say the upper panel's y-axis does not start at zero.
+\caption{TODO}
+\label{fig:budget}
+\end{figure}
+
+\input{tables/tab_wards}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_ward_map}
+% TODO: students write the caption. It must say the layout is stylised, not real ward boundaries.
+\caption{TODO}
+\label{fig:wards}
+\end{figure}
+
+% ===========================================================================
+\section{Discussion}
+% TODO: students write this
+
+% ===========================================================================
+\section{Limitations}
+% TODO: students write this (full list: paper/limitations.md)
+
+% ===========================================================================
+\section{Conclusion and Future Work}
+% TODO: students write this (IoT belongs here, as future work)
+
+% ===========================================================================
+\section*{Acknowledgment}
+% TODO: students adapt paper/acknowledgement_draft.txt to what they actually did
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}

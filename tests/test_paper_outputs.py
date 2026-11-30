@@ -76,3 +76,30 @@ def test_tables_are_balanced_latex(regenerated):
         for line in tex.splitlines():
             if line.endswith(r"\\") and not line.startswith(r"\par"):
                 assert line.count(" & ") == cols - 1, (t, line)
+
+
+def test_estimator_matches_the_users_pdflatex_measurement():
+    # Calibration (2026-11-30): the OLD tab_validation (footnotesize, default 6pt
+    # tabcolsep) was measured with pdflatex at IEEE dimensions as 83 pt overfull.
+    sys.path.insert(0, str(ROOT / "experiments"))
+    from table_width import COLUMN_WIDTH_PT, estimate_width_pt
+    old = (r"\begin{table}[t]" "\n" r"\footnotesize" "\n"
+           r"Domain & Simulated & Anchor & Accepted & Result \\" "\n"
+           r"Electricity (kWh/household/month) & 144.55 & 156 & [100, 200] & pass \\" "\n"
+           r"Diet (kg CO$_2$e/person/yr) & 889.02 & 883.3 & [750.8, 1015.8] & pass \\" "\n"
+           r"Transport (mean trip km) & 9.34 & 8.0 & [6.0, 10.0] & pass \\" "\n")
+    assert abs((estimate_width_pt(old) - COLUMN_WIDTH_PT) - 83) <= 10
+
+
+def test_every_table_fits_its_column_or_page(regenerated):
+    sys.path.insert(0, str(ROOT / "experiments"))
+    from table_width import COLUMN_WIDTH_PT, PAGE_WIDTH_PT, estimate_width_pt, is_wide
+    margin = 10    # keep 10 pt spare because the width is an estimate
+    for t in TABLES:
+        tex = (ROOT / "paper" / "tables" / f"{t}.tex").read_text(encoding="utf-8")
+        limit = PAGE_WIDTH_PT if is_wide(tex) else COLUMN_WIDTH_PT
+        assert estimate_width_pt(tex) <= limit - margin, (t, round(estimate_width_pt(tex)), limit)
+    # The seven tables the user found overfull are now single-column tables that fit.
+    for t in ["tab_ablation", "tab_adoption", "tab_no_budget", "tab_quiz",
+              "tab_sensitivity", "tab_strategies", "tab_validation"]:
+        assert not is_wide((ROOT / "paper" / "tables" / f"{t}.tex").read_text(encoding="utf-8")), t

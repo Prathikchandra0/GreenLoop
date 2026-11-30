@@ -55,7 +55,8 @@ STYLE = {
 
 
 def load(name):
-    return json.load(open(RES / name, encoding="utf-8"))
+    with open(RES / name, encoding="utf-8") as f:
+        return json.load(f)
 
 
 def check_and_save(fig, name):
@@ -136,12 +137,13 @@ def fig_gain_vs_budget():
                      ("cost_effective", "mean_cost_effective")]:
         st = STYLE[key]
         a1.plot(x, d[col], ls=st["ls"], marker=st["marker"], color="black", ms=4, lw=1, label=st["label"])
-    a1.set_ylabel("Realised saving\n(kg/household/yr)")
+    # The lines differ by a few percent, so this axis is zoomed in; the label says so.
+    a1.set_ylabel("Realised saving, kg/hh/yr\n(axis does not start at 0)")
     a1.legend(frameon=False, loc="center left")
     a2.bar(x, 100 * d["rel_vs_max_saving"], 0.6, color="#404040", edgecolor="black", linewidth=0.6)
     for xi, v in zip(x, 100 * d["rel_vs_max_saving"]):
         a2.text(xi, v + 0.3, f"{v:.1f}%", ha="center", va="bottom")
-    a2.set_ylabel("GreenLoop gain\nvs max-saving")
+    a2.set_ylabel("GreenLoop gain vs\nmax-saving (%)")
     a2.set_ylim(0, max(100 * d["rel_vs_max_saving"]) * 1.35)
     a2.set_xticks(x, labels)
     a2.set_xlabel("Budget per household plan (Rs)")

@@ -1,0 +1,142 @@
+{
+  "household": {
+    "household_size": "4",
+    "income_band": "50-100k",
+    "dwelling_type": "independent",
+    "ward_id": "0",
+    "electricity_kwh_month": "350",
+    "has_ac": "yes",
+    "ac_hours_day": "6",
+    "lighting_type": "all_led",
+    "primary_mode": "car_petrol",
+    "km_month": "800",
+    "secondary_mode": "none",
+    "secondary_km_month": "0",
+    "diet_type": "mixed",
+    "segregates_waste": "no",
+    "composts": "no",
+    "waste_kg_person_day": "0.5",
+    "water_lpcd": "135"
+  },
+  "quiz_score_all_topics": 0.6,
+  "plans": {
+    "budget_10000": {
+      "greenloop": [
+        {
+          "id": "T1",
+          "name": "Public transport 3 days/week",
+          "saving_kg": 514.3,
+          "p_adopt": 0.282,
+          "readiness": 0.72,
+          "score": 104.3,
+          "cost_inr": 0
+        },
+        {
+          "id": "E7",
+          "name": "Use a ceiling fan in place of AC where viable",
+          "saving_kg": 437.1,
+          "p_adopt": 0.331,
+          "readiness": 0.72,
+          "score": 104.0,
+          "cost_inr": 0
+        },
+        {
+          "id": "T2",
+          "name": "Carpool for commute",
+          "saving_kg": 432.0,
+          "p_adopt": 0.284,
+          "readiness": 0.72,
+          "score": 88.2,
+          "cost_inr": 0
+        },
+        {
+          "id": "E2",
+          "name": "Set AC to 24 \u00b0C instead of 20 \u00b0C",
+          "saving_kg": 220.8,
+          "p_adopt": 0.336,
+          "readiness": 0.72,
+          "score": 53.4,
+          "cost_inr": 0
+        },
+        {
+          "id": "T7",
+          "name": "Work from home one day/week",
+          "saving_kg": 172.8,
+          "p_adopt": 0.329,
+          "readiness": 0.72,
+          "score": 41.0,
+          "cost_inr": 0
+        }
+      ],
+      "greenloop_paper_kg": 1777.0,
+      "greenloop_expected_kg": 542.9,
+      "max_saving_ids": [
+        "T1",
+        "E7",
+        "T2",
+        "E2",
+        "T7"
+      ],
+      "max_saving_paper_kg": 1777.0,
+      "max_saving_expected_kg": 542.9
+    },
+    "no_budget": {
+      "greenloop": [
+        {
+          "id": "E3",
+          "name": "Rooftop solar PV (3 kW)",
+          "saving_kg": 2982.0,
+          "p_adopt": 0.051,
+          "readiness": 0.72,
+          "score": 108.8,
+          "cost_inr": 102000
+        },
+        {
+          "id": "T1",
+          "name": "Public transport 3 days/week",
+          "saving_kg": 514.3,
+          "p_adopt": 0.282,
+          "readiness": 0.72,
+          "score": 104.3,
+          "cost_inr": 0
+        },
+        {
+          "id": "T2",
+          "name": "Carpool for commute",
+          "saving_kg": 432.0,
+          "p_adopt": 0.284,
+          "readiness": 0.72,
+          "score": 88.2,
+          "cost_inr": 0
+        },
+        {
+          "id": "T5",
+          "name": "Combine errands into one trip",
+          "saving_kg": 72.0,
+          "p_adopt": 0.402,
+          "readiness": 0.72,
+          "score": 20.8,
+          "cost_inr": 0
+        }
+      ],
+      "greenloop_paper_kg": 4000.3,
+      "greenloop_expected_kg": 447.4,
+      "max_saving_ids": [
+        "E3",
+        "T1",
+        "T2",
+        "T5"
+      ],
+      "max_saving_paper_kg": 4000.3,
+      "max_saving_expected_kg": 447.4
+    }
+  },
+  "footprint_kg": {
+    "electricity": 2982.0,
+    "transport": 1440.0,
+    "diet": 3533.2,
+    "waste": 438.0,
+    "water": 68.04,
+    "total": 8461.24
+  }
+}

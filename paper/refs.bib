@@ -1,0 +1,420 @@
+% GreenLoop — bibliography (paper kit, stage 12; checked 2026-11-29/30)
+% -----------------------------------------------------------------------------
+% Every entry has a comment saying HOW it was checked:
+%   VERIFIED-CROSSREF  metadata read from api.crossref.org for the DOI
+%   VERIFIED-PAGE      title/authors/venue read on the publisher or official page
+%   PARTLY-VERIFIED    some fields confirmed; the rest marked in the comment
+%   NOT-VERIFIED       could not be opened from the build machine (site refused
+%                      automated access) — STUDENTS MUST CHECK before submission
+% The IEEE rubric penalises every reference error, so check each NOT-VERIFIED and
+% PARTLY-VERIFIED entry by hand, and confirm access dates for every @misc URL.
+% -----------------------------------------------------------------------------
+
+% ============================ data and emission factors ============================
+
+% VERIFIED-PAGE: full text read on PMC (PMC6137647): title, journal, 643:1411-1418.
+% DOI from the article page / search (Crossref lookup hit a rate limit).
+@article{green2018diets,
+  author  = {Green, Rosemary F. and others},
+  title   = {Greenhouse gas emissions and water footprints of typical dietary patterns in {India}},
+  journal = {Science of the Total Environment},
+  volume  = {643},
+  pages   = {1411--1418},
+  year    = {2018},
+  doi     = {10.1016/j.scitotenv.2018.06.258}
+}
+% NOTE: only the first author was confirmed; "and others" prints "et al.". Copy the full author
+% list from the article page (PMC6137647) if the conference style needs all authors.
+
+% VERIFIED-CROSSREF
+@article{vetter2017indian,
+  author  = {Vetter, Sylvia H. and Sapkota, Tek B. and Hillier, Jon and Stirling, Clare M. and Macdiarmid, Jennie I. and Aleksandrowicz, Lukasz and Green, Rosemary and Joy, Edward J. M. and Dangour, Alan D. and Smith, Pete},
+  title   = {Greenhouse gas emissions from agricultural food production to supply {Indian} diets: Implications for climate change mitigation},
+  journal = {Agriculture, Ecosystems \& Environment},
+  volume  = {237},
+  pages   = {234--241},
+  year    = {2017},
+  doi     = {10.1016/j.agee.2016.12.024}
+}
+
+% VERIFIED-CROSSREF
+@article{pathak2010food,
+  author  = {Pathak, H. and Jain, N. and Bhatia, A. and Patel, J. and Aggarwal, P. K.},
+  title   = {Carbon footprints of {Indian} food items},
+  journal = {Agriculture, Ecosystems \& Environment},
+  volume  = {139},
+  number  = {1--2},
+  pages   = {66--73},
+  year    = {2010},
+  doi     = {10.1016/j.agee.2010.07.002}
+}
+
+% VERIFIED-PAGE: https://www.ipcc-nggip.iges.or.jp/public/2006gl/ (title, IPCC/IGES, 2006, 5 volumes).
+@misc{ipcc2006guidelines,
+  author       = {{Intergovernmental Panel on Climate Change}},
+  title        = {2006 {IPCC} Guidelines for National Greenhouse Gas Inventories},
+  howpublished = {IGES, Hayama, Japan},
+  year         = {2006},
+  url          = {https://www.ipcc-nggip.iges.or.jp/public/2006gl/},
+  note         = {Accessed: 2026-11-30}
+}
+
+% NOT-VERIFIED: cea.nic.in database page returned 404 from the build machine.
+% Students: find the CO2 Baseline Database page, cite the exact version used, and check 0.71 kg/kWh.
+@misc{cea_baseline,
+  author       = {{Central Electricity Authority}},
+  title        = {{CO$_2$} Baseline Database for the {Indian} Power Sector},
+  howpublished = {Ministry of Power, Government of India},
+  year         = {n.d.},
+  url          = {https://cea.nic.in/},
+  note         = {Version and access date to be confirmed}
+}
+
+% PARTLY-VERIFIED: page exists ("Transport Emission Factors | India GHG Program", dated 2014-08-25,
+% WRI India / CII / TERI). The per-km factors in factors.yaml were NOT found on the page;
+% they are in the linked "Road Transport Technical Paper.pdf" (not opened) — check there.
+@misc{indiaghgp_transport,
+  author       = {{India GHG Program}},
+  title        = {{India} Specific Road Transport Emission Factors},
+  howpublished = {WRI India, CII and TERI},
+  year         = {2015},
+  url          = {https://indiaghgp.org/transport-emission-factors},
+  note         = {Page dated 2014; check the technical paper's year. Accessed: 2026-11-30}
+}
+
+% PARTLY-VERIFIED: the PDF URL responded (HTTP 200, 3.6 MB) but its title page could not be read.
+@techreport{prayas2016residential,
+  author      = {{Prayas (Energy Group)}},
+  title       = {Residential Electricity Consumption in {India}: What do we know?},
+  institution = {Prayas (Energy Group)},
+  address     = {Pune, India},
+  year        = {2016},
+  url         = {https://energy.prayaspune.org/images/pdf/residential_electricity_consumption_in_india.pdf},
+  note        = {Confirm title, year and the Pune smart-meter figures cited. Accessed: 2026-11-30}
+}
+
+% NOT-VERIFIED: cpheeo.gov.in refused the connection from the build machine.
+% The user confirmed the 70/135/150 lpcd norms against Table 2.1 and a 2024 Rajya Sabha answer.
+@manual{cpheeo1999water,
+  author       = {{Central Public Health and Environmental Engineering Organisation}},
+  title        = {Manual on Water Supply and Treatment},
+  organization = {Ministry of Urban Development, Government of India},
+  edition      = {3rd},
+  year         = {1999},
+  note         = {Table 2.1, per-capita water supply norms. Check edition and URL}
+}
+
+% NOT-VERIFIED: mohua.gov.in returned a TLS certificate error from the build machine.
+@manual{cpheeo2016msw,
+  author       = {{Central Public Health and Environmental Engineering Organisation}},
+  title        = {Municipal Solid Waste Management Manual},
+  organization = {Ministry of Urban Development, Government of India},
+  year         = {2016},
+  note         = {Part II. Check URL and the composition and per-capita ranges cited}
+}
+
+% NOT-VERIFIED: smartnet.niua.org refused the connection from the build machine.
+@misc{niua_biowaste,
+  author       = {{National Institute of Urban Affairs}},
+  title        = {Bio-waste in {India}},
+  howpublished = {NIUA SmartNet},
+  year         = {n.d.},
+  url          = {https://smartnet.niua.org/sites/default/files/webform/Bio%20waste%20in%20India.pdf},
+  note         = {Check title, year, and the 51\% biodegradable / 450 g per person per day figures}
+}
+
+% NOT-VERIFIED: mohua.gov.in returned a TLS certificate error from the build machine.
+@techreport{moud2008traffic,
+  author      = {{Wilbur Smith Associates}},
+  title       = {Study on Traffic and Transportation Policies and Strategies in Urban Areas in {India}},
+  institution = {Ministry of Urban Development, Government of India},
+  year        = {2008},
+  note        = {Final report. Check the average trip lengths (6--7 km medium cities, about 10 km megacities)}
+}
+
+% NOT-VERIFIED: pmsuryaghar.gov.in returned 403 and mnre.gov.in a TLS error from the build machine.
+% The Rs 78,000 for 3 kW figure was found only on secondary sites.
+@misc{pmsuryaghar,
+  author       = {{Ministry of New and Renewable Energy}},
+  title        = {{PM Surya Ghar: Muft Bijli Yojana}},
+  howpublished = {Government of India},
+  year         = {2024},
+  url          = {https://pmsuryaghar.gov.in/},
+  note         = {Confirm central financial assistance per kW. Accessed: to be filled}
+}
+
+% PARTLY-VERIFIED: the CSE PDF downloaded (a 2017 rooftop solar brochure) but the
+% 1,600 kWh per kWp per year figure used for action E3 was NOT found in it.
+% Students: find a citable source for annual yield per kWp (e.g. MNRE) or change the citation.
+@misc{cse_rooftop,
+  author       = {{Centre for Science and Environment}},
+  title        = {Solar Rooftop (brochure)},
+  year         = {2017},
+  url          = {https://cseindia.org/content/downloadreports/7931},
+  note         = {Does NOT contain the 1,600 kWh/kWp/yr figure; replace or confirm}
+}
+
+% PARTLY-VERIFIED: https://beeindia.gov.in/ opened (BEE, Ministry of Power); the S&L page URL returned 404.
+@misc{bee_labelling,
+  author       = {{Bureau of Energy Efficiency}},
+  title        = {Standards and Labelling Programme},
+  howpublished = {Ministry of Power, Government of India},
+  url          = {https://beeindia.gov.in/},
+  note         = {Find the exact page for the 24 degC default and 6\% per degC figures. Accessed: 2026-11-30}
+}
+
+% VERIFIED-PAGE: https://international-aluminium.org/landing/environmental-claims/ ("Facts About
+% Aluminium"): "Aluminium recycling saves 95% of the energy needed for primary aluminium production".
+@misc{iai_recycling,
+  author       = {{International Aluminium Institute}},
+  title        = {Facts About Aluminium},
+  url          = {https://international-aluminium.org/landing/environmental-claims/},
+  note         = {Accessed: 2026-11-30}
+}
+
+% ============================ behaviour, recommendation, related work ============================
+
+% VERIFIED-CROSSREF
+@article{dietz2009wedge,
+  author  = {Dietz, Thomas and Gardner, Gerald T. and Gilligan, Jonathan and Stern, Paul C. and Vandenbergh, Michael P.},
+  title   = {Household actions can provide a behavioral wedge to rapidly reduce {US} carbon emissions},
+  journal = {Proceedings of the National Academy of Sciences},
+  volume  = {106},
+  number  = {44},
+  pages   = {18452--18456},
+  year    = {2009},
+  doi     = {10.1073/pnas.0908738106}
+}
+
+% VERIFIED-PAGE: DBLP record + TU/e research portal (RecSys 2017, pp. 65-73); DOI from the Crossref listing.
+@inproceedings{starke2017rasch,
+  author    = {Starke, Alain and Willemsen, Martijn and Snijders, Chris},
+  title     = {Effective User Interface Designs to Increase Energy-efficient Behavior in a {Rasch}-based Energy Recommender System},
+  booktitle = {Proceedings of the Eleventh ACM Conference on Recommender Systems (RecSys '17)},
+  pages     = {65--73},
+  year      = {2017},
+  publisher = {ACM},
+  doi       = {10.1145/3109859.3109902}
+}
+
+% VERIFIED-PAGE: NASA ADS record (Environ. Res. Lett. 12(7) 074024, DOI).
+@article{wynes2017gap,
+  author  = {Wynes, Seth and Nicholas, Kimberly A.},
+  title   = {The climate mitigation gap: education and government recommendations miss the most effective individual actions},
+  journal = {Environmental Research Letters},
+  volume  = {12},
+  number  = {7},
+  pages   = {074024},
+  year    = {2017},
+  doi     = {10.1088/1748-9326/aa7541}
+}
+
+% PARTLY-VERIFIED: authors, journal, 25:273-291 confirmed by several sources; the DOI was NOT confirmed.
+@article{abrahamse2005review,
+  author  = {Abrahamse, Wokje and Steg, Linda and Vlek, Charles and Rothengatter, Talib},
+  title   = {A review of intervention studies aimed at household energy conservation},
+  journal = {Journal of Environmental Psychology},
+  volume  = {25},
+  number  = {3},
+  pages   = {273--291},
+  year    = {2005},
+  doi     = {10.1016/j.jenvp.2005.08.002}
+}
+
+% PARTLY-VERIFIED: authors, journal, 50(5), 2008 confirmed; pages 12-25 and the DOI were NOT confirmed.
+@article{gardner2008shortlist,
+  author  = {Gardner, Gerald T. and Stern, Paul C.},
+  title   = {The Short List: The Most Effective Actions {U.S.} Households Can Take to Curb Climate Change},
+  journal = {Environment: Science and Policy for Sustainable Development},
+  volume  = {50},
+  number  = {5},
+  pages   = {12--25},
+  year    = {2008},
+  doi     = {10.3200/ENVT.50.5.12-25}
+}
+
+% VERIFIED-CROSSREF
+@article{kollmuss2002gap,
+  author  = {Kollmuss, Anja and Agyeman, Julian},
+  title   = {Mind the Gap: Why do people act environmentally and what are the barriers to pro-environmental behavior?},
+  journal = {Environmental Education Research},
+  volume  = {8},
+  number  = {3},
+  pages   = {239--260},
+  year    = {2002},
+  doi     = {10.1080/13504620220145401}
+}
+
+% VERIFIED-CROSSREF
+@article{armitage2001tpb,
+  author  = {Armitage, Christopher J. and Conner, Mark},
+  title   = {Efficacy of the Theory of Planned Behaviour: A meta-analytic review},
+  journal = {British Journal of Social Psychology},
+  volume  = {40},
+  number  = {4},
+  pages   = {471--499},
+  year    = {2001},
+  doi     = {10.1348/014466601164939}
+}
+
+% ============================ methods and statistics ============================
+
+% VERIFIED-CROSSREF
+@article{wilcoxon1945,
+  author  = {Wilcoxon, Frank},
+  title   = {Individual Comparisons by Ranking Methods},
+  journal = {Biometrics Bulletin},
+  volume  = {1},
+  number  = {6},
+  pages   = {80--83},
+  year    = {1945},
+  doi     = {10.2307/3001968}
+}
+% NOTE: Crossref gives only the first page (80); the end page 83 was not confirmed.
+
+% VERIFIED-CROSSREF
+@article{cliff1993dominance,
+  author  = {Cliff, Norman},
+  title   = {Dominance statistics: Ordinal analyses to answer ordinal questions},
+  journal = {Psychological Bulletin},
+  volume  = {114},
+  number  = {3},
+  pages   = {494--509},
+  year    = {1993},
+  doi     = {10.1037/0033-2909.114.3.494}
+}
+
+% PARTLY-VERIFIED: confirmed only through secondary citations (R packages rstatix and effsize),
+% which agree on the title, venue and the 0.147 / 0.33 / 0.474 thresholds. No primary copy found.
+@inproceedings{romano2006ordinal,
+  author    = {Romano, Jeanine and Kromrey, Jeffrey D. and Coraggio, Jesse and Skowronek, Jeff},
+  title     = {Appropriate statistics for ordinal level data: Should we really be using t-test and {Cohen's} d for evaluating group differences on the {NSSE} and other surveys?},
+  booktitle = {Annual Meeting of the Florida Association of Institutional Research},
+  year      = {2006}
+}
+
+% VERIFIED-CROSSREF
+@inproceedings{niculescu2005calibration,
+  author    = {Niculescu-Mizil, Alexandru and Caruana, Rich},
+  title     = {Predicting good probabilities with supervised learning},
+  booktitle = {Proceedings of the 22nd International Conference on Machine Learning (ICML '05)},
+  pages     = {625--632},
+  year      = {2005},
+  publisher = {ACM},
+  doi       = {10.1145/1102351.1102430}
+}
+
+% NOT-VERIFIED (book chapter, no DOI): standard citation for Platt scaling; check the page range.
+@incollection{platt1999probabilistic,
+  author    = {Platt, John C.},
+  title     = {Probabilistic Outputs for Support Vector Machines and Comparisons to Regularized Likelihood Methods},
+  booktitle = {Advances in Large Margin Classifiers},
+  editor    = {Smola, Alexander J. and Bartlett, Peter and Sch{\"o}lkopf, Bernhard and Schuurmans, Dale},
+  publisher = {MIT Press},
+  pages     = {61--74},
+  year      = {1999}
+}
+
+% VERIFIED-PAGE: https://www.jmlr.org/papers/v12/pedregosa11a.html ("12(85):2825-2830, 2011").
+@article{pedregosa2011sklearn,
+  author  = {Pedregosa, Fabian and Varoquaux, Ga{\"e}l and Gramfort, Alexandre and Michel, Vincent and Thirion, Bertrand and Grisel, Olivier and Blondel, Mathieu and Prettenhofer, Peter and Weiss, Ron and Dubourg, Vincent and Vanderplas, Jake and Passos, Alexandre and Cournapeau, David and Brucher, Matthieu and Perrot, Matthieu and Duchesnay, {\'E}douard},
+  title   = {Scikit-learn: Machine Learning in {P}ython},
+  journal = {Journal of Machine Learning Research},
+  volume  = {12},
+  number  = {85},
+  pages   = {2825--2830},
+  year    = {2011},
+  url     = {https://www.jmlr.org/papers/v12/pedregosa11a.html}
+}
+
+% ============================ sources cited by quiz.yaml / actions.yaml ============================
+% None of these could be opened and checked from the build machine (government sites refused
+% automated access, or the page returned no content). All are NOT-VERIFIED: students must open
+% each official page, confirm the title, issuer, year and the specific figure used, and add an
+% access date before citing.
+
+% NOT-VERIFIED: ujala.gov.in failed (TLS certificate for eesl.co.in). Used for: 9 W LED replaces 60 W bulb (quiz QE3).
+@misc{ujala,
+  author       = {{Energy Efficiency Services Limited}},
+  title        = {{UJALA}: Unnat Jyoti by Affordable {LEDs} for All},
+  howpublished = {Ministry of Power, Government of India},
+  url          = {https://ujala.gov.in/},
+  note         = {Check the 9 W LED / 60 W incandescent figure}
+}
+
+% NOT-VERIFIED: page returned no content. Used for: 1 drip = 0.25 mL (quiz QA2, action A1).
+@misc{usgs_drip,
+  author       = {{U.S. Geological Survey}},
+  title        = {Drip calculator: how much water does a leaky faucet waste?},
+  howpublished = {USGS Water Science School},
+  url          = {https://www.usgs.gov/special-topics/water-science-school/science/drip-calculator-how-much-water-does-a-leaky-faucet-waste},
+  note         = {Check the volume per drip}
+}
+
+% NOT-VERIFIED. Used for: wet/dry/domestic-hazardous segregation (quiz QW2, QW5).
+@misc{swm_rules2016,
+  author       = {{Ministry of Environment, Forest and Climate Change}},
+  title        = {Solid Waste Management Rules, 2016},
+  howpublished = {Gazette of India},
+  year         = {2016},
+  note         = {Cite the gazette notification number}
+}
+
+% NOT-VERIFIED. Used for: authorised e-waste collection (quiz QW3).
+@misc{ewaste_rules2022,
+  author       = {{Ministry of Environment, Forest and Climate Change}},
+  title        = {E-Waste (Management) Rules, 2022},
+  howpublished = {Gazette of India},
+  year         = {2022},
+  note         = {Cite the gazette notification number}
+}
+
+% NOT-VERIFIED. Used for: tyre pressure and cold-start fuel tips (quiz QT4, QT5; action T6).
+@misc{pcra_tips,
+  author       = {{Petroleum Conservation Research Association}},
+  title        = {Fuel saving tips},
+  howpublished = {Ministry of Petroleum and Natural Gas, Government of India},
+  note         = {Find the exact page; the 3\% maintenance saving (T6) is an assumption, not from PCRA}
+}
+
+% NOT-VERIFIED. Used for: comfort at higher temperature with air movement (quiz QE6).
+@techreport{ashrae55,
+  author      = {{ASHRAE}},
+  title       = {{ANSI/ASHRAE} Standard 55: Thermal Environmental Conditions for Human Occupancy},
+  institution = {ASHRAE},
+  note        = {Cite the edition used (elevated air speed section)}
+}
+
+% NOT-VERIFIED. Used for: RO purifier water wastage (quiz QA5, action A4).
+@misc{ngt2019ro,
+  author       = {{National Green Tribunal}},
+  title        = {Order on water wastage by reverse-osmosis purifiers},
+  year         = {2019},
+  note         = {Find the case number and order date before citing}
+}
+
+% NOT-VERIFIED. Used for: clothing footprint over the garment life cycle (quiz QC5).
+@techreport{unep2020textiles,
+  author      = {{United Nations Environment Programme}},
+  title       = {Sustainability and Circularity in the Textile Value Chain: Global Stocktaking},
+  institution = {UNEP},
+  year        = {2020}
+}
+
+% NOT-VERIFIED: the consumer FAQ was read via a secondary host (a DISCOM site). Used for: 4-5.5 units per kWp per day (action E3).
+@misc{mnre_faq,
+  author       = {{Ministry of New and Renewable Energy}},
+  title        = {Frequently Asked Questions for Consumers: Grid-connected Rooftop Solar},
+  howpublished = {Government of India},
+  note         = {Find the official MNRE copy}
+}
+
+% NOT-VERIFIED (found via search only). Context for the water-heating cap (action E6).
+@techreport{clasp_bee2024,
+  author      = {{CLASP} and {Bureau of Energy Efficiency}},
+  title       = {Residential Energy Consumption Survey -- {India}},
+  institution = {CLASP},
+  year        = {2024},
+  url         = {https://www.clasp.ngo/wp-content/uploads/2026/05/Report_Residential_Energy_Consumption_Survey_India.pdf},
+  note        = {Check the title and year; read the water-heater end-use share}
+}
