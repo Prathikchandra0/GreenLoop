@@ -166,12 +166,18 @@ def test_export_csv_has_responses_and_no_identifiers(client):
 # ---------------------------------------------------------------- offline
 
 def test_no_template_or_stylesheet_contains_an_external_url():
-    files = list((ROOT / "app" / "templates").glob("*.html")) + list((ROOT / "app" / "static").glob("*"))
-    assert files
+    # Every text asset the browser loads: templates, CSS and JS (fonts are binary;
+    # the OFL licence .txt files are legal text, never loaded by the browser).
+    files = (list((ROOT / "app" / "templates").glob("*.html"))
+             + [p for p in (ROOT / "app" / "static").rglob("*") if p.suffix in {".css", ".js", ".html"}])
+    assert len(files) >= 8
     for f in files:
         text = f.read_text(encoding="utf-8")
         assert not EXTERNAL.search(text), f"external URL in {f.name}: {EXTERNAL.search(text).group(0)}"
-        assert "@import" not in text and "<script src" not in text
+        assert "@import" not in text
+        # Scripts may only come from this app's own /static folder.
+        for src in re.findall(r"<script[^>]*\bsrc=\"([^\"]+)\"", text):
+            assert src.startswith("{{ url_for('static'"), (f.name, src)
 
 
 def test_rendered_pages_have_no_external_urls(client):
@@ -222,3 +228,93 @@ def test_results_page_shows_max_saving_comparison(client, model_path):
     assert g["ids"] == [a["id"] for a in out["plan"]]
     assert g["expected_kg"] == pytest.approx(sum(a["saving_kg"] * a["p_adopt"] for a in out["plan"]))
     assert "Rs 1,500" in client.get("/results").data.decode() or "Rs 0" in html
+
+
+# ---------------------------------------------------------------- redesign, phase 1 (SPEC §14)
+
+FULL_PROFILE = dict(GOOD_PROFILE)
+
+
+def test_api_footprint_matches_footprint_py(client):
+    from greenloop.footprint import compute_footprint, load_factors
+    r = client.post("/api/footprint", data=FULL_PROFILE)
+    assert r.status_code == 200
+    got = r.get_json()
+    hh, errors = logic.validate_profile(FULL_PROFILE)
+    assert not errors
+    fp = compute_footprint(hh, load_factors())
+    assert got["total_kg"] == pytest.approx(round(fp["total"], 1))
+    assert got["per_person_kg"] == pytest.approx(round(fp["total"] / 4, 1))
+    for d, v in got["domains"].items():
+        assert v == pytest.approx(round(fp[d], 1))
+    assert got["total_kg"] == pytest.approx(6385.2, abs=0.1)        # the stage-2 hand-checked household
+    assert got["answered"] == got["questions"]
+
+
+def test_api_footprint_works_for_a_half_finished_profile(client):
+    r = client.post("/api/footprint", data={"household_size": "2", "electricity_kwh_month": "300"})
+    assert r.status_code == 200 and r.get_json()["answered"] == 2
+    more = client.post("/api/footprint", data={"household_size": "2", "electricity_kwh_month": "600"}).get_json()
+    assert more["domains"]["electricity"] > r.get_json()["domains"]["electricity"]   # meter moves the right way
+    bad = client.post("/api/footprint", data={"household_size": "0"})
+    assert bad.status_code == 422 and "household_size" in bad.get_json()["errors"]
+
+
+def test_fonts_are_vendored_and_loaded_locally():
+    css = (ROOT / "app" / "static" / "style.css").read_text(encoding="utf-8")
+    srcs = re.findall(r'url\("(fonts/[^"]+\.woff2)"\)', css)
+    assert len(srcs) == 4
+    for s in srcs:
+        data = (ROOT / "app" / "static" / s).read_bytes()
+        assert data[:4] == b"wOF2" and len(data) > 10_000             # a real WOFF2 font file
+    for lic in ["OFL-Baloo2.txt", "OFL-Mukta.txt"]:
+        assert "SIL OPEN FONT LICENSE" in (ROOT / "app" / "static" / "fonts" / lic).read_text(encoding="utf-8")
+
+
+def test_wizard_keeps_field_names_and_renders_house_and_meter(client):
+    consent(client)
+    html = client.get("/profile").data.decode()
+    for name in ["household_size", "income_band", "dwelling_type", "ward_id", "electricity_kwh_month",
+                 "has_ac", "ac_hours_day", "lighting_type", "primary_mode", "km_month", "secondary_mode",
+                 "secondary_km_month", "diet_type", "segregates_waste", "composts", "waste_kg_person_day",
+                 "water_lpcd"]:
+        assert f'name="{name}"' in html, name
+    assert 'class="house"' in html and 'id="meter"' in html and html.count('<fieldset class="step') == 5
+
+
+def test_meter_does_not_freeze_when_ac_is_yes_and_hours_untouched(client):
+    # User reported (phase-1 review): AC "yes" with the hours still at 0 froze the meter (422).
+    half = {"household_size": "4", "electricity_kwh_month": "250", "has_ac": "yes", "ac_hours_day": "0"}
+    r = client.post("/api/footprint", data=half)
+    assert r.status_code == 200
+    body = r.get_json()
+    assert body["per_person_kg"] > 0
+    assert "ac_hours_day" in body["hints"] and "typical 4 hours" in body["hints"]["ac_hours_day"]
+    # The strict rule still applies on the real submit.
+    hh, errors = logic.validate_profile({**GOOD_PROFILE, "has_ac": "yes", "ac_hours_day": "0"})
+    assert hh is None and "ac_hours_day" in errors
+
+
+def test_wizard_loads_meter_logic_and_has_note_slot(client):
+    consent(client)
+    html = client.get("/profile").data.decode()
+    assert "js/meterlogic.js" in html and html.index("js/meterlogic.js") < html.index("js/wizard.js")
+    assert 'id="meter-note"' in html and 'data-typical="4"' in html
+    assert "Lights and AC are already counted in your electricity units" in html
+
+
+def test_welcome_house_is_served_in_its_final_state_and_plays_once(client):
+    # Without JS (or with reduced motion) people see the finished picture; welcome.js
+    # sets the grey "before" state itself and plays once per session.
+    app_html = client.get("/").data.decode()
+    assert "js/welcome.js" in app_html
+    assert 'data-actions="E3 plants"' in app_html and 'data-clouds=""' in app_html
+    js = (ROOT / "app" / "static" / "js" / "welcome.js").read_text(encoding="utf-8")
+    assert "prefers-reduced-motion" in js and "sessionStorage" in js
+
+
+def test_wizard_house_never_shows_solar_panels_by_default(client):
+    # Panels belong to the user's plan, not to the questionnaire picture.
+    consent(client)
+    html = client.get("/profile").data.decode()
+    assert 'data-actions=""' in html

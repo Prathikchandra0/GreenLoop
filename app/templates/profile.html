@@ -1,51 +1,160 @@
 {% extends "base.html" %}
-{% block title %}Profile{% endblock %}
-{% macro err(name) %}{% if errors.get(name) %}<p class="error" role="alert">{{ errors[name] }}</p>{% endif %}{% endmacro %}
-{% macro select(name, options, label) %}
-  <label for="{{ name }}">{{ label }}</label>
-  <select id="{{ name }}" name="{{ name }}">
-    <option value="">— choose —</option>
-    {% for value, text in options %}
-      <option value="{{ value }}" {% if form.get(name) == value|string %}selected{% endif %}>{{ text }}</option>
+{% block title %}Your household{% endblock %}
+
+{# ---------------------------------------------------------------------------
+   Profile WIZARD (SPEC §14). One <form>, five <fieldset class="step">.
+   - With JavaScript: one step at a time (wizard.js), the house and the meter
+     update as you answer.
+   - Without JavaScript: all five steps are visible; the form still works.
+   Field NAMES are unchanged, so the server-side validation in app/logic.py
+   is exactly the same as before.
+   --------------------------------------------------------------------------- #}
+
+{% macro err(name) %}{% if errors.get(name) %}<p class="error" role="alert" id="err-{{ name }}">{{ errors[name] }}</p>{% endif %}{% endmacro %}
+
+{# Big tappable tiles for a choice. options = [(value, label, icon or none, hint or none)] #}
+{% macro tiles(name, label, options, cls="") %}
+<div class="field" role="radiogroup" aria-labelledby="lbl-{{ name }}">
+  <span class="label" id="lbl-{{ name }}">{{ label }}</span>
+  <div class="tiles {{ cls }}">
+    {% for value, text, icon, hint in options %}
+    <div class="tile">
+      <input type="radio" id="{{ name }}-{{ loop.index }}" name="{{ name }}" value="{{ value }}"
+             {% if form.get(name) == value|string %}checked{% endif %}>
+      <label for="{{ name }}-{{ loop.index }}">
+        {% if icon %}<svg aria-hidden="true"><use href="#{{ icon }}"/></svg>{% endif %}
+        <span>{% if name == "ward_id" %}<span class="visually-hidden">Ward </span>{% endif %}{{ text }}</span>{% if hint %}<small>{{ hint }}</small>{% endif %}
+      </label>
+    </div>
     {% endfor %}
-  </select>
+  </div>
   {{ err(name) }}
+</div>
 {% endmacro %}
-{% macro number(name, label, hint="", value="") %}
+
+{# A slider with an editable number box. The NUMBER box carries the field name,
+   so typing an exact value (e.g. from the bill) is always possible. #}
+{% macro slider(name, label, lo, hi, step, unit, default, hint="") %}
+{% set v = form.get(name, default) %}
+<div class="field">
   <label for="{{ name }}">{{ label }}</label>
-  <input id="{{ name }}" name="{{ name }}" inputmode="decimal" value="{{ form.get(name, value) }}">
-  {% if hint %}<small>{{ hint }}</small>{% endif %}
+  {% if hint %}<span class="hint">{{ hint }}</span>{% endif %}
+  <div class="slider">
+    <input type="range" min="{{ lo }}" max="{{ hi }}" step="{{ step }}" value="{{ v }}"
+           data-for="{{ name }}" aria-label="{{ label }} (slider)">
+    <input type="number" id="{{ name }}" name="{{ name }}" value="{{ v }}" step="any" inputmode="decimal"
+           aria-describedby="unit-{{ name }}">
+    <span id="unit-{{ name }}" class="muted">{{ unit }}</span>
+  </div>
   {{ err(name) }}
+</div>
 {% endmacro %}
+
+{% set O = L.OPTIONS %}
 {% block content %}
-<h1>Your household</h1>
-{% if errors %}<p class="error" role="alert">Please fix the {{ errors|length }} highlighted answer{{ 's' if errors|length > 1 }} below.</p>{% endif %}
-<form method="post" class="card form">
-  <fieldset><legend>Home</legend>
-    {{ number("household_size", "People living in your household", "Whole number, 1-20") }}
-    {{ select("income_band", L.OPTIONS.income_band, "Monthly household income") }}
-    {{ select("dwelling_type", L.OPTIONS.dwelling_type, "Type of home") }}
-    {{ select("ward_id", L.OPTIONS.ward_id, "Your ward (see the Community map)") }}
-  </fieldset>
-  <fieldset><legend>Electricity</legend>
-    {{ number("electricity_kwh_month", "Electricity units (kWh) per month", "From your electricity bill") }}
-    {{ select("has_ac", L.OPTIONS.yesno, "Do you have an air-conditioner?") }}
-    {{ number("ac_hours_day", "If yes: AC hours per day in the hot season", "0 if no AC", "0") }}
-    {{ select("lighting_type", L.OPTIONS.lighting_type, "Lighting at home") }}
-  </fieldset>
-  <fieldset><legend>Travel</legend>
-    {{ select("primary_mode", L.OPTIONS.primary_mode, "Main way you travel") }}
-    {{ number("km_month", "Km per month on it", "e.g. 20 km a day x 25 days = 500") }}
-    {{ select("secondary_mode", L.OPTIONS.secondary_mode, "Second way you travel (if any)") }}
-    {{ number("secondary_km_month", "Km per month on the second mode", "0 if none", "0") }}
-  </fieldset>
-  <fieldset><legend>Food, waste and water</legend>
-    {{ select("diet_type", L.OPTIONS.diet_type, "Household diet") }}
-    {{ select("segregates_waste", L.OPTIONS.yesno, "Do you separate wet and dry waste?") }}
-    {{ select("composts", L.OPTIONS.yesno, "Do you compost food waste?") }}
-    {{ number("waste_kg_person_day", "Waste per person per day (kg)", "Leave the default if unsure (Indian city average)", L.DEFAULT_WASTE_KG_PP) }}
-    {{ number("water_lpcd", "Water per person per day (litres)", "Leave the default if unsure (city planning norm)", L.DEFAULT_WATER_LPCD) }}
-  </fieldset>
-  <button type="submit">Continue to the quiz</button>
+<form method="post" class="wizard" id="wizard" novalidate>
+  <div class="wizard-main">
+    <div class="steps" aria-label="Progress">
+      <ol>
+        {% for n, title in [(1, "Home"), (2, "Energy"), (3, "Travel"), (4, "Food & waste"), (5, "Water")] %}
+        <li data-step="{{ n }}" {% if n == 1 %}aria-current="step"{% endif %}><span class="dot">{{ n }}</span><span class="label">{{ title }}</span></li>
+        {% endfor %}
+      </ol>
+    </div>
+    <div class="progress" aria-hidden="true"><span id="progress-bar"></span></div>
+
+    {% if errors %}<p class="error" role="alert">Please fix the {{ errors|length }} highlighted answer{{ 's' if errors|length > 1 }}.</p>{% endif %}
+
+    {# ---------------- 1. HOME ---------------- #}
+    <fieldset class="step active" data-step="1" data-next="Next: energy">
+      <legend>Your home</legend>
+      <p class="muted">Tell us a little about who lives with you. The drawing builds itself as you answer.</p>
+      {{ slider("household_size", "People living in your household", 1, 12, 1, "people", 4) }}
+      {{ tiles("dwelling_type", "Type of home", [("apartment", "Apartment / flat", "i-apartment", none),
+              ("independent", "Independent house", "i-house", none), ("shared", "Shared / hostel", "i-shared", none)]) }}
+      {{ tiles("income_band", "Monthly household income", [("<25k", "Below Rs 25,000", "i-rupee", none),
+              ("25-50k", "Rs 25,000 – 50,000", "i-rupee", none), ("50-100k", "Rs 50,000 – 1 lakh", "i-rupee", none),
+              (">100k", "Above Rs 1 lakh", "i-rupee", none)]) }}
+      {# Ward chips 0-11, built from the same option list the server validates against #}
+      {% set wards = [] %}{% for value, text in O.ward_id %}{% set _ = wards.append((value, value, none, none)) %}{% endfor %}
+      {{ tiles("ward_id", "Your ward (see the Community map)", wards, "compact") }}
+    </fieldset>
+
+    {# ---------------- 2. ENERGY ---------------- #}
+    <fieldset class="step" data-step="2" data-next="Next: travel">
+      <legend>Energy at home</legend>
+      {{ slider("electricity_kwh_month", "Electricity units per month", 0, 1000, 10, "units (kWh)", 150,
+                "Look for “units consumed” on your electricity bill") }}
+      {{ tiles("has_ac", "Do you have an air-conditioner?", [("yes", "Yes", "i-snow", none), ("no", "No", "i-fan", none)]) }}
+      <div class="reveal" data-show-if="has_ac=yes" data-typical="{{ L.TYPICAL_AC_HOURS }}">
+        {{ slider("ac_hours_day", "AC hours a day in the hot months", 0, 24, 0.5, "hours", 0) }}
+      </div>
+      {{ tiles("lighting_type", "Lights at home", [("incandescent", "Old yellow bulbs", "i-bulb", none),
+              ("cfl", "CFL tubes", "i-cfl", none), ("mixed", "A mix", "i-mix", none), ("all_led", "All LED", "i-led", none)]) }}
+    </fieldset>
+
+    {# ---------------- 3. TRAVEL ---------------- #}
+    <fieldset class="step" data-step="3" data-next="Next: food and waste">
+      <legend>Getting around</legend>
+      {{ tiles("primary_mode", "Main way you travel", [
+              ("two_wheeler_petrol", "Scooter / bike", "i-scooter", "petrol"),
+              ("two_wheeler_electric", "Electric scooter", "i-scooter", "electric"),
+              ("car_petrol", "Car", "i-car", "petrol"), ("car_diesel", "Car", "i-car", "diesel"),
+              ("car_cng", "Car", "i-car", "CNG"), ("car_electric", "Car", "i-car", "electric"),
+              ("auto_rickshaw_cng", "Auto-rickshaw", "i-auto", none), ("bus", "Bus", "i-bus", none),
+              ("metro_rail", "Metro", "i-metro", none), ("walk_cycle", "Walk / cycle", "i-cycle", none)]) }}
+      {{ slider("km_month", "Km per month on it", 0, 3000, 25, "km", 400, "For example 20 km a day × 25 days = 500") }}
+      <div class="field">
+        <label for="secondary_mode">Second way you travel (if any)</label>
+        <select id="secondary_mode" name="secondary_mode">
+          {% for value, text in O.secondary_mode %}
+          <option value="{{ value }}" {% if form.get("secondary_mode", "none") == value %}selected{% endif %}>{{ text }}</option>
+          {% endfor %}
+        </select>
+        {{ err("secondary_mode") }}
+      </div>
+      {# 100 km/month: a typical second-mode distance used as the starting value #}
+      <div class="reveal" data-show-if="secondary_mode!=none" data-typical="100">
+        {{ slider("secondary_km_month", "Km per month on the second mode", 0, 2000, 25, "km", 0) }}
+      </div>
+    </fieldset>
+
+    {# ---------------- 4. FOOD & WASTE ---------------- #}
+    <fieldset class="step" data-step="4" data-next="Next: water">
+      <legend>Food and waste</legend>
+      {{ tiles("diet_type", "What does your household usually eat?", [("vegetarian", "Vegetarian", "i-leaf", none),
+              ("eggetarian", "Vegetarian + eggs", "i-egg", none), ("mixed", "Meat or fish sometimes", "i-thali", none),
+              ("non_veg_frequent", "Meat or fish most days", "i-meat", none)], "wide") }}
+      {{ tiles("segregates_waste", "Do you keep wet and dry waste separate?", [("yes", "Yes", "i-bins", none), ("no", "No", "i-bin", none)]) }}
+      {{ tiles("composts", "Do you compost food waste?", [("yes", "Yes", "i-compost", none), ("no", "No", "i-cross", none)]) }}
+      {{ slider("waste_kg_person_day", "Waste per person per day", 0.1, 2, 0.05, "kg", L.DEFAULT_WASTE_KG_PP,
+                "Leave it if unsure — this is the Indian city average") }}
+    </fieldset>
+
+    {# ---------------- 5. WATER ---------------- #}
+    <fieldset class="step" data-step="5" data-next="">
+      <legend>Water</legend>
+      {{ slider("water_lpcd", "Water per person per day", 40, 400, 5, "litres", L.DEFAULT_WATER_LPCD,
+                "Leave it if unsure — this is the planning norm for Indian cities") }}
+      <p class="muted">That's everything. Next is a short quiz: 15 questions, each with an explanation.</p>
+    </fieldset>
+
+    <div class="wizard-nav">
+      <button type="button" class="secondary" id="back" hidden><svg aria-hidden="true"><use href="#i-arrow-left"/></svg>Back</button>
+      <button type="button" id="next" class="next-only" hidden>Next: energy<svg aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+      <button type="submit" id="finish">Next: quick quiz<svg aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+    </div>
+  </div>
+
+  <aside class="wizard-side" aria-label="Your home and carbon meter">
+    <div class="house-card">{% set house = {"dwelling": form.get("dwelling_type") or "independent", "people": form.get("household_size") or 4,
+                                     "viewbox": "4 16 476 286"} %}{% include "_house.html" %}</div>
+    {% include "_meter.html" %}
+  </aside>
 </form>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/meterlogic.js') }}"></script>
+<script src="{{ url_for('static', filename='js/wizard.js') }}"></script>
 {% endblock %}

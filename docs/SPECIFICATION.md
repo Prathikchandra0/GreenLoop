@@ -747,3 +747,84 @@ python experiments\make_tables.py      # -> paper/tables/*.tex  (needs \usepacka
   - The run at 1,600 reproduces exp2b exactly. The main results are unchanged.
 - **PM Surya Ghar ₹78,000 for 3 kW:** now confirmed from an official PIB-hosted annexure (text extracted): Rs 30,000/kWp for the first 2 kWp, Rs 18,000 for the third, no additional CFA beyond 3 kWp.
 - **paper/outline.md:** explicit novelty bullets: what `dietz2009wedge` and `starke2017rasch` already did, and what this work adds.
+
+---
+
+## 14. App redesign — design plan (recorded 2026-11-30; phase 1 of 2)
+
+Goal: a calm, warm, premium app that households want to come back to, and that students can explain line by line. It uses vanilla JS, inline SVG and CSS only, with no frameworks, and runs fully offline. `greenloop/`, `experiments/`, `config/`, `results/` and `paper/` are not touched.
+
+**Engagement rules:**
+- Healthy engagement only: no guilt copy, fake urgency, fake scarcity, countdowns or repeated nagging.
+- Rewards are tied to real, self-reported actions.
+- Celebration happens once, when the first action is marked done.
+
+### Palette (contrast checked, WCAG 2.1)
+| Token | Hex | Use | Contrast |
+|---|---|---|---|
+| ink | #1F2A52 | text, dial needle, outlines | 12.8:1 on paper, 13.9:1 on white |
+| paper | #F3F6F7 | page background | — |
+| card | #FFFFFF | cards, tiles | — |
+| leaf | #2E7D5B | primary buttons, "good", selected tiles | white on leaf 5.0:1 |
+| turmeric | #E3A21A | realised/likely saving fill, celebration | **fill only**; ink on turmeric 6.25:1; turmeric text on white fails (2.2:1) |
+| turmeric-deep | #8A5A00 | turmeric-toned text when needed | 5.9:1 on white |
+| kumkum | #B83242 | high emissions, errors | 5.9:1 on white |
+| sky | #CFE3EA | illustration backgrounds | ink on sky 10.5:1 |
+| muted | #5A6585 | secondary text | 5.8:1 on white, 5.3:1 on paper |
+
+### Type
+- **Baloo 2** (600/700) for headings and numbers; **Mukta** (400/600) for body.
+- Both are SIL OFL, vendored as woff2 in `app/static/fonts/` with their licence files (Fontsource builds, Latin subset). The fallback is system-ui.
+- Scale: 16 body / 20 lead / 25 h3 / 32 h2 / 44 h1 (px).
+- Sentence case everywhere, no all-caps labels, and text columns at most 70ch.
+
+### Shape, space, motion
+- **Radii:** cards 16, buttons 12, chips and pills 999. Spacing scale 4/8/12/16/24/32/48/64.
+- **Motion:** only in response to the user. The house changes, the meter needle moves and quiz cards flip. All transitions are 150–400 ms.
+- **Reduced motion:** `prefers-reduced-motion: reduce` turns transitions off.
+- **Keyboard and layout:** a visible 3 px focus ring (leaf with a white halo). Layouts work from 360 px up.
+
+### Signature element — the living house (`app/templates/_house.html`, inline SVG)
+- Two variants: **apartment** (a block with the user's flat highlighted) and **independent house** (a pitched roof).
+- One illustration, flat with a consistent 3 px ink stroke. Each layer is a `<g>` that CSS shows or hides from `data-*` attributes on the `<svg>`. JS only sets those attributes from the form, so the logic stays readable.
+  - Profile layers: AC unit; window light (warm yellow = incandescent/CFL, cool white = LED); vehicle outside (car, scooter, bus stop or bicycle); kitchen; water tank; bins (mixed vs segregated); people (household size).
+  - Action layers (phase 2): solar panels (independent only), compost bin, segregated bins, ceiling fan, bus-stop sign, plants. They appear as actions are committed or done.
+
+### Carbon meter
+- An electricity-meter-style SVG dial showing **kg CO2e per person per year**.
+- A marker shows the simulated city average (read from `results/exp0_summary.json`).
+- Updated live through `POST /api/footprint`, which calls `footprint.compute_footprint` via `logic.validate_profile`, so the formula exists only once. While the wizard is incomplete, unanswered fields use documented neutral defaults.
+
+### Wireframes (phase 1)
+```
+WELCOME (1280)                                   WELCOME (390)
++------------------------------------------------------+   +--------------------+
+| GreenLoop                         How it works        |   | GreenLoop        ≡ |
++------------------------------------------------------+   +--------------------+
+|  Your home, a little greener.     +---------------+  |   | [ living house    ]|
+|  See what your household emits,   | living house  |  |   |                    |
+|  learn a little, and pick 5 steps |  (hero SVG)   |  |   | Your home, a little|
+|  you are actually likely to take. |               |  |   | greener.           |
+|  (clock) About 5 minutes          +---------------+  |   | promise text       |
+|  +-------------------------------+                   |   | About 5 minutes    |
+|  | Before you start: anonymous,  |                   |   | [consent card]     |
+|  | research only, on this laptop |                   |   | [x] I agree        |
+|  | [x] I agree   [ Start  -> ]   |                   |   | [ Start -> ]       |
++------------------------------------------------------+   +--------------------+
+
+PROFILE WIZARD (1280)                                     WIZARD (390)
++------------------------------------------------------+   +--------------------+
+| Step 2 of 5: Energy   (o)(o)(●)(o)(o)  progress bar   |   | Step 2 of 5 ▓▓░░░  |
++--------------------------------+---------------------+   | [house, small]     |
+| Electricity units per month    |  [ living house ]   |   | [meter, compact]   |
+| [====|========] 250 units      |                     |   | Units per month    |
+| Air-conditioner?  [ Yes ][ No ]|  [ carbon meter  ]  |   | [====|=====] 250   |
+| AC hours a day  [==|=====] 4 h |  1,596 kg / person  |   | AC?  [Yes] [No]    |
+| Lighting  [bulb][CFL][mix][LED]|  city avg ▲         |   | ...tiles 2 per row |
+| [ <- Back ]       [ Next: travel -> ]                 |   | [Back] [Next ->]   |
++--------------------------------+---------------------+   +--------------------+
+```
+The wizard is one `<form>` with 5 fieldsets. JS shows one step at a time; without JS every step is visible. It posts the same field names to `/profile`, so server-side validation is unchanged. If the server returns errors, the wizard opens at the first step with an error.
+
+### Phase 2 (after approval)
+Quiz flip-cards, results ("carbon bill", plan cards with paper-vs-likely bars, what-if, commit), My actions (levels, badges, return code), community leaderboard, and How it works.

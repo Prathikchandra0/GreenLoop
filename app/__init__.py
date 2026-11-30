@@ -22,7 +22,7 @@ from pathlib import Path
 
 import joblib
 import numpy as np
-from flask import (Flask, Response, abort, redirect, render_template, request,
+from flask import (Flask, Response, abort, jsonify, redirect, render_template, request,
                    session, url_for)
 from markupsafe import Markup
 
@@ -60,6 +60,13 @@ def create_app(db_path=None, model_path=None, testing: bool = False) -> Flask:
     Path(app.config["DB_PATH"]).parent.mkdir(parents=True, exist_ok=True)
     db.connect(app.config["DB_PATH"]).close()      # create the table if needed
     model = load_or_train_model(Path(model_path or DEFAULT_MODEL))
+    # Simulated city average per person (kg CO2e/yr) for the meter's reference tick.
+    # Read once from the exp0 results file; the app never writes to results/.
+    city_per_person = None
+    exp0 = ROOT / "results" / "exp0_summary.json"
+    if exp0.exists():
+        city_per_person = round(json.loads(exp0.read_text(encoding="utf-8"))
+                                ["headline_per_capita_t_population_weighted"] * 1000)
 
     # ------------------------------------------------------------------ helpers
     def current():
@@ -106,6 +113,7 @@ def create_app(db_path=None, model_path=None, testing: bool = False) -> Flask:
                               answers_json=[])
                 return redirect(url_for("quiz"))
         return render_template("profile.html", errors=errors, form=form, L=logic,
+                               city_per_person=city_per_person,
                                status=400 if errors else 200), (400 if errors else 200)
 
     @app.route("/quiz", methods=["GET", "POST"])
@@ -169,6 +177,20 @@ def create_app(db_path=None, model_path=None, testing: bool = False) -> Flask:
         my_ward = rec["profile_json"]["ward_id"] if rec and rec.get("profile_json") else None
         return render_template("community.html", svg=Markup(snippet.read_text(encoding="utf-8")),
                                lines=lines, my_ward=my_ward)
+
+    @app.route("/api/footprint", methods=["POST"])
+    def api_footprint():
+        """
+        Live carbon meter: takes the (possibly unfinished) profile form and returns
+        the footprint from footprint.compute_footprint via logic.footprint_preview.
+        Stateless and stores nothing.
+        """
+        data = request.get_json(silent=True) or request.form.to_dict()
+        result, errors = logic.footprint_preview(data)
+        if errors:
+            return jsonify({"errors": errors}), 422
+        result["city_per_person_kg"] = city_per_person
+        return jsonify(result)
 
     @app.route("/export")
     def export():

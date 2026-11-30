@@ -1,0 +1,44 @@
+{#
+  CARBON METER — an electricity-meter style dial (SPEC §14)
+  ---------------------------------------------------------
+  Shows kg CO2e per PERSON per year on a 0-4,000 scale. The needle and the
+  city-average tick are both drawn pointing LEFT (= 0) and rotated by
+  value / 4000 x 180 degrees, so one simple rule positions both.
+  Bands: green up to 1,500, turmeric 1,500-2,500, kumkum above 2,500.
+  wizard.js updates data-value, the needle and the text from /api/footprint.
+#}
+<div class="meter-card" id="meter" data-max="4000" data-city="{{ city_per_person or '' }}" aria-live="polite">
+  {# viewBox starts above 0 so the "2,000" label sits clear ABOVE the arc #}
+  <svg class="meter" viewBox="0 -14 300 186" role="img" aria-labelledby="meter-title">
+    <title id="meter-title">Carbon meter: kilograms of CO2 per person per year</title>
+    <!-- three bands of the dial (arc of radius 120 around 150,150) -->
+    <path d="M30 150 A120 120 0 0 1 104.1 39.1" fill="none" stroke="#2E7D5B" stroke-width="18"/>
+    <path d="M104.1 39.1 A120 120 0 0 1 195.9 39.1" fill="none" stroke="#E3A21A" stroke-width="18"/>
+    <path d="M195.9 39.1 A120 120 0 0 1 270 150" fill="none" stroke="#B83242" stroke-width="18"/>
+    <!-- scale labels -->
+    <text x="30" y="168" text-anchor="middle" font-size="12" fill="#5A6585">0</text>
+    <text x="150" y="4" text-anchor="middle" font-size="12" fill="#5A6585">2,000</text>
+    <text x="270" y="168" text-anchor="middle" font-size="12" fill="#5A6585">4,000+</text>
+    <!-- city average tick (rotated by JS / inline transform) -->
+    {% if city_per_person %}
+    <g class="city-tick" transform="rotate({{ (city_per_person / 4000 * 180) | round(1) }} 150 150)">
+      <path d="M22 150 H52" stroke="#1F2A52" stroke-width="3" stroke-dasharray="4 3"/>
+    </g>
+    {% endif %}
+    <!-- needle -->
+    <g class="needle" style="transform: rotate(0deg)">
+      <path d="M150 146 L48 150 L150 154 Z" fill="#1F2A52"/>
+    </g>
+    <circle cx="150" cy="150" r="10" fill="#1F2A52"/><circle cx="150" cy="150" r="4" fill="#fff"/>
+  </svg>
+  <p class="meter-value"><span class="num" id="meter-value">—</span>
+     <span class="meter-delta" id="meter-delta" hidden></span></p>
+  <p class="meter-unit">kg CO₂e per person per year</p>
+  {# Honest about how much of the number is still guesswork while the wizard is unfinished #}
+  <p class="meter-basis" id="meter-basis">Starts from typical values and updates as you answer.</p>
+  <p class="meter-note" id="meter-note" role="status" hidden></p>
+  <p class="meter-explain">Lights and AC are already counted in your electricity units; they shape your plan.</p>
+  {% if city_per_person %}
+  <p class="meter-compare" id="meter-compare">Simulated city average: <b>{{ "{:,.0f}".format(city_per_person) }}</b> <span class="tick-note">(dashed tick)</span></p>
+  {% endif %}
+</div>

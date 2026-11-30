@@ -1,0 +1,250 @@
+{#
+  THE LIVING HOUSE — inline SVG (SPEC §14), drawn on a 480 x 340 grid
+  ---------------------------------------------------------------------
+  Drawing rules (keep them when editing):
+    * ONE ground line at y = 290. Everything that touches the ground ends there.
+    * One stroke: 3px ink (#1F2A52), round joins and caps. Small details 2px.
+    * Corners: rx 4 on windows/doors/units, rx 6 on big bodies.
+    * Roof in slate (#4A5878) — never kumkum, which means "high emissions".
+  Layers are <g> elements. The CSS below shows/hides them from data-* on <svg>,
+  so JavaScript only sets attributes:
+    data-dwelling  independent | apartment | shared (shared uses the apartment)
+    data-ac        yes | no          data-light  incandescent | cfl | mixed | all_led
+    data-vehicle   car | scooter | auto | bus | metro | walk | none
+    data-people    1..8              data-bins   mixed | segregated
+    data-compost   yes | no          data-diet   "" until a diet is chosen (steam)
+    data-actions   space-separated: E3 solar, E1 LED, E7 fan, W1/W5 compost,
+                   W2 bins, T1 bus stop, A3 rain barrel, plants
+    data-clouds    "co2" shows grey CO2 clouds (welcome page "before" state)
+    class "grey"   desaturates the drawing (welcome page "before" state)
+  Include with: {% set house = {...} %}{% include "_house.html" %}
+#}
+{% set h = house or {} %}
+<svg class="house{{ ' grey' if h.grey }}" viewBox="{{ h.viewbox or '0 0 480 340' }}" role="img" aria-labelledby="house-title house-desc"
+     data-dwelling="{{ h.dwelling or 'independent' }}" data-ac="{{ h.ac or 'no' }}"
+     data-light="{{ h.light or '' }}" data-vehicle="{{ h.vehicle or 'none' }}"
+     data-people="{{ h.people or 3 }}" data-bins="{{ h.bins or 'mixed' }}"
+     data-compost="{{ h.compost or 'no' }}" data-diet="{{ h.diet or '' }}"
+     data-actions="{{ h.actions or '' }}" data-clouds="{{ h.clouds or '' }}">
+  <title id="house-title">Your home</title>
+  <desc id="house-desc">An illustration of your home that changes as you answer: lights, air-conditioner,
+    vehicle, bins and the people who live there. Actions you take later add solar panels, plants and more.</desc>
+  <style>
+    .house .o  { stroke: #1F2A52; stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+    .house .o2 { stroke: #1F2A52; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; fill: none; }  /* 2px lines */
+    .house .s2 { stroke: #1F2A52; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }             /* 2px outline on a filled shape */
+    .house .layer, .house .glow, .house .person { transition: opacity .4s ease, fill .5s ease, transform .6s cubic-bezier(.2,.7,.2,1); }
+    .house .art { transition: filter 1s ease; }
+    .house.grey .art { filter: saturate(.25) brightness(.97); }  /* mostly grey, but warm old bulbs still glow amber */
+    /* Which home */
+    .house:not([data-dwelling="independent"]) .v-house { opacity: 0; }
+    .house[data-dwelling="independent"] .v-apartment { opacity: 0; }
+    /* Air-conditioner (outdoor unit on the wall + indoor unit seen in the window) */
+    .house:not([data-ac="yes"]) .l-ac { opacity: 0; }
+    /* Window light: warm for old bulbs, cool white for LED */
+    .house .glow { fill: #E4ECF0; }
+    .house[data-light="incandescent"] .glow { fill: #FFC24D; }
+    .house[data-light="cfl"] .glow { fill: #FFE7A3; }
+    .house[data-light="mixed"] .glow { fill: #FFD27A; }
+    .house[data-light="all_led"] .glow, .house[data-actions~="E1"] .glow { fill: #F4FBFF; }
+    /* Vehicle: only the matching one */
+    .house .veh { opacity: 0; }
+    .house[data-vehicle="car"] .veh-car, .house[data-vehicle="scooter"] .veh-scooter,
+    .house[data-vehicle="auto"] .veh-auto, .house[data-vehicle="bus"] .veh-bus,
+    .house[data-vehicle="metro"] .veh-metro, .house[data-vehicle="walk"] .veh-walk { opacity: 1; }
+    /* Bins and compost */
+    .house[data-bins="segregated"] .bin-mixed, .house[data-actions~="W2"] .bin-mixed { opacity: 0; }
+    .house:not([data-bins="segregated"]):not([data-actions~="W2"]) .bin-seg { opacity: 0; }
+    .house:not([data-compost="yes"]):not([data-actions~="W1"]):not([data-actions~="W5"]) .l-compost { opacity: 0; }
+    .house[data-diet=""] .l-steam { opacity: 0; }
+    /* People: the first N figures */
+    .house .person { opacity: 0; }
+    .house[data-people="1"] .person:nth-of-type(-n+1), .house[data-people="2"] .person:nth-of-type(-n+2),
+    .house[data-people="3"] .person:nth-of-type(-n+3), .house[data-people="4"] .person:nth-of-type(-n+4),
+    .house[data-people="5"] .person:nth-of-type(-n+5), .house[data-people="6"] .person:nth-of-type(-n+6),
+    .house[data-people="7"] .person:nth-of-type(-n+7), .house[data-people="8"] .person { opacity: 1; }
+    /* Action layers: hidden until the action is committed or done */
+    .house .act { opacity: 0; }
+    .house[data-actions~="E3"][data-dwelling="independent"] .a-solar,
+    .house[data-actions~="E7"] .a-fan, .house[data-actions~="T1"] .a-busstop,
+    .house[data-actions~="A3"][data-dwelling="independent"] .a-rain,
+    .house[data-actions~="plants"] .a-plants { opacity: 1; }
+    /* Solar panels slide down onto the roof; plants grow up from the window box */
+    .house .a-solar { transform: translateY(-26px); }
+    .house[data-actions~="E3"] .a-solar { transform: none; }
+    .house .a-plants .leaves { transform: scaleY(0); transform-origin: bottom; transform-box: fill-box;
+                               transition: transform .8s cubic-bezier(.2,.7,.2,1); }
+    .house[data-actions~="plants"] .a-plants .leaves { transform: scaleY(1); }
+    /* CO2 clouds (welcome "before" state) */
+    .house .co2 { opacity: 0; transition: opacity 1s ease, transform 1.2s ease; }
+    .house[data-clouds="co2"] .co2 { opacity: 1; }
+    .house:not([data-clouds="co2"]) .co2 { transform: translateY(-14px); }
+    @media (prefers-reduced-motion: reduce) {
+      .house .layer, .house .glow, .house .person, .house .art, .house .co2, .house .a-plants .leaves { transition: none; }
+    }
+  </style>
+
+  <!-- ================= SKY (never greyed) ================= -->
+  <circle cx="420" cy="54" r="24" fill="#FBE3A0"/>
+  <path d="M40 70 c8-12 28-12 34 0 c10-3 19 3 17 12 H34 c-6-6 -2-14 6-12 z" fill="#fff" opacity=".9"/>
+  <!-- CO2 clouds (welcome "before") -->
+  <g class="co2">
+    <path d="M96 96 c6-14 30-16 38-2 c12-4 24 4 22 16 H88 c-8-6 -2-16 8-14 z" fill="#9AA6B8"/>
+    <text x="122" y="106" text-anchor="middle" font-size="12" font-weight="700" fill="#fff" font-family="sans-serif">CO₂</text>
+    <path d="M330 70 c6-12 26-14 33-2 c10-3 21 4 19 14 H323 c-7-5 -2-14 7-12 z" fill="#9AA6B8"/>
+    <text x="352" y="79" text-anchor="middle" font-size="11" font-weight="700" fill="#fff" font-family="sans-serif">CO₂</text>
+  </g>
+
+  <g class="art">
+  <!-- ================= GROUND: one line at y = 290 ================= -->
+  <rect x="0" y="290" width="480" height="50" fill="#E3F1EA"/>
+  <path d="M0 290 H480" class="o"/>
+
+  <!-- ================= INDEPENDENT HOUSE (x 150-330) ================= -->
+  <g class="layer v-house">
+    <rect x="150" y="170" width="180" height="120" rx="6" fill="#FFF4E4" class="o"/>
+    <!-- slate roof -->
+    <path d="M136 172 L240 102 L344 172 Z" fill="#4A5878" class="o"/>
+    <!-- black water tank on a steel stand on the roof -->
+    <path d="M266 120 V108 M290 136 V108" class="o"/>
+    <rect x="260" y="82" width="36" height="28" rx="4" fill="#1F2A52" class="o"/>
+    <path d="M260 92 H296" stroke="#5A6585" stroke-width="2"/>
+    <!-- solar panels on the left roof slope (action E3) -->
+    <g class="layer act a-solar">
+      <path d="M158 160 L212 124 L228 134 L174 170 Z" fill="#2F5F8F" class="s2"/>
+      <!-- panel grid: cells in a lighter blue so the panels read clearly against the slate roof -->
+      <path d="M176 148 L192 159 M194 136 L210 147 M166 165 L220 129" stroke="#BFD8EA" stroke-width="1.5" fill="none"/>
+    </g>
+    <!-- kitchen window (left): a pot on the stove, steam when cooking -->
+    <rect x="166" y="200" width="46" height="38" rx="4" class="o glow"/>
+    <path d="M176 226 h26 l-3 8 h-20 z" fill="#1F2A52"/>
+    <path d="M172 234 h34" class="o2"/>
+    <g class="layer l-steam"><path d="M184 220 q-4-5 0-10 M194 220 q-4-5 0-10" class="o2"/></g>
+    <!-- room window (right) -->
+    <rect x="268" y="200" width="46" height="38" rx="4" class="o glow"/>
+    <path d="M291 200 V238" class="o2"/>
+    <!-- AC indoor unit seen through the window, outdoor unit under the eave -->
+    <g class="layer l-ac">
+      <rect x="272" y="204" width="38" height="9" rx="2" fill="#fff" class="s2"/>
+      <rect x="278" y="176" width="40" height="20" rx="4" fill="#fff" class="o"/>
+      <circle cx="290" cy="186" r="6" class="o2"/><path d="M302 180 V192 M308 180 V192" class="o2"/>
+    </g>
+    <!-- ceiling fan in the room (action E7) -->
+    <g class="layer act a-fan"><circle cx="291" cy="218" r="2.5" fill="#1F2A52"/>
+      <path d="M291 218 L276 216 M291 218 L306 216" class="o2"/></g>
+    <!-- plants growing in window boxes (action) -->
+    <g class="layer act a-plants">
+      <path class="leaves" d="M172 238 c-4-10 2-14 6-16 c0 6 2 10-1 16 M184 238 c0-10 6-12 9-13 c-1 6 0 9-4 13 M196 238 c-3-9 3-12 6-14 c0 6 1 9-2 14" fill="#2E7D5B"/>
+      <rect x="166" y="238" width="46" height="8" rx="2" fill="#8A5A00" class="s2"/>
+      <path class="leaves" d="M274 238 c-4-10 2-14 6-16 c0 6 2 10-1 16 M288 238 c0-10 6-12 9-13 c-1 6 0 9-4 13 M300 238 c-3-9 3-12 6-14 c0 6 1 9-2 14" fill="#2E7D5B"/>
+      <rect x="268" y="238" width="46" height="8" rx="2" fill="#8A5A00" class="s2"/>
+    </g>
+    <!-- door -->
+    <rect x="218" y="226" width="44" height="64" rx="4" fill="#2E7D5B" class="o"/>
+    <circle cx="252" cy="260" r="3" fill="#FBE3A0"/>
+    <!-- rain barrel against the wall with a downpipe (action A3) -->
+    <g class="layer act a-rain">
+      <path d="M140 174 V258" class="o2"/>
+      <rect x="126" y="256" width="22" height="34" rx="4" fill="#7FA3C2" class="o"/>
+    </g>
+  </g>
+
+  <!-- ================= APARTMENT BLOCK (x 150-330) ================= -->
+  <g class="layer v-apartment">
+    <rect x="150" y="50" width="180" height="240" rx="6" fill="#FFF4E4" class="o"/>
+    <path d="M150 62 H330" class="o2"/>
+    <!-- black water tanks standing ON the flat roof -->
+    <rect x="172" y="24" width="30" height="26" rx="4" fill="#1F2A52" class="o"/>
+    <rect x="278" y="24" width="30" height="26" rx="4" fill="#1F2A52" class="o"/>
+    <!-- neighbours' windows -->
+    <g class="o2" style="fill:#E4ECF0">
+      <rect x="166" y="74" width="38" height="30" rx="4"/><rect x="221" y="74" width="38" height="30" rx="4"/><rect x="276" y="74" width="38" height="30" rx="4"/>
+      <rect x="166" y="116" width="38" height="30" rx="4"/><rect x="221" y="116" width="38" height="30" rx="4"/><rect x="276" y="116" width="38" height="30" rx="4"/>
+      <rect x="166" y="208" width="38" height="30" rx="4"/><rect x="276" y="208" width="38" height="30" rx="4"/>
+    </g>
+    <!-- YOUR flat: highlighted row -->
+    <rect x="158" y="154" width="164" height="46" rx="6" fill="none" stroke="#E3A21A" stroke-width="4"/>
+    <rect x="166" y="162" width="38" height="30" rx="4" class="o glow"/>
+    <path d="M174 184 h22 l-3 6 h-16 z" fill="#1F2A52"/>
+    <g class="layer l-steam"><path d="M182 180 q-4-5 0-9 M190 180 q-4-5 0-9" class="o2"/></g>
+    <rect x="221" y="162" width="38" height="30" rx="4" class="o glow"/>
+    <rect x="276" y="162" width="38" height="30" rx="4" class="o glow"/>
+    <g class="layer l-ac">
+      <rect x="279" y="165" width="32" height="7" rx="2" fill="#fff" class="s2"/>
+      <rect x="280" y="200" width="30" height="8" rx="2" fill="#fff" class="s2"/>
+    </g>
+    <g class="layer act a-fan"><circle cx="240" cy="172" r="2.5" fill="#1F2A52"/>
+      <path d="M240 172 L227 170 M240 172 L253 170" class="o2"/></g>
+    <g class="layer act a-plants">
+      <path class="leaves" d="M226 192 c-3-8 2-11 5-12 c0 5 1 8-1 12 M238 192 c0-8 5-10 7-10 c-1 5 0 7-3 10 M249 192 c-3-7 2-10 5-11 c0 5 1 7-2 11" fill="#2E7D5B"/>
+    </g>
+    <!-- entrance -->
+    <rect x="221" y="246" width="38" height="44" rx="4" fill="#2E7D5B" class="o"/>
+  </g>
+
+  <!-- ================= BINS + COMPOST (left, on the ground) ================= -->
+  <g class="layer bin-mixed">
+    <rect x="34" y="256" width="32" height="34" rx="4" fill="#9AA6B8" class="o"/>
+    <path d="M30 256 H70" class="o"/>
+  </g>
+  <g class="layer bin-seg">
+    <rect x="20" y="256" width="30" height="34" rx="4" fill="#2E7D5B" class="o"/>
+    <rect x="56" y="256" width="30" height="34" rx="4" fill="#4F7FB8" class="o"/>
+    <path d="M28 270 h14 M64 270 h14" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <g class="layer l-compost">
+    <rect x="92" y="266" width="30" height="24" rx="4" fill="#8A5A00" class="o"/>
+    <path d="M100 266 c1-9 13-9 14 0" fill="#2E7D5B" class="s2"/>
+  </g>
+
+  <!-- ================= VEHICLE (right, on the ground) ================= -->
+  <g class="layer veh veh-car">
+    <path d="M388 280 v-14 q0-6 6-8 l12-16 h32 l14 16 q6 2 6 8 v14 z" fill="#4F7FB8" class="o"/>
+    <path d="M410 246 h26 l9 12 h-44 z" fill="#E4ECF0" class="s2"/>
+    <circle cx="404" cy="281" r="9" fill="#1F2A52"/><circle cx="444" cy="281" r="9" fill="#1F2A52"/>
+  </g>
+  <g class="layer veh veh-scooter">
+    <path d="M448 281 L438 238 M430 236 h16" class="o"/>
+    <path d="M392 274 q0-20 20-20 h10 l6 20 z" fill="#4F7FB8" class="o"/>
+    <path d="M396 252 h24" stroke="#1F2A52" stroke-width="6" stroke-linecap="round"/>
+    <path d="M424 274 h18 l-4-28 q10 4 8 28" fill="#4F7FB8" class="o"/>
+    <circle cx="404" cy="281" r="9" fill="#1F2A52"/><circle cx="448" cy="281" r="9" fill="#1F2A52"/>
+  </g>
+  <g class="layer veh veh-auto">
+    <!-- auto-rickshaw: green body, yellow canopy -->
+    <path d="M390 274 v-20 q0-20 20-22 h26 q12 2 14 16 v26 z" fill="#E3A21A" class="o"/>
+    <path d="M394 254 h52 v20 h-52 z" fill="#2E7D5B" class="o"/>
+    <circle cx="402" cy="282" r="8" fill="#1F2A52"/><circle cx="440" cy="282" r="8" fill="#1F2A52"/>
+  </g>
+  <g class="layer veh veh-bus">
+    <path d="M430 290 V214" class="o"/><rect x="414" y="194" width="34" height="26" rx="4" fill="#2E7D5B" class="o"/>
+    <path d="M422 202 h18 v8 h-18 z M424 214 v2 M438 214 v2" stroke="#fff" stroke-width="2" fill="none"/>
+  </g>
+  <g class="layer veh veh-metro">
+    <path d="M430 290 V214" class="o"/><circle cx="430" cy="204" r="16" fill="#4F7FB8" class="o"/>
+    <path d="M421 211 v-14 l9 9 l9 -9 v14" stroke="#fff" stroke-width="3" fill="none" stroke-linejoin="round"/>
+  </g>
+  <g class="layer veh veh-walk">
+    <circle cx="406" cy="278" r="12" class="o2" style="stroke-width:3"/><circle cx="450" cy="278" r="12" class="o2" style="stroke-width:3"/>
+    <path d="M406 278 l14 -18 h16 l14 18 M420 260 l8 18 h-22 M434 252 h8" class="o2" style="stroke-width:3"/>
+  </g>
+  <g class="layer act a-busstop">
+    <path d="M470 290 V236" class="o"/><rect x="456" y="220" width="22" height="18" rx="4" fill="#2E7D5B" class="o"/>
+  </g>
+
+  <!-- ================= PEOPLE: human scale, standing on the ground ================= -->
+  <!-- Door is 64 tall; an adult figure is ~50. Positions fill outward from the door. -->
+  <g class="people">
+    {% set px = [196, 174, 284, 306, 152, 328, 350, 372] %}
+    {% set skin = ['8A5A00','5A3A1E','B07A4A','6B4423','8A5A00','5A3A1E','B07A4A','6B4423'] %}
+    {% set cloth = ['2E7D5B','4F7FB8','E3A21A','7A5C99','4F7FB8','2E7D5B','E3A21A','7A5C99'] %}
+    {% for i in range(8) %}
+    <g class="person" transform="translate({{ px[i] }} 0)">
+      <circle cx="0" cy="248" r="7" fill="#{{ skin[i] }}"/>
+      <path d="M-9 290 v-24 q0-8 9-8 q9 0 9 8 v24 z" fill="#{{ cloth[i] }}" class="s2"/>
+      <path d="M0 278 V290" class="o2"/>
+    </g>
+    {% endfor %}
+  </g>
+  </g>
+</svg>

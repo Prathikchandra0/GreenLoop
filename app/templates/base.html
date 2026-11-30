@@ -4,23 +4,28 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}GreenLoop{% endblock %} · GreenLoop</title>
-  {# Local stylesheet only — no CDN, no web fonts, works without internet. #}
+  {# Local stylesheet and fonts only — no CDN, works without internet. #}
   <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  {# Tell the CSS that JavaScript is available (the wizard hides inactive steps only then). #}
+  <script>document.documentElement.classList.add("js");</script>
 </head>
 <body>
+  {% include "_icons.html" %}
+  {% set nav = [("consent", "Start"), ("profile", "Profile"), ("quiz", "Quiz"), ("results", "Results"), ("community", "Community")] %}
   <header class="top">
-    <span class="brand">GreenLoop</span>
-    <nav>
-      <a href="{{ url_for('consent') }}">Start</a>
-      <a href="{{ url_for('profile') }}">Profile</a>
-      <a href="{{ url_for('quiz') }}">Quiz</a>
-      <a href="{{ url_for('results') }}">Results</a>
-      <a href="{{ url_for('community') }}">Community</a>
-    </nav>
+    <div class="top-inner">
+      <a class="brand" href="{{ url_for('consent') }}"><svg aria-hidden="true"><use href="#i-logo"/></svg>GreenLoop</a>
+      <nav aria-label="Main">
+        {% for endpoint, label in nav %}
+          <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+    </div>
   </header>
-  <main>
+  <main id="main">
     {% block content %}{% endblock %}
   </main>
-  <footer>B.Tech capstone research prototype · simulation study · runs offline on this computer</footer>
+  <footer>Student research prototype · simulation study · runs offline on this computer</footer>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

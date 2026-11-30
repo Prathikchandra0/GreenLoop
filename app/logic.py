@@ -162,6 +162,66 @@ def validate_profile(form) -> tuple:
 
 
 # ---------------------------------------------------------------------------
+# Live footprint preview for the carbon meter (POST /api/footprint)
+# ---------------------------------------------------------------------------
+
+# Neutral stand-ins for questions the user has NOT answered yet, so the meter
+# can move from the first answer. They are only used for this preview; the
+# real profile is validated with no defaults (validate_profile above).
+PREVIEW_DEFAULTS = {
+    "household_size": "4", "income_band": "25-50k", "dwelling_type": "apartment", "ward_id": "0",
+    "electricity_kwh_month": "150", "has_ac": "no", "ac_hours_day": "0", "lighting_type": "mixed",
+    "primary_mode": "bus", "km_month": "400", "secondary_mode": "none", "secondary_km_month": "0",
+    "diet_type": "mixed", "segregates_waste": "no", "composts": "no",
+    "waste_kg_person_day": str(DEFAULT_WASTE_KG_PP), "water_lpcd": str(DEFAULT_WATER_LPCD),
+}
+
+
+TYPICAL_AC_HOURS = 4     # also the value the AC-hours slider jumps to when revealed (wizard.js)
+
+
+def footprint_preview(form) -> tuple:
+    """
+    Footprint for a possibly half-finished profile. Answered fields are used as
+    given; missing ones come from PREVIEW_DEFAULTS. Returns (result dict, errors).
+    The arithmetic is footprint.compute_footprint — the formula exists only once.
+    """
+    merged = dict(PREVIEW_DEFAULTS)
+    merged.update({k: v for k, v in form.items() if str(v).strip() != ""})
+    # Keep combinations the validator would reject while the user is mid-way:
+    if merged["has_ac"] == "no":
+        merged["ac_hours_day"] = "0"            # AC hours only count when there is an AC
+    if merged["secondary_mode"] == "none" or merged["secondary_mode"] == merged["primary_mode"]:
+        merged["secondary_mode"], merged["secondary_km_month"] = "none", "0"
+    # Half-finished but plausible: the user said "AC: yes" but has not set the
+    # hours yet. The strict check (final submit) rejects 0 hours; the PREVIEW
+    # uses a typical value instead and tells the page it did so (a "hint").
+    hints = {}
+    if merged["has_ac"] == "yes" and _is_zero_or_blank(merged.get("ac_hours_day")):
+        merged["ac_hours_day"] = str(TYPICAL_AC_HOURS)
+        hints["ac_hours_day"] = f"Using a typical {TYPICAL_AC_HOURS} hours a day until you set it."
+    household, errors = validate_profile(merged)
+    if errors:
+        return None, errors          # a genuinely invalid answer (e.g. 0 people): the page shows a note
+    fp = compute_footprint(household, load_factors())
+    answered = sum(1 for k in PREVIEW_DEFAULTS if str(form.get(k, "")).strip() != "")
+    return {
+        "domains": {d: round(fp[d], 1) for d in DOMAINS},
+        "total_kg": round(fp["total"], 1),
+        "per_person_kg": round(fp["total"] / household["household_size"], 1),
+        "answered": answered, "questions": len(PREVIEW_DEFAULTS),
+        "hints": hints,
+    }, {}
+
+
+def _is_zero_or_blank(v) -> bool:
+    try:
+        return float(str(v).strip() or 0) == 0
+    except ValueError:
+        return False                 # not a number: leave it for the validator to report
+
+
+# ---------------------------------------------------------------------------
 # Quiz
 # ---------------------------------------------------------------------------
 

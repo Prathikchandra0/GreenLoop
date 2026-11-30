@@ -21,6 +21,70 @@
 - [ ] In Green et al. Table A4 the printed TOTAL is about 3–10% lower than the sum of the stage columns for most food groups. Check whether this comes from our text extraction or from the table itself.
 - [ ] Replace every remaining `verify: true` entry in `config/factors.yaml` with a checked primary source, or say in the paper that it is unverified.
 
+## App redesign — phase 1 review fixes (2026-11-30) — awaiting user approval
+
+Protected folders and every file in `results/` were sha256-checked after this round: there were no changes (23 + 43 files). **149 tests pass.**
+
+- **Meter freeze fixed (AC = Yes, hours left at 0).**
+  - The AC-hours slider now appears at a typical 4 h.
+  - `footprint_preview` uses the typical value and returns a hint instead of a 422. The strict check still runs on submit.
+  - The JS recounts the choices on every change.
+  - A server error greys the number, highlights the field and shows "Finish the highlighted answer to update." Tests cover this in Python and in Node.
+- **Living house redrawn:**
+  - one ground line;
+  - people at human scale beside the door;
+  - an AC indoor unit in the window and an outdoor unit under the eave;
+  - a black tank on a stand (house) or on the flat roof (apartment);
+  - a pot in the kitchen window;
+  - a slate roof;
+  - consistent 3/2 px strokes.
+  - The panels are now blue with a light grid so they read against the roof.
+- **Welcome hero:**
+  - Starts mostly grey, with CO₂ clouds and amber bulbs. It then plays one short sequence: LED, panels, plant, clouds fade (`static/js/welcome.js`).
+  - The sequence plays once per session. With reduced motion, or without JS, the page shows the final state.
+  - The page is served in that final state.
+  - The house is larger (cropped viewBox, wider column) and its top lines up with the headline.
+- **The wizard house never shows panels.**
+- **Meter:**
+  - "2,000" label moved off the arc;
+  - explanation line added;
+  - +/− change chip on each update;
+  - needle eases over 0.6 s.
+- **Wizard house crop and side panel:** the house is cropped tighter and the side panel widened to 420 px.
+- **Phones:**
+  - the stepper shows the current step's name;
+  - the meter text is compacted;
+  - the hero no longer overflows.
+- **Screenshots:** `docs/design/phase1b/` (welcome before/after at 1280, welcome at 390, and all 5 wizard steps at 1280 and 390).
+
+## App redesign — phase 1 (2026-11-30) — awaiting user approval of the look
+
+**Scope rule kept:** `greenloop/`, `experiments/`, `config/`, `results/` and `paper/` are unchanged (sha256-checked). All existing routes still work.
+
+**Built**
+- **SPEC §14:** the design plan, covering palette (with WCAG contrast; turmeric is fill-only, failing as text at 2.2:1), type scale, radii, motion rules, the living-house spec and ASCII wireframes.
+- **Fonts:** Baloo 2 (600/700) and Mukta (400/600) as woff2, Fontsource Latin builds, with both SIL OFL licence files, in `app/static/fonts/`. They load locally; the fallback is system-ui.
+- **`app/static/style.css`:** rewritten as the design system (tokens, tiles, sliders, chips, wizard, meter, focus ring, reduced motion, layouts down to 360 px). Classes used by the not-yet-redesigned pages are kept.
+- **`_house.html`:** the living house, an inline SVG with an apartment and an independent-house version. Layers are driven by data-* attributes: AC, light colour, vehicle (car, scooter, auto-rickshaw, bus stop, metro, cycle), bins, compost, kitchen and people. Hidden action layers (solar, fan, plants, rain barrel, bus stop) are ready for phase 2.
+- **`_meter.html`:** an electricity-meter dial (kg CO₂e per person per year), with the simulated city-average tick read from results/exp0_summary.json.
+- **`_icons.html`:** an inline icon sprite.
+- **Welcome page:** a hero with the house, the promise, "About 5 minutes", and the same consent.
+- **Profile wizard:** 5 steps with progress, tiles and sliders. Field names and server validation are unchanged; without JS every step is visible.
+- **`app/static/js/wizard.js`:** step navigation, slider sync, conditional questions, house updates, and debounced meter calls.
+- **`POST /api/footprint`** → `logic.footprint_preview` uses validate_profile + footprint.compute_footprint (formula only once). Unanswered fields use documented `PREVIEW_DEFAULTS`.
+- **Tests:** 4 new (API matches footprint.py, including the hand-checked 6385.2 kg; half-finished profiles; fonts vendored and valid; wizard keeps field names). The offline test now covers static/ recursively and allows only local scripts. **140 pass.**
+
+**Critique → fixes made from screenshots**
+- "Next: quick quiz" was visible on every step: `button{display}` overrode `[hidden]`. Added `[hidden]{display:none!important}`.
+- The meter claimed "8 of 17 answers" from pre-filled sliders. It now counts only real choices: "Based on N of 9 choices so far. Sliders start at typical values."
+- "Ward 10" wrapped, so the chips are number-only (screen readers still hear "Ward 10").
+- The scooter looked like a lawnmower, so it was redrawn.
+- At 390 px the nav wrapped onto 2 lines and house + meter filled screen 1. The nav is now one line that scrolls, with an edge fade, and the side panel is a compact strip so the questions start on screen 1.
+
+**Known gaps for phase 2:** unfinished wizard answers are lost on reload; the profile is not pre-filled on revisit.
+
+**Screenshots:** `docs/design/phase1/` (welcome 1280/390, wizard 1280 ×2, wizard 390).
+
 ## refs.bib cleanup (2026-11-30, from the user's bibtex run)
 
 - A comment line containing "@misc" was reworded. bibtex reads any "@" outside an entry as an entry start.
