@@ -9,3 +9,7 @@ __pycache__/
 *.log
 CLAUDE.md
 README.md
+# GreenLoop app: pilot responses (personal research data) and the generated model
+app/data/
+*.db
+app/model/

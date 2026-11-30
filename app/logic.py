@@ -1,0 +1,215 @@
+"""
+GreenLoop app — the logic behind the pages (no Flask here, so it is easy to test)
+================================================================================
+
+  validate_profile(form)   -> (household dict in datagen's format, {field: error})
+  new_quiz(rng)            -> the 15 questions a user sees (3 per topic, shuffled options)
+  score(quiz, answers)     -> Laplace-smoothed score per topic (exactly quiz.py)
+  build_plan(...)          -> footprint, top-5 GreenLoop plan with reasons, awareness actions
+
+The plan uses the SAME functions as the paper's experiments (footprint.py,
+actions.py, adoption.build_pairs, recommender.select with the GreenLoop
+score), so what the demo shows is what was evaluated.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+
+from greenloop import recommender as rec
+from greenloop.actions import load_actions
+from greenloop.adoption import build_pairs
+from greenloop.datagen import DIETS, DWELLINGS, LIGHTING, MODES, WARD_ARCHETYPE
+from greenloop.footprint import DOMAINS, compute_footprint, load_factors
+from greenloop.quiz import TOPICS, load_bank, present_question, score_quiz, select_questions
+
+# ---------------------------------------------------------------------------
+# Labels shown to users (internal names stay the same as in datagen)
+# ---------------------------------------------------------------------------
+MODE_LABELS = {
+    "car_petrol": "Car (petrol)", "car_diesel": "Car (diesel)", "car_cng": "Car (CNG)",
+    "car_electric": "Car (electric)", "two_wheeler_petrol": "Two-wheeler (petrol)",
+    "two_wheeler_electric": "Two-wheeler (electric)", "auto_rickshaw_cng": "Auto-rickshaw",
+    "bus": "Bus", "metro_rail": "Metro rail", "walk_cycle": "Walk / cycle",
+}
+DIET_LABELS = {"vegetarian": "Vegetarian", "eggetarian": "Vegetarian + eggs",
+               "mixed": "Mixed (meat/fish sometimes)", "non_veg_frequent": "Meat/fish most days"}
+LIGHT_LABELS = {"incandescent": "Mostly old yellow (incandescent) bulbs", "cfl": "Mostly CFL tubes/bulbs",
+                "mixed": "A mix", "all_led": "All LED"}
+DWELLING_LABELS = {"apartment": "Apartment / flat", "independent": "Independent house",
+                   "shared": "Shared accommodation / hostel"}
+# Income band -> the rupee value used in calculations (middle of the band; the
+# top band uses Rs 1.5 lakh). The classifier only sees the band and cost/income.
+INCOME_BANDS = {"<25k": ("Below Rs 25,000", 18_000), "25-50k": ("Rs 25,000 - 50,000", 37_500),
+                "50-100k": ("Rs 50,000 - 1 lakh", 75_000), ">100k": ("Above Rs 1 lakh", 150_000)}
+# (value, label) lists used to build the <select> menus on the profile page.
+OPTIONS = {
+    "income_band": [(k, v[0]) for k, v in INCOME_BANDS.items()],
+    "dwelling_type": list(DWELLING_LABELS.items()),
+    "ward_id": [(str(i), f"Ward {i}") for i in range(12)],
+    "lighting_type": list(LIGHT_LABELS.items()),
+    "primary_mode": list(MODE_LABELS.items()),
+    "secondary_mode": [("none", "None")] + list(MODE_LABELS.items()),
+    "diet_type": list(DIET_LABELS.items()),
+    "yesno": [("yes", "Yes"), ("no", "No")],
+}
+DEFAULT_WATER_LPCD = 150          # CPHEEO metro norm (SPEC §1)
+DEFAULT_WASTE_KG_PP = 0.45        # NIUA urban average (SPEC §1)
+TOPIC_LABELS = {"energy": "Energy", "transport": "Transport", "waste": "Waste",
+                "water": "Water", "consumption": "Consumption"}
+
+
+# ---------------------------------------------------------------------------
+# Profile validation
+# ---------------------------------------------------------------------------
+
+def _num(form, name, lo, hi, errors, label, integer=False, default=None):
+    """Read a number from the form; record a clear error if it is missing or out of range."""
+    raw = (form.get(name) or "").strip()
+    if raw == "" and default is not None:
+        return default
+    try:
+        v = int(raw) if integer else float(raw)
+    except ValueError:
+        errors[name] = f"{label}: please enter a {'whole ' if integer else ''}number."
+        return None
+    if not (lo <= v <= hi):
+        errors[name] = f"{label}: must be between {lo} and {hi}."
+        return None
+    return v
+
+
+def _choice(form, name, allowed, errors, label):
+    v = form.get(name)
+    if v not in allowed:
+        errors[name] = f"{label}: please choose one option."
+        return None
+    return v
+
+
+def validate_profile(form) -> tuple:
+    """
+    Turn the submitted profile form into a household dict in datagen's format.
+    Returns (household or None, errors). Every rule gives a plain-English message.
+    """
+    e = {}
+    hh = _num(form, "household_size", 1, 20, e, "People in your household", integer=True)
+    band = _choice(form, "income_band", INCOME_BANDS, e, "Monthly household income")
+    dwelling = _choice(form, "dwelling_type", DWELLINGS, e, "Type of home")
+    kwh = _num(form, "electricity_kwh_month", 0, 3000, e, "Electricity units per month")
+    has_ac = _choice(form, "has_ac", ["yes", "no"], e, "Air-conditioner")
+    ac_hours = _num(form, "ac_hours_day", 0, 24, e, "AC hours per day", default=0.0)
+    if has_ac == "yes" and ac_hours is not None and ac_hours <= 0:
+        e["ac_hours_day"] = "AC hours per day: you said you have AC, so enter how many hours a day (more than 0)."
+    if has_ac == "no" and ac_hours:
+        e["ac_hours_day"] = "AC hours per day: you said you have no AC, so leave this as 0."
+    light = _choice(form, "lighting_type", LIGHTING, e, "Lighting")
+    mode = _choice(form, "primary_mode", MODES, e, "Main way you travel")
+    km = _num(form, "km_month", 0, 10000, e, "Km per month (main)")
+    mode2 = _choice(form, "secondary_mode", ["none"] + MODES, e, "Second way you travel")
+    km2 = _num(form, "secondary_km_month", 0, 10000, e, "Km per month (second)", default=0.0)
+    if mode2 == "none" and km2:
+        e["secondary_km_month"] = "Km per month (second): you chose no second mode, so leave this as 0."
+    if mode2 and mode2 != "none" and mode2 == mode:
+        e["secondary_mode"] = "Second way you travel: choose a different mode from your main one, or 'None'."
+    diet = _choice(form, "diet_type", DIETS, e, "Diet")
+    seg = _choice(form, "segregates_waste", ["yes", "no"], e, "Waste segregation")
+    comp = _choice(form, "composts", ["yes", "no"], e, "Composting")
+    if (form.get("ward_id") or "").strip() == "":
+        ward = None
+        e["ward_id"] = "Ward: please choose your ward (see the Community map)."
+    else:
+        ward = _num(form, "ward_id", 0, 11, e, "Ward", integer=True)
+    lpcd = _num(form, "water_lpcd", 20, 1000, e, "Water use (litres per person per day)",
+                default=float(DEFAULT_WATER_LPCD))
+    waste_pp = _num(form, "waste_kg_person_day", 0.05, 5, e, "Waste (kg per person per day)",
+                    default=DEFAULT_WASTE_KG_PP)
+    if e:
+        return None, e
+    household = {
+        "user_id": 0, "ward_id": ward, "ward_archetype": WARD_ARCHETYPE[ward],
+        "household_size": hh, "income_band": band, "monthly_income": INCOME_BANDS[band][1],
+        "dwelling_type": dwelling, "electricity_kwh_month": kwh,
+        "has_ac": has_ac == "yes", "ac_hours_day": ac_hours if has_ac == "yes" else 0.0,
+        "lighting_type": light, "primary_mode": mode, "km_month": km,
+        "secondary_mode": mode2, "secondary_km_month": km2 if mode2 != "none" else 0.0,
+        "diet_type": diet,
+        "waste_kg_person_day": waste_pp, "waste_kg_day": waste_pp * hh,     # household total
+        "segregates_waste": seg == "yes", "composts": comp == "yes",
+        "water_lpcd": lpcd, "water_kl_month": lpcd * hh * 30 / 1000,      # litres/day -> kL/month
+    }
+    return household, {}
+
+
+# ---------------------------------------------------------------------------
+# Quiz
+# ---------------------------------------------------------------------------
+
+def new_quiz(rng: np.random.Generator) -> list:
+    """
+    15 questions (one easy, medium, hard per topic), options shuffled with the
+    same functions as quiz.py. Returns compact records {id, order} that are
+    small enough to keep in the session; `order[i]` = bank index shown at position i.
+    """
+    bank = {q["id"]: q for q in load_bank()}
+    out = []
+    for q in select_questions(list(bank.values()), rng):
+        shown = present_question(q, rng)
+        order = [q["options"].index(opt) for opt in shown["options"]]
+        out.append({"id": q["id"], "order": order})
+    return out
+
+
+def shown_question(record: dict) -> dict:
+    """Rebuild the question as the user sees it from its compact record."""
+    q = {x["id"]: x for x in load_bank()}[record["id"]]
+    shown = dict(q)
+    shown["options"] = [q["options"][i] for i in record["order"]]
+    shown["answer_index"] = record["order"].index(q["answer_index"])
+    return shown
+
+
+def score(quiz: list, answers: list) -> dict:
+    """Laplace-smoothed knowledge per topic — the exact quiz.score_quiz function."""
+    return score_quiz([shown_question(r) for r in quiz], answers)
+
+
+# ---------------------------------------------------------------------------
+# Results: footprint + GreenLoop plan
+# ---------------------------------------------------------------------------
+
+def build_plan(household: dict, scores: dict, model, budget: float) -> dict:
+    """
+    The same pipeline as the experiments, for one real household:
+    eligible CO2 actions + personalised savings -> P_adopt from the trained
+    model -> GreenLoop score -> greedy selection under K=5, budget, effort 12.
+    """
+    factors = load_factors()
+    params, actions = load_actions()
+    fp = compute_footprint(household, factors)
+    pop = pd.DataFrame([household])
+    quiz_df = pd.DataFrame([{"user_id": 0, **{f"quiz_{t}": scores[t] for t in TOPICS}}])
+    pairs = build_pairs(pop, quiz_df, actions, factors, params)
+    by_id = {a["id"]: a for a in actions}
+    awareness = [a for a in actions if a["awareness_only"]]
+    if pairs.empty:
+        return {"footprint": fp, "plan": [], "awareness": awareness, "n_eligible": 0}
+    pairs["domain"] = pairs["action_id"].map(lambda i: by_id[i]["domain"])
+    pairs["p_adopt"] = model.predict_proba(pairs)
+    excludes = {i: a.get("excludes", []) for i, a in by_id.items()}
+    chosen = rec.select(pairs.reset_index(drop=True), {d: fp[d] for d in DOMAINS},
+                        "greenloop", excludes, budget=budget)
+    plan = []
+    for aid in chosen:
+        row = pairs[pairs.action_id == aid].iloc[0]
+        a = by_id[aid]
+        plan.append({
+            "id": aid, "name": a["name"], "description": a["description"], "topic": a["topic"],
+            "saving_kg": float(row["saving_kg"]), "p_adopt": float(row["p_adopt"]),
+            "knowledge": float(row["quiz_score"]), "readiness": float(rec.g(row["quiz_score"])),
+            "score": float(row["saving_kg"] * row["p_adopt"] * rec.g(row["quiz_score"])),
+            "cost_inr": a["cost_inr"], "effort": a["effort"], "formula": a["formula"],
+            "reason": rec.explain(row),
+        })
+    return {"footprint": fp, "plan": plan, "awareness": awareness, "n_eligible": int(len(pairs))}

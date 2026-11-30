@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Community{% endblock %}
+{% block content %}
+<h1>Your community</h1>
+{% if svg %}
+<section class="card">
+  <p class="note">Simulated city of 2,000 households. The map layout is stylised — these are not real ward boundaries.</p>
+  <div class="map">{{ svg }}</div>
+</section>
+<section class="card">
+  <h2>Ward priorities</h2>
+  <p class="note">A ward's main problem is the area where it emits at least 1.10 times the city average per person.</p>
+  <ul class="priorities">
+    {% for line in lines %}
+      <li class="{{ 'mine' if my_ward is not none and line.startswith('Ward ' ~ my_ward ~ ':') }}">{{ line }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% else %}
+<p class="error">The ward map has not been generated yet. Run <code>python experiments/exp5_community.py</code> first.</p>
+{% endif %}
+{% endblock %}

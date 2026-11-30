@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Start{% endblock %}
+{% block content %}
+<h1>Welcome to GreenLoop</h1>
+<p class="lead">GreenLoop estimates your household's carbon footprint, asks 15 short questions about
+energy, travel, waste, water and consumption, and suggests five actions you are likely to actually do.</p>
+
+<section class="card">
+  <h2>Before you start</h2>
+  <ul>
+    <li>This is a <strong>student research project</strong>. Your answers are used <strong>only for research</strong>.</li>
+    <li>It is <strong>anonymous</strong>: we do <strong>not</strong> ask for your name, phone number, email or address.
+        You are identified only by a random code.</li>
+    <li>Your answers are stored <strong>only on this computer</strong>.</li>
+    <li>Taking part is voluntary. You can stop at any time by closing the page.</li>
+    <li>It takes about 10 minutes.</li>
+  </ul>
+  <form method="post">
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    <label class="check"><input type="checkbox" name="agree" value="yes">
+      I have read this and agree to take part.</label>
+    <button type="submit">Start</button>
+  </form>
+</section>
+{% endblock %}

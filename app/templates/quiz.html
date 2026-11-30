@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Quiz{% endblock %}
+{% block content %}
+<h1>Quick quiz <small>question {{ n }} of {{ total }}</small></h1>
+<progress max="{{ total }}" value="{{ n - (0 if feedback else 1) }}"></progress>
+<section class="card">
+  <p class="topic">{{ q.topic|capitalize }} · {{ q.difficulty }}</p>
+  <h2>{{ q.text }}</h2>
+  {% if not feedback %}
+    <form method="post">
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+      {% for opt in q.options %}
+        <label class="option"><input type="radio" name="choice" value="{{ loop.index0 }}"> {{ opt }}</label>
+      {% endfor %}
+      <button type="submit">Check my answer</button>
+    </form>
+  {% else %}
+    <ul class="answers">
+      {% for opt in q.options %}
+        <li class="{% if loop.index0 == q.answer_index %}right{% elif loop.index0 == feedback.choice %}wrong{% endif %}">
+          {{ opt }}
+          {% if loop.index0 == q.answer_index %} — correct answer{% elif loop.index0 == feedback.choice %} — your answer{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+    <p class="verdict {{ 'right' if feedback.correct else 'wrong' }}">
+      {{ "Correct!" if feedback.correct else "Not quite." }}</p>
+    <p class="explanation"><strong>Why:</strong> {{ q.explanation }}</p>
+    <a class="button" href="{{ url_for('results') if last else url_for('quiz') }}">
+      {{ "See my results" if last else "Next question" }}</a>
+  {% endif %}
+</section>
+{% endblock %}

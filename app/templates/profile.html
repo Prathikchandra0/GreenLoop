@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Profile{% endblock %}
+{% macro err(name) %}{% if errors.get(name) %}<p class="error" role="alert">{{ errors[name] }}</p>{% endif %}{% endmacro %}
+{% macro select(name, options, label) %}
+  <label for="{{ name }}">{{ label }}</label>
+  <select id="{{ name }}" name="{{ name }}">
+    <option value="">— choose —</option>
+    {% for value, text in options %}
+      <option value="{{ value }}" {% if form.get(name) == value|string %}selected{% endif %}>{{ text }}</option>
+    {% endfor %}
+  </select>
+  {{ err(name) }}
+{% endmacro %}
+{% macro number(name, label, hint="", value="") %}
+  <label for="{{ name }}">{{ label }}</label>
+  <input id="{{ name }}" name="{{ name }}" inputmode="decimal" value="{{ form.get(name, value) }}">
+  {% if hint %}<small>{{ hint }}</small>{% endif %}
+  {{ err(name) }}
+{% endmacro %}
+{% block content %}
+<h1>Your household</h1>
+{% if errors %}<p class="error" role="alert">Please fix the {{ errors|length }} highlighted answer{{ 's' if errors|length > 1 }} below.</p>{% endif %}
+<form method="post" class="card form">
+  <fieldset><legend>Home</legend>
+    {{ number("household_size", "People living in your household", "Whole number, 1-20") }}
+    {{ select("income_band", L.OPTIONS.income_band, "Monthly household income") }}
+    {{ select("dwelling_type", L.OPTIONS.dwelling_type, "Type of home") }}
+    {{ select("ward_id", L.OPTIONS.ward_id, "Your ward (see the Community map)") }}
+  </fieldset>
+  <fieldset><legend>Electricity</legend>
+    {{ number("electricity_kwh_month", "Electricity units (kWh) per month", "From your electricity bill") }}
+    {{ select("has_ac", L.OPTIONS.yesno, "Do you have an air-conditioner?") }}
+    {{ number("ac_hours_day", "If yes: AC hours per day in the hot season", "0 if no AC", "0") }}
+    {{ select("lighting_type", L.OPTIONS.lighting_type, "Lighting at home") }}
+  </fieldset>
+  <fieldset><legend>Travel</legend>
+    {{ select("primary_mode", L.OPTIONS.primary_mode, "Main way you travel") }}
+    {{ number("km_month", "Km per month on it", "e.g. 20 km a day x 25 days = 500") }}
+    {{ select("secondary_mode", L.OPTIONS.secondary_mode, "Second way you travel (if any)") }}
+    {{ number("secondary_km_month", "Km per month on the second mode", "0 if none", "0") }}
+  </fieldset>
+  <fieldset><legend>Food, waste and water</legend>
+    {{ select("diet_type", L.OPTIONS.diet_type, "Household diet") }}
+    {{ select("segregates_waste", L.OPTIONS.yesno, "Do you separate wet and dry waste?") }}
+    {{ select("composts", L.OPTIONS.yesno, "Do you compost food waste?") }}
+    {{ number("waste_kg_person_day", "Waste per person per day (kg)", "Leave the default if unsure (Indian city average)", L.DEFAULT_WASTE_KG_PP) }}
+    {{ number("water_lpcd", "Water per person per day (litres)", "Leave the default if unsure (city planning norm)", L.DEFAULT_WATER_LPCD) }}
+  </fieldset>
+  <button type="submit">Continue to the quiz</button>
+</form>
+{% endblock %}

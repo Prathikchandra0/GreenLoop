@@ -16,6 +16,35 @@
 - [ ] In Green et al. Table A4 the printed TOTAL is about 3–10% lower than the sum of the stage columns for most food groups. Check whether this comes from our text extraction or from the table itself.
 - [ ] Replace every remaining `verify: true` entry in `config/factors.yaml` with a checked primary source, or say in the paper that it is unverified.
 
+## Stage 10 — Flask app (2026-11-30) — gate PASSED
+
+**Built** (`app/`):
+- `__init__.py` (`create_app`, 6 routes), `__main__.py` (`python -m app`; 127.0.0.1, debug off), `logic.py` (profile validation, quiz state, `build_plan`), `db.py` (SQLite + CSV export), `charts.py` (inline SVG bars), 6 templates and a local `static/style.css`.
+- `greenloop/adoption.py`:
+  - `build_pairs` uses `.get` for the hidden traits, so it works for real users (as NaN; never a model input). Paper results are unchanged (sha256 identical).
+  - New `train_full_model()` gives the app's model: logistic + Platt on the full simulated data.
+- `.gitignore` now excludes `app/data/` (pilot responses), `*.db` and `app/model/`.
+- SPEC §10 has the run steps, the "trained on simulated data" statement, privacy notes and the **ethics-approval reminder** for the pilot.
+
+**Tests:** `tests/test_app.py`, 20 tests, all passing. **108 tests pass in total.** They cover:
+- every route, and consent being required
+- 10 validation cases with their exact messages, plus the water/waste defaults
+- the full walk-through: consent → profile → 15 answers (explanation shown each time) → results (with and without a limit)
+- quiz scoring equal to `quiz.score_quiz`
+- the plan respecting K, budget and effort, in score order
+- the test household's footprint, 6,385.24 kg
+- the export having 1 row, 15 answers, both plans and no identifier columns
+- no external URLs in templates, the stylesheet or rendered pages
+- binding to localhost with debug off
+
+**Checked by hand in the browser:**
+- The app starts offline and trains the model on first start.
+- The consent and profile pages render, and the error summary and per-field messages appear.
+- One message was improved after that check: an empty ward menu now says "please choose your ward".
+- The results page was checked as rendered text, not visually, because the pane could not open a static snapshot.
+
+**Demo note:** for an apartment household the plan is the same with or without a budget. For an independent house (₹50–100k, 350 kWh, AC 6 h, car 800 km) the switch changes it. At ₹10,000 the plan is T1, E7, T2, E2, T7. With no limit it is **E3 rooftop solar (2,982 kg, 5% adoption)**, T1, T2, T5: solar fills the electricity domain cap, and the effort cap stops the plan at 4 actions.
+
 ## Stage 9 — community view + offline ward map (2026-11-30) — gate PASSED
 
 **Built**

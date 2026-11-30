@@ -1,0 +1,54 @@
+/* GreenLoop — local stylesheet. System fonts only (no web fonts), works offline. */
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, "Segoe UI", Roboto, Arial, sans-serif; color: #1f2a24;
+       background: #f4f7f5; line-height: 1.5; }
+header.top { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;
+             gap: .5rem; padding: .8rem 1.5rem; background: #1f4d36; color: #fff; }
+.brand { font-weight: 700; font-size: 1.2rem; }
+nav a { color: #e8f3ec; margin-left: 1rem; text-decoration: none; }
+nav a:hover, nav a:focus { text-decoration: underline; }
+main { max-width: 860px; margin: 1.5rem auto; padding: 0 1rem; }
+footer { text-align: center; font-size: .8rem; color: #667; padding: 2rem 1rem; }
+h1 small { font-size: .9rem; color: #667; font-weight: 400; }
+.lead { font-size: 1.1rem; }
+.card { background: #fff; border-radius: 10px; padding: 1.2rem 1.4rem; margin: 1rem 0;
+        box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+.form fieldset { border: 1px solid #dfe6e2; border-radius: 8px; margin: 0 0 1rem; padding: .8rem 1rem; }
+.form legend { font-weight: 600; padding: 0 .3rem; }
+label { display: block; margin-top: .7rem; font-weight: 500; }
+label.check, label.option { font-weight: 400; display: flex; gap: .5rem; align-items: flex-start;
+                            margin: .5rem 0; cursor: pointer; }
+label.option { padding: .5rem .7rem; border: 1px solid #dfe6e2; border-radius: 6px; }
+input, select { font: inherit; padding: .4rem .5rem; border: 1px solid #b9c6bf; border-radius: 6px;
+                width: 100%; max-width: 360px; }
+input[type=checkbox], input[type=radio] { width: auto; margin-top: .3rem; }
+small { display: block; color: #667; }
+button, .button { display: inline-block; margin-top: 1rem; padding: .6rem 1.2rem; background: #1f4d36;
+                  color: #fff; border: 0; border-radius: 6px; font: inherit; cursor: pointer;
+                  text-decoration: none; }
+button:hover, .button:hover, button:focus, .button:focus { background: #163a28; }
+.error { color: #a4161a; background: #fdecec; padding: .4rem .6rem; border-radius: 6px; margin: .3rem 0; }
+.note { color: #4d5a53; font-size: .9rem; }
+.big { font-size: 1.5rem; font-weight: 700; margin: .3rem 0 .8rem; }
+.big small { display: inline; font-size: 1rem; font-weight: 400; }
+progress { width: 100%; height: 8px; }
+.topic { text-transform: uppercase; font-size: .8rem; letter-spacing: .05em; color: #667; }
+.answers li { margin: .3rem 0; padding: .3rem .5rem; border-radius: 4px; list-style: none; }
+.answers { padding: 0; }
+.answers li.right, .verdict.right { background: #e6f4ea; color: #14532d; }
+.answers li.wrong, .verdict.wrong { background: #fdecec; color: #7f1d1d; }
+.verdict { font-weight: 700; padding: .4rem .6rem; border-radius: 6px; display: inline-block; }
+.pill { display: inline-block; padding: .25rem .8rem; border: 1px solid #1f4d36; border-radius: 999px;
+        color: #1f4d36; text-decoration: none; margin-right: .3rem; }
+.pill.on { background: #1f4d36; color: #fff; }
+.plan li { margin-bottom: 1.2rem; }
+.plan h3 { margin-bottom: .2rem; }
+.tag { font-size: .75rem; background: #e8f3ec; color: #1f4d36; padding: .1rem .5rem; border-radius: 999px;
+       vertical-align: middle; font-weight: 500; }
+.reason { background: #f4f7f5; padding: .5rem .7rem; border-left: 3px solid #21918c; }
+table.terms { border-collapse: collapse; font-size: .9rem; margin: .4rem 0; }
+table.terms th, table.terms td { border: 1px solid #dfe6e2; padding: .3rem .6rem; text-align: left; }
+.small { font-size: .85rem; color: #4d5a53; }
+.map svg { max-width: 100%; height: auto; }
+.priorities li { margin: .3rem 0; }
+.priorities li.mine { font-weight: 700; background: #fff7d6; }

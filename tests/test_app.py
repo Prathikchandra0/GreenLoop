@@ -1,0 +1,188 @@
+"""Tests for the Flask app (SPEC §10): routes, walk-through, validation, export, offline."""
+
+import csv
+import io
+import re
+import sys
+from pathlib import Path
+
+import joblib
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from app import create_app, db, logic                     # noqa: E402
+from greenloop.adoption import train_full_model            # noqa: E402
+from greenloop.quiz import score_quiz                      # noqa: E402
+
+GOOD_PROFILE = {
+    "household_size": "4", "income_band": "25-50k", "dwelling_type": "apartment", "ward_id": "1",
+    "electricity_kwh_month": "250", "has_ac": "yes", "ac_hours_day": "4", "lighting_type": "mixed",
+    "primary_mode": "two_wheeler_petrol", "km_month": "400", "secondary_mode": "none",
+    "secondary_km_month": "0", "diet_type": "mixed", "segregates_waste": "no", "composts": "no",
+    "waste_kg_person_day": "0.5", "water_lpcd": "135",
+}
+EXTERNAL = re.compile(r"(https?:)?//(?!www\.w3\.org/2000/svg)[a-z0-9.-]+\.[a-z]{2,}", re.I)
+
+
+@pytest.fixture(scope="module")
+def model_path(tmp_path_factory):
+    # A small model keeps the tests fast; the real app trains on the full 2,000 households.
+    p = tmp_path_factory.mktemp("model") / "adoption_model.joblib"
+    joblib.dump(train_full_model(n=300), p)
+    return p
+
+
+@pytest.fixture
+def client(tmp_path, model_path):
+    app = create_app(db_path=tmp_path / "test.db", model_path=model_path, testing=True)
+    return app.test_client()
+
+
+def consent(c):
+    return c.post("/", data={"agree": "yes"})
+
+
+def finish_quiz(c, choice="0"):
+    for _ in range(15):
+        r = c.post("/quiz", data={"choice": choice})
+        assert r.status_code == 200 and b"Why:" in r.data      # explanation shown after each answer
+
+
+# ---------------------------------------------------------------- routes
+
+def test_every_route_responds(client):
+    assert client.get("/").status_code == 200
+    for path in ["/profile", "/quiz", "/results"]:                # need consent first
+        r = client.get(path)
+        assert r.status_code == 302 and r.headers["Location"].endswith("/")
+    assert client.get("/community").status_code == 200
+    assert client.get("/export").status_code == 200
+
+
+def test_consent_is_required(client):
+    r = client.post("/", data={})
+    assert r.status_code == 200 and b"Please tick the box" in r.data
+    assert consent(client).headers["Location"].endswith("/profile")
+    assert client.get("/profile").status_code == 200
+    assert client.get("/results").headers["Location"].endswith("/profile")   # profile before results
+
+
+# ---------------------------------------------------------------- validation
+
+@pytest.mark.parametrize("change, message", [
+    ({"household_size": "0"}, b"must be between 1 and 20"),
+    ({"household_size": "four"}, b"please enter a whole number"),
+    ({"electricity_kwh_month": ""}, b"Electricity units per month: please enter a number"),
+    ({"income_band": ""}, b"Monthly household income: please choose one option"),
+    ({"has_ac": "yes", "ac_hours_day": "0"}, b"you said you have AC"),
+    ({"has_ac": "no", "ac_hours_day": "5"}, b"you said you have no AC"),
+    ({"secondary_mode": "two_wheeler_petrol"}, b"choose a different mode"),
+    ({"secondary_mode": "none", "secondary_km_month": "50"}, b"you chose no second mode"),
+    ({"ward_id": "12"}, b"Ward: must be between 0 and 11"),
+    ({"water_lpcd": "5"}, b"must be between 20 and 1000"),
+])
+def test_profile_validation_messages(client, change, message):
+    consent(client)
+    r = client.post("/profile", data={**GOOD_PROFILE, **change})
+    assert r.status_code == 400 and message in r.data
+
+
+def test_profile_defaults_for_water_and_waste():
+    form = {**GOOD_PROFILE, "water_lpcd": "", "waste_kg_person_day": ""}
+    hh, errors = logic.validate_profile(form)
+    assert not errors
+    assert hh["water_kl_month"] == pytest.approx(150 * 4 * 30 / 1000)
+    assert hh["waste_kg_day"] == pytest.approx(0.45 * 4)
+
+
+# ---------------------------------------------------------------- full walk-through
+
+def test_full_walkthrough_consent_to_results(client):
+    consent(client)
+    assert client.post("/profile", data=GOOD_PROFILE).headers["Location"].endswith("/quiz")
+    assert client.post("/quiz", data={}).status_code == 400        # must pick an answer
+    finish_quiz(client)
+    r = client.get("/results")
+    assert r.status_code == 200
+    html = r.data.decode()
+    assert "Your 5-action plan" in html and "simulated data" in html
+    assert html.count('<li>\n        <h3>') >= 1                    # at least one planned action
+    assert "no CO2 estimate" in html                                # awareness-only listed separately
+    assert client.get("/results?budget=none").status_code == 200
+    assert client.get("/results?budget=bogus").status_code == 400
+    assert client.get("/community").status_code == 200
+
+
+def test_quiz_has_15_questions_3_per_topic_and_scores_like_quiz_py(client, tmp_path):
+    consent(client)
+    client.post("/profile", data=GOOD_PROFILE)
+    finish_quiz(client, choice="1")
+    client.get("/results")
+    # The session cookie is signed, so read the participant id from the test database.
+    with db.connect(tmp_path / "test.db") as con:
+        rid = con.execute("SELECT response_id FROM responses").fetchone()[0]
+    rec = db.get(tmp_path / "test.db", rid)
+    quiz = [logic.shown_question(q) for q in rec["quiz_json"]]
+    assert len(quiz) == 15
+    assert sorted(q["topic"] for q in quiz).count("energy") == 3
+    expected = score_quiz(quiz, [a["choice"] for a in rec["answers_json"]])
+    assert rec["scores_json"] == pytest.approx(expected)
+
+
+def test_plan_uses_the_greenloop_pipeline(model_path):
+    hh, _ = logic.validate_profile(GOOD_PROFILE)
+    scores = {t: 0.6 for t in ["energy", "transport", "waste", "water", "consumption"]}
+    out = logic.build_plan(hh, scores, joblib.load(model_path), budget=10_000)
+    assert 1 <= len(out["plan"]) <= 5
+    assert sum(a["cost_inr"] for a in out["plan"]) <= 10_000
+    assert sum(a["effort"] for a in out["plan"]) <= 12
+    scores_in_order = [a["score"] for a in out["plan"]]
+    assert scores_in_order == sorted(scores_in_order, reverse=True)
+    # Footprint is the stage-2 hand-checked household except water (135 lpcd -> 16.2 kL).
+    assert out["footprint"]["total"] == pytest.approx(6385.24, abs=1.0)
+
+
+# ---------------------------------------------------------------- export
+
+def test_export_csv_has_responses_and_no_identifiers(client):
+    consent(client)
+    client.post("/profile", data=GOOD_PROFILE)
+    finish_quiz(client)
+    client.get("/results")
+    client.get("/results?budget=none")
+    r = client.get("/export")
+    assert r.status_code == 200 and r.mimetype == "text/csv"
+    rows = list(csv.DictReader(io.StringIO(r.data.decode())))
+    assert len(rows) == 1
+    row = rows[0]
+    assert row["consent"] == "1" and row["household_size"] == "4" and row["ward_id"] == "1"
+    assert len(row["quiz_answers"].split(";")) == 15
+    assert row["plan_budget_10000"] and row["plan_no_limit"]
+    for banned in ["name", "email", "phone", "address", "mobile"]:
+        assert not any(banned in col.lower() for col in row), banned
+
+
+# ---------------------------------------------------------------- offline
+
+def test_no_template_or_stylesheet_contains_an_external_url():
+    files = list((ROOT / "app" / "templates").glob("*.html")) + list((ROOT / "app" / "static").glob("*"))
+    assert files
+    for f in files:
+        text = f.read_text(encoding="utf-8")
+        assert not EXTERNAL.search(text), f"external URL in {f.name}: {EXTERNAL.search(text).group(0)}"
+        assert "@import" not in text and "<script src" not in text
+
+
+def test_rendered_pages_have_no_external_urls(client):
+    consent(client)
+    client.post("/profile", data=GOOD_PROFILE)
+    finish_quiz(client)
+    for path in ["/results", "/community", "/quiz"]:
+        page = client.get(path, follow_redirects=True).data.decode()
+        assert not EXTERNAL.search(page), (path, EXTERNAL.search(page).group(0))
+
+
+def test_runs_on_localhost_with_debug_off():
+    from app.__main__ import DEBUG, HOST
+    assert HOST == "127.0.0.1" and DEBUG is False

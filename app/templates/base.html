@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}GreenLoop{% endblock %} · GreenLoop</title>
+  {# Local stylesheet only — no CDN, no web fonts, works without internet. #}
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="top">
+    <span class="brand">GreenLoop</span>
+    <nav>
+      <a href="{{ url_for('consent') }}">Start</a>
+      <a href="{{ url_for('profile') }}">Profile</a>
+      <a href="{{ url_for('quiz') }}">Quiz</a>
+      <a href="{{ url_for('results') }}">Results</a>
+      <a href="{{ url_for('community') }}">Community</a>
+    </nav>
+  </header>
+  <main>
+    {% block content %}{% endblock %}
+  </main>
+  <footer>B.Tech capstone research prototype · simulation study · runs offline on this computer</footer>
+</body>
+</html>

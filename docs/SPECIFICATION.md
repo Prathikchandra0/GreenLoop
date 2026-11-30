@@ -443,6 +443,49 @@ Must run fully offline: no CDN links, no web fonts, no map tiles. Vendor any CSS
 
 ---
 
+### As built (stage 10, 2026-11-30)
+
+**Run steps (Windows; works offline once installed):**
+
+```
+cd greenloop-handoff
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+python experiments\exp5_community.py     # only if results/exp5_* or figures/ward_map_snippet.svg are missing
+python -m app
+```
+
+Then open **http://127.0.0.1:5000**. The app binds to 127.0.0.1 only, with debug off. On the first start it trains the adoption model once (about a minute) and saves it to `app/model/adoption_model.joblib`. Responses are stored in `app/data/pilot.db`. Both folders are git-ignored. Stop the app with Ctrl+C.
+
+**Pages:**
+- `/` — consent (anonymous, research only, checkbox required)
+- `/profile` — questionnaire with field-level validation messages
+- `/quiz` — 15 questions (3 per topic), options shuffled per participant, explanation after each answer
+- `/results` — footprint chart, knowledge chart, the top-5 plan with a budget switch (₹10,000 / no limit) and reasons, and the awareness-only actions listed separately with "no CO2 estimate"
+- `/community` — the ward map snippet and the ward priorities
+- `/export` — a CSV of all responses
+
+**Same pipeline as the paper.** The plan uses `footprint.compute_footprint`, `actions` savings, `adoption.build_pairs`, the trained P_adopt and `recommender.select` with the GreenLoop score (K = 5, effort cap 12, per-domain cap, excludes, k_floor 0.3). Quiz scoring calls `quiz.score_quiz`.
+
+**P_adopt for real users** comes from `adoption.train_full_model()`: logistic regression + Platt (the exp1 choice), trained **once on the full simulated population**. **Adoption estimates for real users therefore come from a model trained on simulated data.** The results page says so.
+
+**Profile → model inputs:**
+- Income band maps to a rupee value at the middle of the band (₹18k / 37.5k / 75k / 150k).
+- Water defaults to 150 lpcd and waste to 0.45 kg/person/day; the user can override both.
+- The ward's archetype is taken from the stylised ward the user picks.
+
+**Privacy:**
+- No names, phone numbers, emails or addresses are collected.
+- Each participant is a random 12-character code.
+- Only the date (not the time) is stored.
+- The export contains no personal identifiers.
+- `/export` has no password. It is protected only by the app being bound to the local machine, so run the pilot on a laptop you control.
+
+**Offline:** there are no CDN links, web fonts or external scripts. Charts are inline SVG drawn on the server, and the stylesheet is local. Tests check every template and rendered page for external URLs.
+
+**Before the pilot:** the students **must confirm with their supervisor whether college ethics approval is needed** before collecting data from real participants, and keep a record of that decision.
+
 ## 11. Testing
 
 `pytest` covering: footprint arithmetic against hand-computed values; action precondition enforcement; scaled saving never exceeding its domain footprint; quiz scoring including the smoothing; reproducibility (same seed → identical output); user-level split containing no leaked `user_id`.

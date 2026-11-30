@@ -115,10 +115,11 @@ def build_pairs(pop: pd.DataFrame, quiz_scores: pd.DataFrame, actions: list,
                 "cost_inr": a["cost_inr"], "effort": a["effort"],
                 "visibility": a["visibility"], "saving_kg": saving,
                 "cost_to_income": a["cost_inr"] / u["monthly_income"],
-                # --- hidden traits: behavioural model ONLY ---
-                "latent_true_knowledge": u[f"true_knowledge_{t}"],
-                "latent_env_attitude": u["env_attitude"],
-                "latent_social_connectivity": u["social_connectivity"],
+                # --- hidden traits: behavioural model ONLY. A real app user has
+                # none, so they become NaN (never used by the classifier). ---
+                "latent_true_knowledge": u.get(f"true_knowledge_{t}", np.nan),
+                "latent_env_attitude": u.get("env_attitude", np.nan),
+                "latent_social_connectivity": u.get("social_connectivity", np.nan),
             })
     df = pd.DataFrame(rows)
     df["income_band"] = pd.cut(df["monthly_income"], INCOME_BANDS,
@@ -283,6 +284,35 @@ def crossfit_p_adopt(pairs: pd.DataFrame, labels: np.ndarray, seed: int,
         cal = Calibrator("platt").fit(model.predict_proba(X[cal_rows])[:, 1], labels[cal_rows])
         p[fold == f] = cal.transform(model.predict_proba(X[fold == f])[:, 1])
     return p
+
+
+def train_full_model(seed: int = 42, n: int = 2000, cal_share: float = 0.15) -> "AdoptionModel":
+    """
+    The model the Flask app uses for REAL users: logistic regression + Platt
+    calibration (the exp1 choice), trained once on the FULL simulated
+    population. Platt is fitted on a 15% user-level slice, the model on the
+    rest. Adoption estimates for real users therefore come from a model
+    trained on SIMULATED data — the app says so on the results page.
+    """
+    from greenloop.actions import load_actions
+    from greenloop.datagen import generate_population
+    from greenloop.footprint import load_factors
+    from greenloop.quiz import load_bank, simulate_quiz_scores
+
+    pop = generate_population(n, seed)
+    quiz = simulate_quiz_scores(pop, load_bank(), seed=seed)
+    params, actions = load_actions()
+    pairs = build_pairs(pop, quiz, actions, load_factors(), params)
+    _, labels = draw_adoption(pairs, np.random.default_rng([seed, 5]))   # the exp1 label draw
+    users = np.array(sorted(pairs["user_id"].unique()))
+    rng = np.random.default_rng([seed, 13])
+    cal_users = set(rng.choice(users, size=int(round(cal_share * len(users))), replace=False).tolist())
+    is_cal = pairs["user_id"].isin(cal_users).to_numpy()
+    X = feature_matrix(pairs)
+    model = make_pipeline(StandardScaler(), LogisticRegression(max_iter=2000))
+    model.fit(X[~is_cal], labels[~is_cal])
+    cal = Calibrator("platt").fit(model.predict_proba(X[is_cal])[:, 1], labels[is_cal])
+    return AdoptionModel(model, cal, "logistic+platt (trained on full simulated data)")
 
 
 class AdoptionModel:
