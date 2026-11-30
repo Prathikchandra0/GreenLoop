@@ -34,11 +34,26 @@ N_REPS = 30
 N_TRUE_P_DRAWS = 200      # noise draws used to average the true adoption probability
 
 
-def prepare(seed: int = 42, n: int = 2000, reps: int = N_REPS) -> dict:
-    """Build everything the strategy experiments share. Identical to exp2's setup."""
+def prepare(seed: int = 42, n: int = 2000, reps: int = N_REPS,
+            betas: dict | None = None, noise_sd: float | None = None,
+            param_overrides: dict | None = None) -> dict:
+    """
+    Build everything the strategy experiments share. With the defaults this is
+    identical to exp2's setup. The optional arguments exist ONLY for the stage 8
+    sensitivity sweep (exp4):
+      betas           behavioural-model coefficients (default adoption.BETAS)
+      noise_sd        behavioural-model noise sigma (default adoption.NOISE_SD)
+      param_overrides {actions.yaml parameter: new value}
+    """
+    betas = ad.BETAS if betas is None else betas
+    noise_sd = ad.NOISE_SD if noise_sd is None else noise_sd
     pop = generate_population(n, seed)
     quiz = simulate_quiz_scores(pop, load_bank(), seed=seed)
     params, actions = load_actions()
+    if param_overrides:
+        unknown = set(param_overrides) - set(params)
+        assert not unknown, f"unknown actions.yaml parameter(s): {unknown}"
+        params = {**params, **param_overrides}
     factors = load_factors()
     pairs = ad.build_pairs(pop, quiz, actions, factors, params)
     acts = {a["id"]: a for a in co2_actions(actions)}
@@ -46,28 +61,31 @@ def prepare(seed: int = 42, n: int = 2000, reps: int = N_REPS) -> dict:
     excludes = {i: a.get("excludes", []) for i, a in acts.items()}
 
     # Training labels = exp1's draw; P_adopt is cross-fitted (Addendum A item 5).
-    _, labels = ad.draw_adoption(pairs, np.random.default_rng([seed, 5]))
+    _, labels = ad.draw_adoption(pairs, np.random.default_rng([seed, 5]), betas, noise_sd)
     pairs["p_adopt"] = ad.crossfit_p_adopt(pairs, labels, seed)
 
     # Ground truth: R draws, common random numbers (Addendum A item 6).
     crn = np.random.default_rng([seed, 6])
-    z = ad.behavioural_logit(pairs)
-    noise = crn.normal(0, ad.NOISE_SD, size=(len(pairs), reps))
+    z = ad.behavioural_logit(pairs, betas)
+    noise = crn.normal(0, noise_sd, size=(len(pairs), reps))
     coin = crn.random((len(pairs), reps))
     adopted = coin < 1 / (1 + np.exp(-(z[:, None] + noise)))
 
     # EXPLORATORY oracle input: each pair's TRUE average adoption chance, i.e. the
     # behavioural formula averaged over its noise. Uses its own random stream, so
     # it is independent of the 30 outcome draws above.
-    extra = np.random.default_rng([seed, 12]).normal(0, ad.NOISE_SD, size=(len(pairs), N_TRUE_P_DRAWS))
+    extra = np.random.default_rng([seed, 12]).normal(0, noise_sd, size=(len(pairs), N_TRUE_P_DRAWS))
     pairs["p_true"] = (1 / (1 + np.exp(-(z[:, None] + extra)))).mean(axis=1)
 
     return {"seed": seed, "reps": reps, "pairs": pairs, "acts": acts,
-            "excludes": excludes, "adopted": adopted}
+            "excludes": excludes, "adopted": adopted,
+            "training_adoption_rate": float(labels.mean())}
 
 
 def run(data: dict, strategies: list, budget: float = rec.BUDGET_INR,
-        drop_actions: tuple = (), random_seed_stream: int = 8) -> pd.DataFrame:
+        drop_actions: tuple = (), random_seed_stream: int = 8,
+        k: int = rec.K_ACTIONS, k_floor: float = rec.K_FLOOR,
+        effort_cap: float = rec.EFFORT_CAP) -> pd.DataFrame:
     """
     For every household and strategy: choose actions greedily under K, budget,
     effort cap, excludes and domain cap; return theoretical and realised saving.
@@ -87,7 +105,8 @@ def run(data: dict, strategies: list, budget: float = rec.BUDGET_INR,
         pos = dict(zip(cands["action_id"], cands.index))                   # row in `adopted`
         for strat in strategies:
             chosen = rec.select(cands.reset_index(drop=True), fp, strat, data["excludes"],
-                                rng_random, budget=budget)
+                                rng_random, budget=budget, k=k, k_floor=k_floor,
+                                effort_cap=effort_cap)
             theo = rec.capped_total({a: saving[a] for a in chosen}, domain, fp)
             real = [rec.capped_total({a: saving[a] for a in chosen if adopted[pos[a], r]}, domain, fp)
                     for r in range(reps)]
@@ -164,6 +183,25 @@ def compare(per_user: pd.DataFrame, a: str, b: str) -> dict:
         "share_households_a_higher": round(float((diff > 0).mean()), 4),
         "share_identical_recommendation_sets": round(float(same), 4),
     }
+
+
+def check_matches_exp2(per_user: pd.DataFrame, exp2_csv, strategies: list,
+                       value_cols=("realised_kg", "theoretical_kg")) -> None:
+    """
+    Assert that `per_user` reproduces exp2 for the given strategies.
+    Recommended action sets must match EXACTLY. Numbers must match to a relative
+    tolerance of 1e-9: a CSV file does not always store a float to the very last
+    bit, so an exact comparison can fail in the 14th decimal place on another
+    machine. float_precision="round_trip" makes pandas read the stored text back
+    as precisely as possible.
+    """
+    exp2 = pd.read_csv(exp2_csv, float_precision="round_trip")
+    for s in strategies:
+        a = exp2[exp2.strategy == s].set_index("user_id").sort_index()
+        b = per_user[per_user.strategy == s].set_index("user_id").sort_index()
+        pd.testing.assert_series_equal(a["actions"], b["actions"], check_exact=True)
+        pd.testing.assert_frame_equal(a[list(value_cols)], b[list(value_cols)],
+                                      check_exact=False, rtol=1e-9, atol=0.0)
 
 
 def decide(comparison: dict) -> bool:

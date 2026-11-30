@@ -16,6 +16,33 @@
 - [ ] In Green et al. Table A4 the printed TOTAL is about 3–10% lower than the sum of the stage columns for most food groups. Check whether this comes from our text extraction or from the table itself.
 - [ ] Replace every remaining `verify: true` entry in `config/factors.yaml` with a checked primary source, or say in the paper that it is unverified.
 
+## Stage 8 — exp4 sensitivity (2026-11-30) — gate PASSED (descriptive robustness)
+
+**Built**
+- `greenloop/evaluation.py`: `prepare()` gained optional `betas`, `noise_sd` and `param_overrides`, and `run()` gained `k`, `k_floor` and `effort_cap`. The defaults are unchanged: exp3 and exp2b rerun to byte-identical summaries, and 76 tests pass. `prepare` also returns the training adoption rate.
+- `experiments/exp4_sensitivity.py` → `results/exp4_sensitivity.csv`, `exp4_sensitivity_summary.json`, `figures/exp4_sensitivity.png`. It runs 80 sweep points (77 judged, 3 intermediate budgets descriptive) in about 4 minutes.
+
+**What was swept:** k_floor, K, budget (including none), noise σ, β1–β5 (×0.5 / ×1.5), commute_share_of_km, fan_replace_share, ac_degrees_raised, public_transport_share and water_heating_max_share. The criteria C1–C4 were fixed in the script before running.
+
+**Result: the conclusions hold at 77/77 judged points.**
+- **At ₹10,000:** GreenLoop vs max_saving ranges from −0.86% to +0.69% (δ −0.007 to +0.005, all negligible). It beats cost_effective everywhere. The sign follows k_floor (k_floor 0 gives −0.86%), consistent with H2.
+- **With no budget:** GreenLoop vs max_saving ranges from +4.7% to +13.5% (δ 0.060–0.156). The two "small" points are β1 ×1.5 and β2 ×1.5, where cost and effort deter adoption more strongly. It beats cost_effective everywhere.
+- **The gain grows with the budget:** +0.17% (₹10k), +0.19% (₹20k), +1.4% (₹50k), +2.7% (₹100k), +9.2% (none).
+- With β0 fixed, the β multipliers move the training adoption rate between 0.24 and 0.38.
+- water_heating_max_share has no effect (E6 is unaffordable or not chosen).
+- The Module 4 1.10× threshold is deferred to stage 9 (exp5).
+
+## Stage 7 review + fix (2026-11-30)
+
+- The user reproduced exp3 and exp2b from scratch: zero differences.
+- **Fix:** exp2 reproducibility checks now use `pd.read_csv(..., float_precision="round_trip")` and rtol = 1e-9, with action sets compared exactly. They live in one shared helper, `evaluation.check_matches_exp2`. Both scripts still pass and their summaries are byte-identical.
+- **Agreed framing, recorded in SPEC §12:**
+  - H1 not supported.
+  - H2 not supported in either setting; knowledge enters through P_adopt.
+  - H3 and H3b are supported by the rule, but Cliff's δ is negligible (0.116, 0.067). Report them as +9.2% / +3.8%, a small effect.
+  - Descriptive: with no budget, max_saving's theoretical saving goes 823 → 1,225 kg while realised falls 256.5 → 245.5 kg.
+  - Exploratory: the true probability does not beat the classifier.
+
 ## Stage 7 + Addendum B runs (2026-11-30)
 
 **Documents (Part 1):** the authorship rule is recorded in CLAUDE.md §9, the stage-12 row now reads **paper kit**, and SPEC §13 describes the paper kit. Students write all prose. Claude may review drafts but not rewrite them, never copies text from other papers, and puts nothing public before acceptance.

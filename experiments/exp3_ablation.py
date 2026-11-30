@@ -60,12 +60,8 @@ def main():
         }
 
     # Reproducibility check: at Rs 10,000, max_saving and greenloop must match exp2 exactly.
-    exp2 = pd.read_csv(ROOT / "results" / "exp2_per_user.csv")
-    mine = all_rows[0]
-    for s in ["max_saving", "greenloop"]:
-        a = exp2[exp2.strategy == s].set_index("user_id")[["actions", "realised_kg", "theoretical_kg"]]
-        b = mine[mine.strategy == s].set_index("user_id")[["actions", "realised_kg", "theoretical_kg"]]
-        pd.testing.assert_frame_equal(a.sort_index(), b.sort_index(), check_exact=True)
+    ev.check_matches_exp2(all_rows[0], ROOT / "results" / "exp2_per_user.csv",
+                          ["max_saving", "greenloop"])
     out["reproduces_exp2_at_budget_10000"] = True
 
     pd.concat(all_rows).to_csv(ROOT / "results" / "exp3_per_user.csv", index=False)

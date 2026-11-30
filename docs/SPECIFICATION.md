@@ -530,3 +530,44 @@ Without a budget, max_saving's theoretical saving rises by 49% (822.77 → 1,224
 - At B = ₹10,000: 257.29 kg, which is +0.34 vs GreenLoop with the classifier (p = 0.006, δ = 0.001).
 - With no budget: 266.85 kg, which is −1.14 vs GreenLoop with the classifier (p = 0.97).
 - A perfect adoption model does **not** improve on the classifier. **The weak classifier (AUC 0.61) is not what limits GreenLoop's gain.** The limit is the small spread of adoption probabilities between actions (see the stage-6 mechanism note).
+
+### Reviewed interpretation of stages 6–7 (user, 2026-11-30)
+
+The user reproduced exp3 and exp2b from scratch, with zero differences in both summary files. This is the agreed framing for the paper:
+
+- **H1 (primary): not supported.** At B = ₹10,000 GreenLoop is indistinguishable from max_saving (+0.44 kg, p = 0.337, δ = 0.002).
+- **H2: not supported in either setting.** g(k) slightly *lowers* realised saving (−0.83 kg at ₹10,000, −1.20 kg with no budget; both negligible). As the §0 caveat anticipated, **knowledge enters through P_adopt**, where the quiz score is the second most important feature.
+- **H3 and H3b (secondary, registered after H1 failed): supported by the pre-registered rule, but the effect sizes are negligible by Cliff's delta** (0.116 and 0.067 against max_saving). Report them as **+9.2% and +3.8% higher mean realised saving: a small effect.**
+- **Key descriptive finding:** with no budget, max_saving's theoretical saving rises from **823 to 1,225 kg** while its realised saving **falls from 256.5 to 245.5 kg**.
+- **Exploratory:** using the true adoption probability does not beat the classifier, so **classifier accuracy is not the bottleneck**.
+- **Fix (2026-11-30):** the exp2 reproducibility checks in exp3 and exp2b now read the CSV with `float_precision="round_trip"`. They compare numbers with rtol = 1e-9 and action sets exactly (`evaluation.check_matches_exp2`). Results are unchanged (identical sha256).
+
+### Stage 8 — exp4 sensitivity sweep (2026-11-30) — descriptive robustness, not hypothesis tests
+
+**Method.** The exp2 protocol is rerun through the shared harness, changing one setting at a time away from the baseline, at both B = ₹10,000 and no budget. The sweep covers:
+- **k_floor:** {0, 0.15, 0.3, 0.5, 0.7, 1.0}
+- **K:** {3, 5, 7}
+- **Budget:** {₹5k, 10k, 20k, 50k, 100k, none}
+- **Noise σ:** {0.3, 0.6, 0.9}
+- **β1–β5:** each ×0.5 and ×1.5, with β0 held at −1.51 (the adoption rate then moves to between 0.24 and 0.38)
+- **Action assumptions:** commute_share_of_km {0.4, 0.6, 0.8}, fan_replace_share {0.25, 0.5, 0.75}, ac_degrees_raised {2, 4, 6}, public_transport_share {2/7, 3/7, 4/7}, water_heating_max_share {0.10, 0.15, 0.25}
+
+The **"conclusion holds" criteria were fixed in the script before any sweep result existed:**
+- At ₹10,000, two things must both hold: **C1** |δ vs max_saving| < 0.147 (no meaningful gain), and **C2** GreenLoop beats cost_effective by the pre-registered rule.
+- With no budget, two things must both hold: **C3** GreenLoop beats both baselines by the rule, and **C4** |δ vs max_saving| < 0.33.
+
+Sources: `results/exp4_sensitivity.csv`, `results/exp4_sensitivity_summary.json`, `figures/exp4_sensitivity.png`.
+
+**Result: the conclusions hold at all 77 judged points (77/77).** Three intermediate budgets (₹20k/50k/100k) are reported descriptively and not judged.
+
+| Setting | GreenLoop vs max_saving, relative realised gain | Cliff's δ range | vs cost_effective |
+|---|---|---|---|
+| B = ₹10,000 (H1 setting) | −0.86% to +0.69% | −0.007 to +0.005 (all negligible) | beaten at every point |
+| No budget (H3 setting) | +4.7% to +13.5% | 0.060 to 0.156 (negligible; two points reach "small") | beaten at every point |
+
+**Points worth noting:**
+- **The H1 null holds everywhere:** at ₹10,000 the difference from max_saving is negligible at every point. Its *sign* follows k_floor: −0.86% at k_floor = 0 (p = 3e-13), +0.17% at 0.3, +0.50% at 1.0, which is saving × P_adopt. This is consistent with H2: the more weight on g(k), the slightly lower the realised saving. At some points (k_floor ≥ 0.5, K = 7, β2 ×1.5) the tiny gain is "significant" with n = 2,000, but δ ≤ 0.005.
+- **H3's effect stays negligible to small:** δ ≥ 0.147 ("small") only at β1 ×1.5 (cost effect stronger: +13.2%, δ = 0.156) and β2 ×1.5 (effort effect stronger: +13.5%, δ = 0.151). The smallest gain is at β1 ×0.5 (+4.7%, δ = 0.060). The stronger cost and effort deter adoption, the more adoption-aware ranking helps, as the mechanism predicts.
+- **The gain grows with the budget:** +0.17% at ₹10k, +0.19% at ₹20k, +1.4% at ₹50k, +2.7% at ₹100k, +9.2% with no budget. Over the same budgets max_saving's realised saving goes 256.5 → 256.5 → 256.9 → 253.5 → 245.5 kg.
+- **water_heating_max_share has no effect.** E6 costs ₹25,000 (unaffordable at ₹10,000) and is rarely chosen even without a budget. The swept action assumptions change every strategy's absolute savings (for example fan_replace_share 0.25 → 0.75 moves GreenLoop from 235 to 279 kg at ₹10,000), but never the conclusions.
+- **Not swept yet:** the Module 4 1.10× threshold. It belongs to stage 9 and will be swept with `exp5`.

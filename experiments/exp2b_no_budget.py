@@ -76,12 +76,8 @@ def main():
         out["runs"][name] = res
 
     # Reproducibility check: at Rs 10,000, max_saving / cost_effective / greenloop equal exp2.
-    exp2 = pd.read_csv(ROOT / "results" / "exp2_per_user.csv")
-    mine = rows[2]
-    for s in ["max_saving", "cost_effective", "greenloop"]:
-        a = exp2[exp2.strategy == s].set_index("user_id")[["actions", "realised_kg"]]
-        b = mine[mine.strategy == s].set_index("user_id")[["actions", "realised_kg"]]
-        pd.testing.assert_frame_equal(a.sort_index(), b.sort_index(), check_exact=True)
+    ev.check_matches_exp2(rows[2], ROOT / "results" / "exp2_per_user.csv",
+                          ["max_saving", "cost_effective", "greenloop"])
     out["reproduces_exp2_at_budget_10000"] = True
 
     pd.concat(rows).to_csv(ROOT / "results" / "exp2b_per_user.csv", index=False)

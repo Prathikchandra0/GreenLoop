@@ -1,0 +1,66 @@
+{
+  "seed": 42,
+  "n_households": 2000,
+  "status": "descriptive robustness, not hypothesis tests",
+  "criteria": {
+    "budget_10000": "C1 |delta vs max_saving| < 0.147 AND C2 beats cost_effective",
+    "no_budget": "C3 beats max_saving AND cost_effective AND C4 |delta vs max_saving| < 0.33"
+  },
+  "points_judged": 77,
+  "points_conclusion_holds": 77,
+  "failures": [],
+  "holds_by_sweep_and_setting": {
+    "budget_10000": {
+      "K": "3/3",
+      "ac_degrees_raised": "3/3",
+      "b1_x": "2/2",
+      "b2_x": "2/2",
+      "b3_x": "2/2",
+      "b4_x": "2/2",
+      "b5_x": "2/2",
+      "budget": "2/2",
+      "commute_share_of_km": "3/3",
+      "fan_replace_share": "3/3",
+      "k_floor": "6/6",
+      "noise_sd": "3/3",
+      "public_transport_share": "3/3",
+      "water_heating_max_share": "3/3"
+    },
+    "no_budget": {
+      "K": "3/3",
+      "ac_degrees_raised": "3/3",
+      "b1_x": "2/2",
+      "b2_x": "2/2",
+      "b3_x": "2/2",
+      "b4_x": "2/2",
+      "b5_x": "2/2",
+      "budget": "1/1",
+      "commute_share_of_km": "3/3",
+      "fan_replace_share": "3/3",
+      "k_floor": "6/6",
+      "noise_sd": "3/3",
+      "public_transport_share": "3/3",
+      "water_heating_max_share": "3/3"
+    }
+  },
+  "range_rel_gain_vs_max_saving": {
+    "budget_10000": [
+      -0.0086,
+      0.0069
+    ],
+    "no_budget": [
+      0.0466,
+      0.1353
+    ]
+  },
+  "range_delta_vs_max_saving": {
+    "budget_10000": [
+      -0.0072,
+      0.0051
+    ],
+    "no_budget": [
+      0.0601,
+      0.1558
+    ]
+  }
+}
