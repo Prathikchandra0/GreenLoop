@@ -24,6 +24,10 @@
         <li>It is <strong>anonymous</strong>: we do <strong>not</strong> ask for your name, phone number, email or
           address. You are identified only by a random code.</li>
         <li>Your answers are stored <strong>only on this computer</strong>.</li>
+        <li>If you commit to actions and later mark them as done, <strong>those choices and their dates are
+          recorded anonymously</strong> too. Done-marks are what you report; nobody checks them.</li>
+        <li>You get a short <strong>return code</strong> (like GL-7KQ2) to continue later. It is not linked
+          to you in any way.</li>
         <li>Taking part is voluntary. You can stop at any time by closing the page.</li>
       </ul>
       <form method="post">
@@ -32,6 +36,7 @@
           <span>I have read this and agree to take part.</span></label>
         <button type="submit">Start<svg aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
       </form>
+      <p class="small resume-link">Been here before? <a href="{{ url_for('resume') }}">Continue with your return code</a></p>
     </section>
   </div>
 

@@ -3,7 +3,9 @@ GreenLoop app — the logic behind the pages (no Flask here, so it is easy to te
 ================================================================================
 
   validate_profile(form)   -> (household dict in datagen's format, {field: error})
-  new_quiz(rng)            -> the 15 questions a user sees (3 per topic, shuffled options)
+  new_quiz(rng, household)  -> the 15 questions a user sees (1 easy/medium/hard per topic,
+                              preferring questions linked to actions this household can do)
+  carbon_bill(household, fp) -> the footprint as itemised bill lines (quantity x rate = kg)
   score(quiz, answers)     -> Laplace-smoothed score per topic (exactly quiz.py)
   build_plan(...)          -> footprint, top-5 GreenLoop plan with reasons, awareness actions
 
@@ -18,11 +20,12 @@ import numpy as np
 import pandas as pd
 
 from greenloop import recommender as rec
-from greenloop.actions import load_actions
+from greenloop.actions import co2_actions, household_savings, load_actions
 from greenloop.adoption import build_pairs
 from greenloop.datagen import DIETS, DWELLINGS, LIGHTING, MODES, WARD_ARCHETYPE
 from greenloop.footprint import DOMAINS, compute_footprint, load_factors
-from greenloop.quiz import TOPICS, load_bank, present_question, score_quiz, select_questions
+from greenloop.footprint import effective_waste_factor
+from greenloop.quiz import DIFFICULTIES, TOPICS, load_bank, present_question, score_quiz
 
 # ---------------------------------------------------------------------------
 # Labels shown to users (internal names stay the same as in datagen)
@@ -54,7 +57,11 @@ OPTIONS = {
     "diet_type": list(DIET_LABELS.items()),
     "yesno": [("yes", "Yes"), ("no", "No")],
 }
-DEFAULT_WATER_LPCD = 150          # CPHEEO metro norm (SPEC §1)
+# Travel mode -> which vehicle the living house draws (same mapping as wizard.js).
+HOUSE_VEHICLE = {"car_petrol": "car", "car_diesel": "car", "car_cng": "car", "car_electric": "car",
+                 "two_wheeler_petrol": "scooter", "two_wheeler_electric": "scooter",
+                 "auto_rickshaw_cng": "auto", "bus": "bus", "metro_rail": "metro", "walk_cycle": "walk"}
+DEFAULT_WATER_LPCD = 150         # CPHEEO metro norm (SPEC §1)
 DEFAULT_WASTE_KG_PP = 0.45        # NIUA urban average (SPEC §1)
 TOPIC_LABELS = {"energy": "Energy", "transport": "Transport", "waste": "Waste",
                 "water": "Water", "consumption": "Consumption"}
@@ -77,6 +84,13 @@ def format_inr(amount) -> str:
             groups.insert(0, head)
         s = ",".join(groups) + "," + tail
     return f"Rs {sign}{s}"
+
+
+def format_day(iso: str) -> str:
+    """'2026-11-30' -> '30 Nov 2026' (the way dates are usually written in India)."""
+    from datetime import date
+    d = date.fromisoformat(iso)
+    return f"{d.day} {d.strftime('%b')} {d.year}"
 
 
 # ---------------------------------------------------------------------------
@@ -225,15 +239,41 @@ def _is_zero_or_blank(v) -> bool:
 # Quiz
 # ---------------------------------------------------------------------------
 
-def new_quiz(rng: np.random.Generator) -> list:
+def eligible_actions(household: dict) -> set:
+    """Ids of the CO2 actions this household can do (same eligibility rules as the study)."""
+    params, actions = load_actions()
+    return set(household_savings(household, co2_actions(actions), load_factors(), params))
+
+
+def personal_questions(bank: list, eligible: set, rng: np.random.Generator) -> list:
+    """
+    One easy, one medium and one hard question per topic, like quiz.py's
+    select_questions. The bank has 2 questions per topic and level; where only
+    one of the two is linked to an action this household can do, that one is
+    used (it prepares them for their own plan). Otherwise the pick is random.
+    The SIMULATION picked at random; scoring depends only on right/wrong per
+    topic, so this preference does not change how knowledge is scored.
+    """
+    chosen = []
+    for topic in TOPICS:
+        for d in DIFFICULTIES:
+            options = [q for q in bank if q["topic"] == topic and q["difficulty"] == d]
+            linked = [q for q in options if set(q.get("linked_actions") or []) & eligible]
+            pool = linked or options                       # fall back to all when none is linked
+            chosen.append(pool[int(rng.integers(len(pool)))])
+    return chosen
+
+
+def new_quiz(rng: np.random.Generator, household: dict | None = None) -> list:
     """
     15 questions (one easy, medium, hard per topic), options shuffled with the
-    same functions as quiz.py. Returns compact records {id, order} that are
-    small enough to keep in the session; `order[i]` = bank index shown at position i.
+    same function as quiz.py. Returns compact records {id, order} that are
+    small enough to store; `order[i]` = bank index shown at position i.
     """
     bank = {q["id"]: q for q in load_bank()}
+    eligible = eligible_actions(household) if household else set()
     out = []
-    for q in select_questions(list(bank.values()), rng):
+    for q in personal_questions(list(bank.values()), eligible, rng):
         shown = present_question(q, rng)
         order = [q["options"].index(opt) for opt in shown["options"]]
         out.append({"id": q["id"], "order": order})
@@ -299,6 +339,7 @@ def build_plan(household: dict, scores: dict, model, budget: float) -> dict:
         a = by_id[aid]
         plan.append({
             "id": aid, "name": a["name"], "description": a["description"], "topic": a["topic"],
+            "domain": a["domain"],
             "saving_kg": float(row["saving_kg"]), "p_adopt": float(row["p_adopt"]),
             "knowledge": float(row["quiz_score"]), "readiness": float(rec.g(row["quiz_score"])),
             "score": float(row["saving_kg"] * row["p_adopt"] * rec.g(row["quiz_score"])),
@@ -307,3 +348,54 @@ def build_plan(household: dict, scores: dict, model, budget: float) -> dict:
         })
     return {"footprint": fp, "plan": plan, "awareness": awareness, "n_eligible": int(len(pairs)),
             "compare": compare}
+
+# ---------------------------------------------------------------------------
+# "Your carbon bill": the footprint itemised like an electricity bill
+# ---------------------------------------------------------------------------
+
+FOOD_SHORT = {"vegetarian": "vegetarian", "eggetarian": "vegetarian + eggs",
+              "mixed": "meat or fish sometimes", "non_veg_frequent": "meat or fish most days"}
+
+
+def carbon_bill(household: dict, fp: dict) -> list:
+    """
+    Bill lines {item, domain, quantity, unit, rate, rate_unit, kg}. Quantity x
+    rate = kg for every line; the domain totals match footprint.py exactly (the
+    kg column for each domain IS footprint.py's number, split by mode for travel).
+    For waste the rate is the EFFECTIVE factor after composting and recycling.
+    """
+    f = load_factors()
+    hh = household
+    lines = [{"item": "Electricity", "domain": "electricity",
+              "quantity": hh["electricity_kwh_month"] * 12, "unit": "kWh a year",
+              "rate": f["grid_india"], "rate_unit": "kg per kWh", "kg": fp["electricity"]}]
+    for mode, km in [(hh["primary_mode"], hh["km_month"]),
+                     (hh["secondary_mode"], hh["secondary_km_month"])]:
+        if mode != "none" and km:
+            lines.append({"item": "Travel: " + MODE_LABELS[mode].lower(), "domain": "transport",
+                          "quantity": km * 12, "unit": "km a year", "rate": f[mode],
+                          "rate_unit": "kg per km", "kg": km * 12 * f[mode]})
+    lines.append({"item": "Food: " + FOOD_SHORT[hh["diet_type"]], "domain": "diet",
+                  "quantity": hh["household_size"], "unit": "people", "rate": f[hh["diet_type"]],
+                  "rate_unit": "kg per person a year", "kg": fp["diet"]})
+    waste_kg = hh["waste_kg_day"] * 365
+    lines.append({"item": "Waste", "domain": "waste", "quantity": waste_kg, "unit": "kg a year",
+                  "rate": float(effective_waste_factor(hh["composts"], hh["segregates_waste"], f)),
+                  "rate_unit": "kg per kg (after composting and recycling)", "kg": fp["waste"]})
+    lines.append({"item": "Water supply", "domain": "water", "quantity": hh["water_kl_month"] * 12,
+                  "unit": "kL a year", "rate": f["water_supply"], "rate_unit": "kg per kL",
+                  "kg": fp["water"]})
+    return lines
+
+
+def linked_question(action_id: str, quiz: list, answers: list) -> dict | None:
+    """
+    The answered quiz question that prepares the user for this action, if any:
+    {id, text, correct, explanation}. Used for the "From your quiz" line on a plan card.
+    """
+    for rec_, ans in zip(quiz, answers):
+        q = shown_question(rec_)
+        if action_id in (q.get("linked_actions") or []):
+            return {"id": q["id"], "text": q["text"], "correct": ans["correct"],
+                    "explanation": q["explanation"]}
+    return None

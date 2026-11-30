@@ -828,3 +828,63 @@ The wizard is one `<form>` with 5 fieldsets. JS shows one step at a time; withou
 
 ### Phase 2 (after approval)
 Quiz flip-cards, results ("carbon bill", plan cards with paper-vs-likely bars, what-if, commit), My actions (levels, badges, return code), community leaderboard, and How it works.
+
+### Phase 2 (built 2026-11-30, awaiting review)
+
+**Pages.**
+
+| Route | What it does |
+|---|---|
+| `/quiz` | A flip card for each question. |
+| `/results` | The carbon bill, knowledge bars, plan cards with the paper-vs-likely bar, the budget switch, the what-if and Commit. |
+| `/actions` | My actions. |
+| `/resume` | Continue later with the return code. |
+| `/community` | The hex map, the ward panel and the leaderboard. |
+| `/about` | How it works. |
+
+The CSV export from `/export` also includes the commitments and done-marks, with their dates. All existing routes still work.
+
+**Quiz personalisation (app only).**
+- The app picks 1 easy, 1 medium and 1 hard question per topic, as the study did.
+- The bank has 2 questions for each topic and level. When only one of the two is linked (`linked_actions`) to an action this household can do, the app uses that one. Otherwise it picks at random. See `app/logic.py: personal_questions`.
+- **The simulation picked at random** (`greenloop/quiz.py: select_questions`), and the app does not change that function.
+- Scoring depends only on the number of right answers per topic, with one question at each difficulty. So the knowledge score keeps the same meaning in the app as in the paper.
+
+**Carbon bill.**
+- Every line is quantity × rate = kg. The domain totals are exactly the numbers from `footprint.py`; a test checks this.
+- The waste rate is the effective factor after composting and recycling.
+
+**Engagement rules (healthy engagement only).**
+- Progress comes only from actions marked as done, which the participant reports themself. It never comes from visits or clicks.
+- Levels depend on the yearly saving of done actions: Seedling 0, Sapling 100, Tree 300 and Grove 700 kg CO₂e a year.
+- "Saved so far" is the annual saving × the days since the action was marked done / 365.
+- Badges:
+  - first step;
+  - one for each topic;
+  - a 3-day streak. Active days are days with a done-mark, and one missed day between active days is allowed (the grace day).
+- Badges stay earned, and nothing is ever lost.
+- There are no reminders, timers, warnings or guilt copy.
+- There is one celebration: the first time an action is marked done.
+- The living house grows trees with the level, and done actions change the drawing.
+
+**Anonymous return code.**
+- The code looks like `GL-7KQ2`: 4 characters from a 31-character alphabet with no look-alike characters.
+- It is shown in full once on My actions, and after that behind "Show my return code".
+- `/resume` accepts any case, spaces and a missing dash.
+- The code is never exported.
+- There is no rate limit on `/resume`. The app binds to 127.0.0.1 only, so this is acceptable for a local pilot, but it is not acceptable for a public deployment.
+
+**Community leaderboard.**
+- Wards are ranked by the share of committed actions marked done. The share is added up over participants, and no individual is ever shown.
+- A ward appears only once at least 3 participants there have committed to something, so no one person's progress can be read off the board.
+
+**Data.**
+- The new table `commitments` holds: response_id, action_id, budget, saving_kg, p_adopt, committed_date and done_date. Dates only, no times.
+- `/export` adds `committed_actions` and `done_actions` columns, e.g. `E1@2026-11-30;T5@2026-12-01`.
+- `python -m app --db app/data/demo.db` runs on a separate database for demos, so practice runs never mix with pilot data.
+
+**Ethics note (students must act on this).**
+- Done-marks are **self-reported** and are not checked.
+- They are stored, with their dates, for the pilot.
+- **The students must confirm with the supervisor whether the existing ethics approval covers recording commitments and self-reported done-marks before running the pilot.**
+- The consent text on the welcome page now says that these are recorded anonymously.

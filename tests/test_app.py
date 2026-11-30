@@ -46,7 +46,7 @@ def consent(c):
 def finish_quiz(c, choice="0"):
     for _ in range(15):
         r = c.post("/quiz", data={"choice": choice})
-        assert r.status_code == 200 and b"Why:" in r.data      # explanation shown after each answer
+        assert r.status_code == 200 and b"class=\"explanation\"" in r.data   # explanation shown after each answer
 
 
 # ---------------------------------------------------------------- routes
@@ -106,9 +106,9 @@ def test_full_walkthrough_consent_to_results(client):
     r = client.get("/results")
     assert r.status_code == 200
     html = r.data.decode()
-    assert "Your 5-action plan" in html and "simulated data" in html
-    assert html.count('<li>\n        <h3>') >= 1                    # at least one planned action
-    assert "no CO2 estimate" in html                                # awareness-only listed separately
+    assert "Your five steps" in html and "simulated data" in html
+    assert html.count('class="card plan-card"') >= 1                # at least one planned action
+    assert "no reliable CO₂ figure" in html                         # awareness-only listed separately
     assert client.get("/results?budget=none").status_code == 200
     assert client.get("/results?budget=bogus").status_code == 400
     assert client.get("/community").status_code == 200
@@ -218,7 +218,7 @@ def test_results_page_shows_max_saving_comparison(client, model_path):
     client.post("/profile", data=GOOD_PROFILE)
     finish_quiz(client)
     html = client.get("/results").data.decode()
-    assert "biggest saving on paper" in html and "Expected saving" in html
+    assert "biggest saving on paper" in html and "Likely" in html   # paper-vs-likely bars
     assert "estimates based on simulated data" in html
     # Totals on the page equal the definitions: expected = sum(saving x P_adopt).
     hh, _ = logic.validate_profile(GOOD_PROFILE)
@@ -227,7 +227,7 @@ def test_results_page_shows_max_saving_comparison(client, model_path):
     g = out["compare"]["greenloop"]
     assert g["ids"] == [a["id"] for a in out["plan"]]
     assert g["expected_kg"] == pytest.approx(sum(a["saving_kg"] * a["p_adopt"] for a in out["plan"]))
-    assert "Rs 1,500" in client.get("/results").data.decode() or "Rs 0" in html
+    assert "Rs 1,500" in html or "Free" in html                     # costs in Indian format; 0 shows "Free"
 
 
 # ---------------------------------------------------------------- redesign, phase 1 (SPEC §14)
@@ -318,3 +318,169 @@ def test_wizard_house_never_shows_solar_panels_by_default(client):
     consent(client)
     html = client.get("/profile").data.decode()
     assert 'data-actions=""' in html
+
+
+# ---------------------------------------------------------------- redesign, phase 2 (SPEC §14)
+
+from datetime import date, timedelta                       # noqa: E402
+
+import numpy as np                                          # noqa: E402
+
+from app import engage, wards                               # noqa: E402
+from greenloop.quiz import load_bank                        # noqa: E402
+
+
+def to_results(c):
+    """Consent, profile and quiz: the participant can now see their plan."""
+    consent(c)
+    c.post("/profile", data=GOOD_PROFILE)
+    finish_quiz(c)
+    assert c.get("/results").status_code == 200
+
+
+def first_plan_action(c):
+    return re.search(r'name="action_id" value="([A-Z]\d)"', c.get("/results").data.decode()).group(1)
+
+
+def only_response(c):
+    path = c.application.config["DB_PATH"]
+    rid = db.connect(path).execute("SELECT response_id FROM responses").fetchone()["response_id"]
+    return db.get(path, rid)
+
+
+def test_quiz_prefers_questions_linked_to_eligible_actions():
+    bank = load_bank()
+    for seed in range(20):
+        rng = np.random.default_rng(seed)
+        chosen = logic.personal_questions(bank, {"E1"}, rng)
+        assert len(chosen) == 15                                              # still 3 per topic
+        assert sorted((q["topic"], q["difficulty"]) for q in chosen) == sorted(
+            (t, d) for t in logic.TOPICS for d in ["easy", "medium", "hard"])  # 1 easy/medium/hard each
+        for q in chosen:
+            pair = [x for x in bank if x["topic"] == q["topic"] and x["difficulty"] == q["difficulty"]]
+            linked = [x for x in pair if "E1" in (x.get("linked_actions") or [])]
+            if linked:                                     # a linked question exists: it is always used
+                assert "E1" in (q.get("linked_actions") or [])
+
+
+def test_quiz_falls_back_to_random_when_nothing_is_linked():
+    bank = load_bank()
+    seen = {logic.personal_questions(bank, set(), np.random.default_rng(s))[0]["id"] for s in range(30)}
+    assert len(seen) == 2                                  # both energy-easy questions occur
+
+
+def test_carbon_bill_adds_up_to_footprint_py():
+    from greenloop.footprint import compute_footprint, load_factors
+    hh, _ = logic.validate_profile(dict(GOOD_PROFILE, secondary_mode="bus", secondary_km_month="100"))
+    fp = compute_footprint(hh, load_factors())
+    lines = logic.carbon_bill(hh, fp)
+    assert sum(line["kg"] for line in lines) == pytest.approx(fp["total"], abs=1e-6)
+    for line in lines:
+        assert line["quantity"] * line["rate"] == pytest.approx(line["kg"], rel=1e-9)   # quantity x rate = kg
+
+
+def test_return_code_resume_works(client):
+    to_results(client)
+    code = only_response(client)["return_code"]
+    assert re.fullmatch(r"GL-[2-9A-HJKMNP-Z]{4}", code)
+    assert code in client.get("/actions").data.decode()                       # shown on My actions
+    other = client.application.test_client()                                  # a different browser
+    assert other.get("/actions").headers["Location"].endswith("/")            # no session: back to start
+    r = other.post("/resume", data={"code": code.lower().replace("-", " ")})  # forgiving about format
+    assert r.status_code == 302 and r.headers["Location"].endswith("/actions")
+    assert other.get("/actions").status_code == 200
+    wrong = "GL-2222" if code != "GL-2222" else "GL-3333"
+    assert other.post("/resume", data={"code": wrong}).status_code == 400
+
+
+def test_commit_done_and_export_with_dates(client):
+    to_results(client)
+    aid = first_plan_action(client)
+    r = client.post("/commit", data={"action_id": aid, "budget": "10000"})
+    assert r.headers["Location"].endswith(f"/actions#act-{aid}")
+    assert client.post("/commit", data={"action_id": "ZZ", "budget": "10000"}).status_code == 400  # not on the plan
+    client.post(f"/actions/{aid}/done")
+    today = date.today().isoformat()
+    csv_text = client.get("/export").data.decode()
+    row = next(csv.DictReader(io.StringIO(csv_text)))
+    assert row["committed_actions"] == f"{aid}@{today}"
+    assert row["done_actions"] == f"{aid}@{today}"
+    assert "return_code" not in csv_text and "GL-" not in csv_text       # the code is never exported
+    client.post(f"/actions/{aid}/undo")
+    assert next(csv.DictReader(io.StringIO(client.get("/export").data.decode())))["done_actions"] == ""
+
+
+def test_first_done_mark_celebrates_once(client):
+    to_results(client)
+    aid = first_plan_action(client)
+    client.post("/commit", data={"action_id": aid, "budget": "10000"})
+    client.post(f"/actions/{aid}/done")
+    assert 'class="celebrate"' in client.get("/actions").data.decode()
+    assert 'class="celebrate"' not in client.get("/actions").data.decode()   # one moment, not on every visit
+
+
+def test_levels_compute_correctly():
+    assert engage.level(0)["name"] == "Seedling"
+    assert engage.level(99.9)["name"] == "Seedling"
+    assert engage.level(100)["name"] == "Sapling"
+    lv = engage.level(150)
+    assert lv["next"] == "Tree" and lv["to_next"] == 150 and lv["progress"] == pytest.approx(0.25)
+    assert engage.level(300)["name"] == "Tree"
+    assert engage.level(700)["name"] == "Grove" and engage.level(5000)["next"] is None
+    items = [{"action_id": "E1", "saving_kg": 120, "done_date": "2026-01-01"},
+             {"action_id": "T5", "saving_kg": 80, "done_date": None}]          # committed, not done
+    assert engage.yearly_saving(items) == 120                                 # only done actions count
+    assert engage.saved_so_far(items, today=date(2026, 1, 1)) == 0
+    assert engage.saved_so_far(items, today=date(2027, 1, 1)) == pytest.approx(120)
+
+
+def test_streak_forgives_one_missed_day():
+    d = date(2026, 12, 1)
+
+    def mk(*offsets):
+        return [{"action_id": f"X{i}", "saving_kg": 1, "done_date": (d + timedelta(o)).isoformat()}
+                for i, o in enumerate(offsets)]
+    assert engage.streak(mk(0, 2, 3), today=d + timedelta(3)) == {"current": 3, "best": 3}  # Mon, Wed, Thu
+    assert engage.streak(mk(0, 3), today=d + timedelta(3))["best"] == 1                     # two days off: new run
+    assert engage.streak(mk(0, 1, 2), today=d + timedelta(5))["current"] == 0               # ended, no penalty
+    topics = {"X0": "energy", "X1": "energy", "X2": "water"}
+    earned = {b["id"] for b in engage.badges(mk(0, 1, 2), topics, today=d + timedelta(9)) if b["earned"]}
+    assert earned == {"first", "topic-energy", "topic-water", "streak"}       # badges stay earned
+
+
+def test_leaderboard_is_aggregate_and_hides_small_wards():
+    progress = {1: {"people": 3, "committed": 6, "done": 3}, 2: {"people": 2, "committed": 4, "done": 4},
+                3: {"people": 5, "committed": 5, "done": 4}}
+    ranked, too_few = wards.leaderboard(progress)
+    assert [r["ward"] for r in ranked] == [3, 1]              # share 0.8, then 0.5
+    assert too_few == [2]                                     # fewer than 3 people: not shown
+    assert set(ranked[0]) == {"ward", "share", "done", "committed", "people"}   # no per-person fields
+
+
+def test_community_map_and_about_pages(client):
+    html = client.get("/community?ward=4").data.decode()
+    assert len(re.findall(r'class="hex[ "]', html)) == 12 and "Ward 4" in html   # 12 ward links
+    assert "No ward has enough participants yet" in html
+    about = client.get("/about")
+    assert about.status_code == 200 and "Tested on 2,000 simulated households" in about.data.decode()
+    assert client.get("/figure/fig_strategy_comparison.png").status_code == 200
+    assert client.get("/figure/fig_ablation.png").status_code == 404           # only the two whitelisted
+    assert client.get("/figure/..%2F..%2Fresults%2Fexp2_summary.json").status_code == 404
+
+
+def test_results_page_has_whatif_and_budget_switch(client):
+    to_results(client)
+    html = client.get("/results").data.decode()
+    assert "Your carbon bill" in html and 'class="whatif"' in html and 'class="segmented"' in html
+    assert "js/results.js" in html
+    assert 'aria-current="true">Rs 10,000' in html
+    assert 'aria-current="true">No limit' in client.get("/results?budget=none").data.decode()
+
+
+def test_wizard_never_gets_solar_and_my_actions_house_follows_done_marks(client):
+    to_results(client)
+    aid = first_plan_action(client)
+    client.post("/commit", data={"action_id": aid, "budget": "10000"})
+    assert 'data-actions=""' in client.get("/actions").data.decode()          # committed is not done
+    client.post(f"/actions/{aid}/done")
+    assert f'data-actions="{aid} plants"' in client.get("/actions").data.decode()

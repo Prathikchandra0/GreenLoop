@@ -11,7 +11,8 @@
 </head>
 <body>
   {% include "_icons.html" %}
-  {% set nav = [("consent", "Start"), ("profile", "Profile"), ("quiz", "Quiz"), ("results", "Results"), ("community", "Community")] %}
+  {% set nav = [("consent", "Start"), ("profile", "Profile"), ("quiz", "Quiz"), ("results", "Results"),
+                ("actions", "My actions"), ("community", "Community"), ("about", "How it works")] %}
   <header class="top">
     <div class="top-inner">
       <a class="brand" href="{{ url_for('consent') }}"><svg aria-hidden="true"><use href="#i-logo"/></svg>GreenLoop</a>

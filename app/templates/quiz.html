@@ -1,33 +1,95 @@
 {% extends "base.html" %}
 {% block title %}Quiz{% endblock %}
+{#
+  QUIZ — one flip card per question (SPEC §14)
+  The FRONT holds the question and four big options. After "Check my answer"
+  the server returns the same card with `feedback`; the card then turns over
+  (CSS animation) to the BACK: right/missed, every option marked, and why.
+  Without CSS 3D or with reduced motion, the back is simply shown.
+#}
+{% set topic_icon = {"energy": "i-bolt", "transport": "i-bus", "waste": "i-bins", "water": "i-drop", "consumption": "i-bag"} %}
 {% block content %}
-<h1>Quick quiz <small>question {{ n }} of {{ total }}</small></h1>
-<progress max="{{ total }}" value="{{ n - (0 if feedback else 1) }}"></progress>
-<section class="card">
-  <p class="topic">{{ q.topic|capitalize }} · {{ q.difficulty }}</p>
-  <h2>{{ q.text }}</h2>
-  {% if not feedback %}
-    <form method="post">
-      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-      {% for opt in q.options %}
-        <label class="option"><input type="radio" name="choice" value="{{ loop.index0 }}"> {{ opt }}</label>
-      {% endfor %}
-      <button type="submit">Check my answer</button>
-    </form>
-  {% else %}
-    <ul class="answers">
-      {% for opt in q.options %}
-        <li class="{% if loop.index0 == q.answer_index %}right{% elif loop.index0 == feedback.choice %}wrong{% endif %}">
-          {{ opt }}
-          {% if loop.index0 == q.answer_index %} — correct answer{% elif loop.index0 == feedback.choice %} — your answer{% endif %}
-        </li>
-      {% endfor %}
-    </ul>
-    <p class="verdict {{ 'right' if feedback.correct else 'wrong' }}">
-      {{ "Correct!" if feedback.correct else "Not quite." }}</p>
-    <p class="explanation"><strong>Why:</strong> {{ q.explanation }}</p>
-    <a class="button" href="{{ url_for('results') if last else url_for('quiz') }}">
-      {{ "See my results" if last else "Next question" }}</a>
-  {% endif %}
-</section>
+<div class="quiz-wrap">
+  <header class="quiz-head">
+    <p class="quiz-count">Question <b>{{ n }}</b> of {{ total }}</p>
+    <div class="progress" aria-hidden="true"><span style="width: {{ ((n - (0 if feedback else 1)) / total * 100)|round(1) }}%"></span></div>
+  </header>
+
+  <div class="flip{{ ' flipped' if feedback }}">
+    <div class="flip-inner">
+      {# ---------------- FRONT: the question ---------------- #}
+      <section class="card face front" {% if feedback %}aria-hidden="true"{% endif %}>
+        <p class="chips">
+          <span class="chip topic"><svg aria-hidden="true"><use href="#{{ topic_icon[q.topic] }}"/></svg>{{ topic_label }}</span>
+          <span class="chip">{{ q.difficulty|capitalize }}</span>
+          {% if linked %}<span class="chip linked" title="This question is about an action that fits your home">
+            <svg aria-hidden="true"><use href="#i-target"/></svg>About your home</span>{% endif %}
+        </p>
+        <h1 class="q-text">{{ q.text }}</h1>
+        {% if not feedback %}
+        <form method="post" class="options">
+          {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+          <fieldset>
+            <legend class="visually-hidden">Choose one answer</legend>
+            {% for opt in q.options %}
+            <label class="option">
+              <input type="radio" name="choice" value="{{ loop.index0 }}" required>
+              <span class="letter" aria-hidden="true">{{ "ABCD"[loop.index0] }}</span>
+              <span class="opt-text">{{ opt }}</span>
+            </label>
+            {% endfor %}
+          </fieldset>
+          <button type="submit">Check my answer</button>
+        </form>
+        {% else %}
+        <ul class="options static">
+          {% for opt in q.options %}
+          <li class="option{{ ' picked' if loop.index0 == feedback.choice }}">
+            <span class="letter">{{ "ABCD"[loop.index0] }}</span><span class="opt-text">{{ opt }}</span></li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </section>
+
+      {# ---------------- BACK: the answer and why ---------------- #}
+      {% if feedback %}
+      <section class="card face back" aria-labelledby="verdict">
+        <h1 id="verdict" class="verdict {{ 'right' if feedback.correct else 'missed' }}" tabindex="-1">
+          <svg aria-hidden="true"><use href="#{{ 'i-check' if feedback.correct else 'i-book' }}"/></svg>
+          {{ "You got it." if feedback.correct else "Good one to learn." }}
+        </h1>
+        <p class="q-text small-q">{{ q.text }}</p>
+        <ul class="answers">
+          {% for opt in q.options %}
+          <li class="{% if loop.index0 == q.answer_index %}right{% elif loop.index0 == feedback.choice %}wrong{% endif %}">
+            <span class="letter">{{ "ABCD"[loop.index0] }}</span>
+            <span class="opt-text">{{ opt }}
+              {% if loop.index0 == q.answer_index %}<b class="tag">Correct answer</b>{% elif loop.index0 == feedback.choice %}<b class="tag">Your answer</b>{% endif %}</span>
+          </li>
+          {% endfor %}
+        </ul>
+        <div class="explanation">
+          <h2 class="h3">Why</h2>
+          <p>{{ q.explanation }}</p>
+          {% if linked %}<p class="small">This helps with an action that fits your home: <b>{{ linked|join(", ") }}</b>.</p>{% endif %}
+        </div>
+        {# Learning streak: shown only when it is good news, never as pressure #}
+        {% if feedback.correct and run >= 2 %}
+          <p class="chip streak"><svg aria-hidden="true"><use href="#i-sprout"/></svg>{{ run }} right in a row</p>
+        {% endif %}
+        <a class="button next" href="{{ url_for('results') if last else url_for('quiz') }}">
+          {{ "See my plan" if last else "Next question" }}<svg aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+      </section>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+{% if feedback %}
+<script>
+  // Move keyboard and screen-reader focus to the result once the card has turned.
+  document.getElementById("verdict").focus({ preventScroll: true });
+</script>
+{% endif %}
 {% endblock %}

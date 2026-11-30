@@ -21,6 +21,63 @@
 - [ ] In Green et al. Table A4 the printed TOTAL is about 3–10% lower than the sum of the stage columns for most food groups. Check whether this comes from our text extraction or from the table itself.
 - [ ] Replace every remaining `verify: true` entry in `config/factors.yaml` with a checked primary source, or say in the paper that it is unverified.
 
+## App redesign — phase 2 (2026-11-30) — awaiting user review
+
+**Scope.** `greenloop/`, `config/`, `results/` and `paper/` are unchanged, and `results/` is byte-identical (sha256-checked). In `experiments/`, only `make_figures.py` changed, as the user asked: its PDFs are now written with `metadata={"CreationDate": None}`. Regenerated figures are byte-identical from run to run.
+
+**Phase-1 polish.**
+- People now stand beside the house: between the bins and the wall, and between the wall and the vehicle. People 7 and 8 are drawn as children.
+- The compost bin sits next to the bins.
+- On phones, the house runs full width and is cropped from the top only. The meter lies on its side underneath, so the two cards are balanced.
+
+**New pages.**
+- **Quiz:** flip cards with big lettered options. The back shows right/missed, the correct answer, why, and the linked action. A gentle "N right in a row" appears only after a right answer.
+- **Personalised selection:** linked questions are preferred, with a random fallback. See SPEC §14.
+- **Results:**
+  - "Your carbon bill", itemised with quantity × rate = kg, plus per person and the city average;
+  - knowledge bars;
+  - plan cards with the paper-vs-likely bar, cost, effort, why, and the quiz link;
+  - a Rs 10,000 / No limit segmented control;
+  - "Try it on my house", where the house, meter and bill total change with a per-domain cap;
+  - Commit;
+  - the "biggest saving on paper" comparison with the same bars.
+- **My actions:**
+  - Mark as done, Undo and Remove;
+  - CO₂ saved so far;
+  - levels: Seedling, Sapling, Tree, Grove;
+  - badges: first step, each topic, 3-day streak with a grace day;
+  - the house grows trees with the level;
+  - one celebration, on the first done-mark;
+  - the return code is shown once.
+- **`/resume`:** continue with the return code.
+- **Community:** a keyboard-accessible hex map with ward links, a ward panel, and a ward leaderboard. The leaderboard is aggregate only and hides wards with fewer than 3 participants.
+- **`/about`:** a 4-step pipeline and the two paper figures, with lines that read their numbers from `results/exp2_summary.json`.
+
+**Data.**
+- A new `commitments` table stores dates only.
+- `/export` adds `committed_actions` and `done_actions` (`ID@date`). The return code is never exported.
+- The consent text now says that commitments and done-marks are recorded anonymously.
+
+**Other.**
+- `python -m app --db PATH`. The preview now uses `app/data/demo.db`, so demo runs stay out of `pilot.db`.
+- SPEC §14 phase-2 notes, including the ethics note for the students.
+
+**Tests:** 161 pass. New tests cover:
+- quiz personalisation and its fallback;
+- the bill adding up to footprint.py;
+- return-code resume;
+- commit rules;
+- done-marks in the export with dates;
+- the celebration showing once;
+- levels;
+- the streak grace day and badges;
+- leaderboard privacy;
+- community and about pages, with the figure whitelist;
+- results what-if and budget switch;
+- the My actions house following done-marks.
+
+**Screenshots:** `docs/design/phase2/`, 31 files at 1280 and 390.
+
 ## App redesign — phase 1 review fixes (2026-11-30) — awaiting user approval
 
 Protected folders and every file in `results/` were sha256-checked after this round: there were no changes (23 + 43 files). **149 tests pass.**

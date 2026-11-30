@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+{% block title %}My actions{% endblock %}
+{#
+  MY ACTIONS — the engagement loop (SPEC §14), healthy engagement only:
+    * progress comes ONLY from actions marked done (self-reported);
+    * nothing is ever lost, there are no warnings, timers or reminders;
+    * one celebration, the first time an action is marked done.
+  Level, badges and streak come from app/engage.py.
+#}
+{% set topic_icon = {"energy": "i-bolt", "transport": "i-bus", "waste": "i-bins", "water": "i-drop", "consumption": "i-bag"} %}
+{% set level_icon = {"Seedling": "i-sprout", "Sapling": "i-sprout", "Tree": "i-tree", "Grove": "i-tree"} %}
+{% block content %}
+{% if celebrate %}
+<div class="celebrate" role="status">
+  {# Decorative leaves drift up once; with reduced motion they simply are not shown #}
+  <div class="leaves-burst" aria-hidden="true">{% for i in range(10) %}<i style="--i: {{ i }}"></i>{% endfor %}</div>
+  <p><svg aria-hidden="true"><use href="#i-sprout"/></svg><span><b>Your first action is done.</b> That is a real step for your home.</span></p>
+</div>
+{% endif %}
+
+<h1>My actions</h1>
+{# Return code: shown in full once, then behind a button. No names, phones or emails. #}
+{% if show_code %}
+<section class="card code-card" aria-labelledby="code-title">
+  <h2 id="code-title" class="h3"><svg aria-hidden="true"><use href="#i-key"/></svg>Save this code to continue later</h2>
+  <p class="return-code">{{ code }}</p>
+  <p class="small">Write it down or take a photo. On another day, open <b>Continue with your return code</b> on the
+    start page and type it in. It is the only way back to your plan, because we never ask who you are.</p>
+</section>
+{% else %}
+<details class="code-details"><summary><svg aria-hidden="true"><use href="#i-key"/></svg>Show my return code</summary>
+  <p class="return-code small-code">{{ code }}</p></details>
+{% endif %}
+
+
+<div class="actions-layout">
+<div class="actions-main">
+
+  {% if not items %}
+  <section class="card empty">
+    <h2 class="h3">Nothing here yet</h2>
+    <p>Pick an action from your plan and press <b>Commit to this</b>. It will appear here, ready to mark as done.</p>
+    <a class="button" href="{{ url_for('results') }}">Back to my plan</a>
+  </section>
+  {% else %}
+  <ul class="commit-list">
+    {% for c in items %}
+    <li class="card commit-item{{ ' done' if c.done_date }}" id="act-{{ c.action_id }}">
+      <div class="ci-head">
+        <span class="ci-icon" aria-hidden="true"><svg><use href="#{{ 'i-check' if c.done_date else topic_icon[c.topic] }}"/></svg></span>
+        <div>
+          <h2 class="h4">{{ c.name }}</h2>
+          <p class="small muted">{{ labels[c.topic] }} · saves about {{ c.saving_kg|kg }} kg a year ·
+            <span class="nowrap">committed {{ c.committed_date|day }}</span>{% if c.done_date %} ·
+            <span class="nowrap">done {{ c.done_date|day }}</span>{% endif %}</p>
+        </div>
+      </div>
+      <div class="ci-buttons">
+        {% if c.done_date %}
+          <span class="chip done-chip"><svg aria-hidden="true"><use href="#i-check"/></svg>Done</span>
+          <form method="post" action="{{ url_for('action_change', aid=c.action_id, what='undo') }}">
+            <button class="link-button" type="submit">Undo</button></form>
+        {% else %}
+          <form method="post" action="{{ url_for('action_change', aid=c.action_id, what='done') }}">
+            <button type="submit">Mark as done</button></form>
+          <form method="post" action="{{ url_for('action_change', aid=c.action_id, what='remove') }}">
+            <button class="link-button" type="submit">Remove</button></form>
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  <p><a href="{{ url_for('results') }}">Back to my plan</a> to commit to more.</p>
+  {% endif %}
+
+  <section class="card" aria-labelledby="badge-title">
+    <h2 id="badge-title" class="h3">Badges</h2>
+    <ul class="badges">
+      {% for b in badges %}
+      <li class="badge{{ ' earned' if b.earned }}">
+        <span class="b-icon" aria-hidden="true"><svg><use href="#{{ 'i-medal' if b.earned else 'i-hex' }}"/></svg></span>
+        <b>{{ b.name }}</b>
+        <span class="small">{{ "Earned" if b.earned else b.how }}</span>
+      </li>
+      {% endfor %}
+    </ul>
+    {% if streak.current >= 2 %}
+    <p class="chip streak"><svg aria-hidden="true"><use href="#i-calendar"/></svg>Active on {{ streak.current }} days close together</p>
+    {% endif %}
+    <p class="note">Streaks count days on which you marked something done. One day off in between is fine.</p>
+  </section>
+</div>
+
+<aside class="actions-side" aria-label="Your progress">
+  <div class="house-card">{% include "_house.html" %}</div>
+  <section class="card progress-card">
+    <p class="small muted">CO₂ saved so far</p>
+    <p class="so-far"><span class="num">{{ "{:,.1f}".format(so_far) }}</span> kg</p>
+    <p class="small">Your done actions save about <b>{{ yearly|kg }} kg a year</b>. “So far” grows each day from the
+      day you marked them done.</p>
+    <div class="level">
+      <p class="lv-name"><svg aria-hidden="true"><use href="#{{ level_icon[level.name] }}"/></svg>{{ level.name }}</p>
+      <ol class="lv-steps" aria-label="Levels">
+        {% for name, lo in levels %}
+        <li class="{{ 'reached' if loop.index0 <= level.index }}"{% if loop.index0 == level.index %} aria-current="step"{% endif %}>
+          {{ name }}<span class="small">{{ lo }}+ kg/yr</span></li>
+        {% endfor %}
+      </ol>
+      {% if level.next %}
+      <div class="lv-bar" aria-hidden="true"><i style="width: {{ (level.progress * 100)|round(1) }}%"></i></div>
+      <p class="small">{{ level.to_next|kg }} kg a year more to reach {{ level.next }}.</p>
+      {% else %}
+      <p class="small">The top level. Thank you.</p>
+      {% endif %}
+    </div>
+  </section>
+</aside>
+</div>
+{% endblock %}

@@ -1,83 +1,205 @@
 {% extends "base.html" %}
-{% block title %}Results{% endblock %}
+{% block title %}Your plan{% endblock %}
+{#
+  RESULTS (SPEC §14)
+    1. Your carbon bill      itemised like an electricity bill (quantity x rate = kg)
+    2. Your knowledge        one bar per quiz topic
+    3. Your plan             plan cards with the paper-vs-likely bar, budget switch,
+                             "Try it" (what-if) and "Commit"
+    4. Comparison            what a "biggest saving on paper" app would pick
+  The house and meter in the side panel show the what-if (results.js). Every
+  number on this page comes from the server; results.js only adds and subtracts.
+#}
+{% set topic_icon = {"energy": "i-bolt", "transport": "i-bus", "waste": "i-bins", "water": "i-drop", "consumption": "i-bag"} %}
+{% macro bars(paper, likely, scale) -%}
+  {# Hollow bar = saving on paper; turmeric fill = expected (paper x chance) #}
+  <div class="pl-bar" aria-hidden="true">
+    <span class="paper" style="width: {{ (paper / scale * 100)|round(1) }}%"></span>
+    <span class="likely" style="width: {{ (likely / scale * 100)|round(1) }}%"></span>
+  </div>
+{%- endmacro %}
 {% block content %}
-<h1>Your results</h1>
+<div class="results-layout">
+<div class="results-main">
 
-<section class="card">
-  <h2>Your household's carbon footprint</h2>
-  <p class="big">{{ "{:,.0f}".format(fp.total) }} kg CO2e per year
-    <small>({{ "{:,.0f}".format(per_capita) }} kg per person)</small></p>
-  {{ fp_chart }}
-  <p class="note">Estimates from published Indian emission factors; cooking fuel is counted inside the diet figure.</p>
-</section>
+  <h1>Your plan</h1>
+  <p class="lead">Here is what your household emits, what you already know, and five steps that fit you.</p>
 
-<section class="card">
-  <h2>Your knowledge by topic</h2>
-  <p>You answered {{ n_correct }} of {{ total }} questions correctly.</p>
-  {{ k_chart }}
-  <p class="note">Score = (correct + 1) / (questions + 2) per topic, so 3 questions give 20%, 40%, 60% or 80%.</p>
-</section>
+  {# ======================= 1. CARBON BILL ======================= #}
+  <section class="card bill" aria-labelledby="bill-title">
+    <header class="bill-head">
+      <div>
+        <h2 id="bill-title" class="h3"><svg aria-hidden="true"><use href="#i-receipt"/></svg>Your carbon bill</h2>
+        <p class="small">One year · {{ hh.household_size }} {{ "person" if hh.household_size == 1 else "people" }} ·
+          Indian emission factors</p>
+      </div>
+      <p class="bill-total"><span class="num">{{ fp.total|kg }}</span> kg CO₂e a year</p>
+    </header>
+    <div class="table-scroll">
+    <table class="bill-table">
+      <caption class="visually-hidden">Itemised carbon footprint: quantity times rate gives kilograms of CO2e</caption>
+      <thead><tr><th scope="col">Item</th><th scope="col" class="n">Quantity</th>
+        <th scope="col" class="n">Rate</th><th scope="col" class="n">kg CO₂e</th></tr></thead>
+      <tbody>
+      {% for line in bill %}
+        <tr>
+          <th scope="row">{{ line.item }}</th>
+          <td class="n">{{ "{:,.0f}".format(line.quantity) }} <span class="unit">{{ line.unit }}</span></td>
+          <td class="n">{{ "%.3g"|format(line.rate) }} <span class="unit">{{ line.rate_unit }}</span></td>
+          <td class="n kg">{{ line.kg|kg }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+      <tfoot>
+        <tr><th scope="row" colspan="3">Total for your household</th><td class="n kg">{{ fp.total|kg }}</td></tr>
+        <tr class="pp"><th scope="row" colspan="3">Per person</th><td class="n kg">{{ per_person|kg }}</td></tr>
+      </tfoot>
+    </table>
+    </div>
+    {% if city_per_person %}
+    {% set top = [per_person, city_per_person]|max %}
+    <div class="vs-city">
+      <p class="small"><b>Per person compared with the simulated city average</b></p>
+      <div class="vs-row"><span>You</span><span class="vs-bar"><i class="{{ 'high' if per_person > city_per_person else 'low' }}" style="width: {{ (per_person / top * 100)|round(1) }}%"></i></span><b>{{ per_person|kg }}</b></div>
+      <div class="vs-row"><span>City</span><span class="vs-bar"><i class="city" style="width: {{ (city_per_person / top * 100)|round(1) }}%"></i></span><b>{{ city_per_person|kg }}</b></div>
+    </div>
+    {% endif %}
+    <p class="note">Cooking fuel is counted inside the food line. Waste uses an effective rate after composting
+      and recycling. The city average comes from our simulation of 2,000 households.</p>
+  </section>
 
-<section class="card">
-  <h2>Your 5-action plan</h2>
-  <p>Budget for the whole plan:
-    <a class="pill {{ 'on' if budget == '10000' }}" href="{{ url_for('results', budget='10000') }}">Rs 10,000</a>
-    <a class="pill {{ 'on' if budget == 'none' }}" href="{{ url_for('results', budget='none') }}">No limit</a>
-  </p>
-  <p class="note">Switch the budget to see how the plan changes. In our study, removing the budget made the
-    "biggest saving on paper" approach recommend expensive actions people rarely take up.</p>
+  {# ======================= 2. KNOWLEDGE ======================= #}
+  <section class="card" aria-labelledby="k-title">
+    <h2 id="k-title" class="h3">What you already know</h2>
+    <p>You answered <b>{{ n_correct }} of {{ total }}</b> questions correctly.</p>
+    <ul class="kbars">
+      {% for t in topics %}
+      <li><span class="k-label"><svg aria-hidden="true"><use href="#{{ topic_icon[t] }}"/></svg>{{ labels[t] }}</span>
+        <span class="k-bar"><i style="width: {{ (scores[t] * 100)|round(1) }}%"></i></span>
+        <b>{{ (scores[t] * 100)|round|int }}%</b></li>
+      {% endfor %}
+    </ul>
+    <p class="note">Score per topic = (right answers + 1) / (questions + 2), so 3 questions give 20, 40, 60 or 80%.
+      Your plan leans on topics you know well, because knowing how helps people follow through.</p>
+  </section>
 
-  {% if out.plan %}
-  <ol class="plan">
-    {% for a in out.plan %}
-      <li>
-        <h3>{{ a.name }} <span class="tag">{{ a.topic }}</span></h3>
+  {# ======================= 3. PLAN ======================= #}
+  <section aria-labelledby="plan-title" class="plan-section">
+    <div class="plan-head">
+      <h2 id="plan-title">Your five steps</h2>
+      <nav class="segmented" aria-label="Budget for the whole plan">
+        <a href="{{ url_for('results', budget='10000') }}" {% if budget == '10000' %}aria-current="true"{% endif %}>Rs 10,000</a>
+        <a href="{{ url_for('results', budget='none') }}" {% if budget == 'none' %}aria-current="true"{% endif %}>No limit</a>
+      </nav>
+    </div>
+    <p class="legend small">
+      <span class="nowrap"><span class="key paper"></span>Saving on paper</span>
+      <span class="nowrap"><span class="key likely"></span>Likely saving (paper × chance you do it)</span>
+    </p>
+
+    {% if out.plan %}
+    <ol class="plan-cards">
+      {% for a in out.plan %}
+      <li class="card plan-card" id="card-{{ a.id }}" data-action="{{ a.id }}" data-saving="{{ a.saving_kg|round(2) }}"
+          data-domain="{{ a.domain }}">
+        <div class="pc-top">
+          <span class="rank" aria-hidden="true">{{ loop.index }}</span>
+          <div>
+            <h3>{{ a.name }}</h3>
+            <p class="chips"><span class="chip topic"><svg aria-hidden="true"><use href="#{{ topic_icon[a.topic] }}"/></svg>{{ labels[a.topic] }}</span>
+              <span class="chip">{% if a.cost_inr == 0 %}Free{% else %}<svg aria-hidden="true"><use href="#i-rupee"/></svg>{{ a.cost_inr|inr }}{% endif %}</span>
+              <span class="chip" title="Effort from 1 (very easy) to 5 (a big job)">Effort {{ a.effort }} of 5</span></p>
+          </div>
+        </div>
         <p>{{ a.description }}</p>
-        <p class="reason">{{ a.reason }}</p>
-        <table class="terms">
-          <tr><th>CO2 saved</th><th>Chance you do it</th><th>Knowledge readiness</th><th>GreenLoop score</th></tr>
-          <tr><td>{{ "%.0f"|format(a.saving_kg) }} kg/yr</td><td>{{ "%.0f"|format(a.p_adopt * 100) }}%</td>
-              <td>x{{ "%.2f"|format(a.readiness) }}</td><td>{{ "%.1f"|format(a.score) }}</td></tr>
-        </table>
-        <p class="small">Cost about {{ a.cost_inr|inr }} · effort {{ a.effort }}/5 ·
-          how the saving is worked out: {{ a.formula }}</p>
+        {{ bars(a.saving_kg, a.saving_kg * a.p_adopt, bar_scale) }}
+        <p class="pl-numbers"><span>On paper <b>{{ a.saving_kg|kg }} kg</b> a year</span>
+          <span class="likely-text">Likely <b>{{ (a.saving_kg * a.p_adopt)|kg }} kg</b> · {{ (a.p_adopt * 100)|round|int }}% chance</span></p>
+        <p class="why"><b>Why this one:</b> {{ a.reason }}</p>
+        {% if a.quiz %}
+        <details class="from-quiz">
+          <summary>From your quiz: {{ "you got this one right" if a.quiz.correct else "worth a second look" }}</summary>
+          <p class="small"><b>{{ a.quiz.text }}</b></p>
+          <p class="small">{{ a.quiz.explanation }}</p>
+        </details>
+        {% endif %}
+        <div class="pc-actions">
+          <label class="try"><input type="checkbox" class="whatif" value="{{ a.id }}"> Try it on my house</label>
+          {% if a.id in committed %}
+            <a class="button secondary" href="{{ url_for('actions', _anchor='act-' ~ a.id) }}">
+              <svg aria-hidden="true"><use href="#i-check"/></svg>Committed · see it</a>
+          {% else %}
+          <form method="post" action="{{ url_for('commit') }}">
+            <input type="hidden" name="action_id" value="{{ a.id }}"><input type="hidden" name="budget" value="{{ budget }}">
+            <button type="submit">Commit to this</button>
+          </form>
+          {% endif %}
+        </div>
+        <p class="small muted">How the saving is worked out: {{ a.formula }}</p>
       </li>
-    {% endfor %}
-  </ol>
-  {% else %}
-    <p>No action fits your answers and this budget.</p>
+      {% endfor %}
+    </ol>
+    {% else %}
+      <p class="card">No action fits your answers and this budget. Try “No limit”.</p>
+    {% endif %}
+    <p class="note"><b>Please note:</b> the “chance you do it” figures come from a model trained on
+      <b>simulated data</b>, not on real people. Treat them as rough guides.</p>
+  </section>
+
+  {# ======================= 4. COMPARISON ======================= #}
+  {% if out.compare %}
+  {% set g, m = out.compare.greenloop, out.compare.max_saving %}
+  {% set cscale = [g.paper_kg, m.paper_kg, 1]|max %}
+  <section class="card compare" aria-labelledby="cmp-title">
+    <h2 id="cmp-title" class="h3">What a “biggest saving on paper” app would pick</h2>
+    <p class="small">Same budget and limits, but ranked only by CO₂ saved on paper.</p>
+    <div class="cmp-grid">
+      {% for label, p in [("Your GreenLoop plan", g), ("Biggest saving on paper", m)] %}
+      <div class="cmp-col">
+        <h3 class="h4">{{ label }}</h3>
+        {{ bars(p.paper_kg, p.expected_kg, cscale) }}
+        <p class="pl-numbers"><span>On paper <b>{{ p.paper_kg|kg }} kg</b></span>
+          <span class="likely-text">Likely <b>{{ p.expected_kg|kg }} kg</b></span></p>
+        <p class="small">{{ p.names|join(" · ") }}</p>
+      </div>
+      {% endfor %}
+    </div>
+    <p class="note">Totals are a year, for your household. These are <b>estimates based on simulated data</b>.
+      When both apps pick the same actions, the bars match.</p>
+  </section>
   {% endif %}
-  <p class="note"><strong>Please note:</strong> the "chance you do it" figures come from a model trained on
-    <strong>simulated data</strong>, not on real people. Treat them as rough guides.</p>
-</section>
 
-{% if out.compare %}
-<section class="card">
-  <h2>What a "biggest saving on paper" app would recommend</h2>
-  <p class="note">Same budget and limits, but ranked only by CO2 saved on paper.
-    Totals are <strong>estimates based on simulated data</strong>.</p>
-  <table class="terms compare">
-    <tr><th></th><th>GreenLoop plan</th><th>Biggest-saving plan</th></tr>
-    <tr><th>Actions</th>
-        <td>{{ out.compare.greenloop.names|join(", ") }}</td>
-        <td>{{ out.compare.max_saving.names|join(", ") }}</td></tr>
-    <tr><th>Total saving on paper</th>
-        <td>{{ "{:,.0f}".format(out.compare.greenloop.paper_kg) }} kg/yr</td>
-        <td>{{ "{:,.0f}".format(out.compare.max_saving.paper_kg) }} kg/yr</td></tr>
-    <tr><th>Expected saving<br><small>sum of saving x chance you do it</small></th>
-        <td><strong>{{ "{:,.0f}".format(out.compare.greenloop.expected_kg) }} kg/yr</strong></td>
-        <td><strong>{{ "{:,.0f}".format(out.compare.max_saving.expected_kg) }} kg/yr</strong></td></tr>
-  </table>
-</section>
-{% endif %}
+  <section class="card" aria-labelledby="aw-title">
+    <h2 id="aw-title" class="h3">Also worth knowing</h2>
+    <p class="small">Good for the environment, but with no reliable CO₂ figure, so not part of the plan.</p>
+    <ul class="aware">
+      {% for a in out.awareness %}<li><b>{{ a.name }}</b> — {{ a.description }}</li>{% endfor %}
+    </ul>
+  </section>
 
-<section class="card">
-  <h2>Also worth knowing</h2>
-  <p class="note">These actions are good for the environment, but we have no reliable CO2 estimate for them,
-    so they are not part of the plan.</p>
-  <ul>
-    {% for a in out.awareness %}<li><strong>{{ a.name }}</strong> — {{ a.description }} <em>(no CO2 estimate)</em></li>{% endfor %}
-  </ul>
-</section>
-<p><a class="button" href="{{ url_for('community') }}">See your community</a></p>
+  <p class="cta-row">
+    <a class="button" href="{{ url_for('actions') }}">See my actions<svg aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+    <a class="button secondary" href="{{ url_for('community') }}">See your community</a>
+  </p>
+</div>
+
+{# ======================= SIDE: the house + meter show the what-if ======================= #}
+<aside class="results-side" aria-label="What-if: your home with the actions you try">
+  <div class="house-card">{% include "_house.html" %}</div>
+  {% set meter_value = per_person %}
+  {% set meter_basis = "From your answers." %}
+  {% set meter_explain = "Tick “Try it on my house” on a plan card to see the change." %}
+  {% include "_meter.html" %}
+  <div class="whatif-sum" id="whatif" data-total="{{ fp.total|round(2) }}" data-people="{{ hh.household_size }}"
+       data-domains='{{ {"electricity": fp.electricity, "transport": fp.transport, "diet": fp.diet, "waste": fp.waste, "water": fp.water}|tojson }}'
+       aria-live="polite" hidden>
+    <p>With the ticked actions your bill would be about <b id="whatif-total"></b> kg a year
+      (<b id="whatif-cut"></b> kg less).</p>
+  </div>
+</aside>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/meterlogic.js') }}"></script>
+<script src="{{ url_for('static', filename='js/results.js') }}"></script>
 {% endblock %}

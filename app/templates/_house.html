@@ -20,12 +20,13 @@
   Include with: {% set house = {...} %}{% include "_house.html" %}
 #}
 {% set h = house or {} %}
-<svg class="house{{ ' grey' if h.grey }}" viewBox="{{ h.viewbox or '0 0 480 340' }}" role="img" aria-labelledby="house-title house-desc"
+<svg class="house{{ ' grey' if h.grey }}" preserveAspectRatio="xMidYMax slice" viewBox="{{ h.viewbox or '0 0 480 340' }}" role="img" aria-labelledby="house-title house-desc"
      data-dwelling="{{ h.dwelling or 'independent' }}" data-ac="{{ h.ac or 'no' }}"
      data-light="{{ h.light or '' }}" data-vehicle="{{ h.vehicle or 'none' }}"
      data-people="{{ h.people or 3 }}" data-bins="{{ h.bins or 'mixed' }}"
      data-compost="{{ h.compost or 'no' }}" data-diet="{{ h.diet or '' }}"
-     data-actions="{{ h.actions or '' }}" data-clouds="{{ h.clouds or '' }}">
+     data-actions="{{ h.actions or '' }}" data-clouds="{{ h.clouds or '' }}"
+     data-level="{{ h.level or '' }}">
   <title id="house-title">Your home</title>
   <desc id="house-desc">An illustration of your home that changes as you answer: lights, air-conditioner,
     vehicle, bins and the people who live there. Actions you take later add solar panels, plants and more.</desc>
@@ -75,12 +76,19 @@
     .house .a-plants .leaves { transform: scaleY(0); transform-origin: bottom; transform-box: fill-box;
                                transition: transform .8s cubic-bezier(.2,.7,.2,1); }
     .house[data-actions~="plants"] .a-plants .leaves { transform: scaleY(1); }
+    /* Trees behind the house grow with the My actions level (sapling, tree, grove) */
+    .house .lv-tree { opacity: 0; transform: scale(.3); transform-origin: bottom; transform-box: fill-box;
+                      transition: opacity .6s ease, transform 1s cubic-bezier(.2,.7,.2,1); }
+    .house[data-level="sapling"] .tree-1 { opacity: 1; transform: scale(.6); }
+    .house[data-level="tree"] .tree-1, .house[data-level="grove"] .tree-1,
+    .house[data-level="grove"] .tree-2 { opacity: 1; transform: none; }
     /* CO2 clouds (welcome "before" state) */
     .house .co2 { opacity: 0; transition: opacity 1s ease, transform 1.2s ease; }
     .house[data-clouds="co2"] .co2 { opacity: 1; }
     .house:not([data-clouds="co2"]) .co2 { transform: translateY(-14px); }
     @media (prefers-reduced-motion: reduce) {
-      .house .layer, .house .glow, .house .person, .house .art, .house .co2, .house .a-plants .leaves { transition: none; }
+      .house .layer, .house .glow, .house .person, .house .art, .house .co2, .house .a-plants .leaves,
+      .house .lv-tree { transition: none; }
     }
   </style>
 
@@ -99,6 +107,18 @@
   <!-- ================= GROUND: one line at y = 290 ================= -->
   <rect x="0" y="290" width="480" height="50" fill="#E3F1EA"/>
   <path d="M0 290 H480" class="o"/>
+
+  <!-- ================= TREES (behind the house; grow with the level) ================= -->
+  <g class="lv-tree tree-1">
+    <rect x="108" y="200" width="9" height="90" fill="#8A5A00" class="s2"/>
+    <circle cx="112" cy="182" r="30" fill="#2E7D5B" class="s2"/>
+    <circle cx="96" cy="200" r="18" fill="#3C9A70" class="s2"/>
+  </g>
+  <g class="lv-tree tree-2">
+    <rect x="362" y="206" width="9" height="84" fill="#8A5A00" class="s2"/>
+    <circle cx="366" cy="190" r="26" fill="#3C9A70" class="s2"/>
+    <circle cx="382" cy="206" r="15" fill="#2E7D5B" class="s2"/>
+  </g>
 
   <!-- ================= INDEPENDENT HOUSE (x 150-330) ================= -->
   <g class="layer v-house">
@@ -183,18 +203,19 @@
   </g>
 
   <!-- ================= BINS + COMPOST (left, on the ground) ================= -->
+  <!-- Layout of the ground, left to right: compost | bins | people | WALL | people | vehicle -->
+  <g class="layer l-compost">
+    <rect x="6" y="268" width="24" height="22" rx="4" fill="#8A5A00" class="o"/>
+    <path d="M11 268 c1-8 13-8 14 0" fill="#2E7D5B" class="s2"/>
+  </g>
   <g class="layer bin-mixed">
-    <rect x="34" y="256" width="32" height="34" rx="4" fill="#9AA6B8" class="o"/>
-    <path d="M30 256 H70" class="o"/>
+    <rect x="48" y="258" width="30" height="32" rx="4" fill="#9AA6B8" class="o"/>
+    <path d="M44 258 H82" class="o"/>
   </g>
   <g class="layer bin-seg">
-    <rect x="20" y="256" width="30" height="34" rx="4" fill="#2E7D5B" class="o"/>
-    <rect x="56" y="256" width="30" height="34" rx="4" fill="#4F7FB8" class="o"/>
-    <path d="M28 270 h14 M64 270 h14" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
-  </g>
-  <g class="layer l-compost">
-    <rect x="92" y="266" width="30" height="24" rx="4" fill="#8A5A00" class="o"/>
-    <path d="M100 266 c1-9 13-9 14 0" fill="#2E7D5B" class="s2"/>
+    <rect x="34" y="258" width="26" height="32" rx="4" fill="#2E7D5B" class="o"/>
+    <rect x="64" y="258" width="26" height="32" rx="4" fill="#4F7FB8" class="o"/>
+    <path d="M41 272 h12 M71 272 h12" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
   </g>
 
   <!-- ================= VEHICLE (right, on the ground) ================= -->
@@ -233,16 +254,24 @@
   </g>
 
   <!-- ================= PEOPLE: human scale, standing on the ground ================= -->
-  <!-- Door is 64 tall; an adult figure is ~50. Positions fill outward from the door. -->
+  <!-- People stand BESIDE the house, never in front of the windows: adults alternate
+       left (between the bins and the wall) and right (between the wall and the vehicle).
+       Figures 7 and 8 are children, standing in front of the adults.
+       The door is 64 tall; an adult is ~50, a child ~34. -->
   <g class="people">
-    {% set px = [196, 174, 284, 306, 152, 328, 350, 372] %}
+    {% set px = [140, 342, 122, 360, 104, 378, 131, 351] %}
     {% set skin = ['8A5A00','5A3A1E','B07A4A','6B4423','8A5A00','5A3A1E','B07A4A','6B4423'] %}
     {% set cloth = ['2E7D5B','4F7FB8','E3A21A','7A5C99','4F7FB8','2E7D5B','E3A21A','7A5C99'] %}
     {% for i in range(8) %}
     <g class="person" transform="translate({{ px[i] }} 0)">
+      {% if i < 6 %}
       <circle cx="0" cy="248" r="7" fill="#{{ skin[i] }}"/>
       <path d="M-9 290 v-24 q0-8 9-8 q9 0 9 8 v24 z" fill="#{{ cloth[i] }}" class="s2"/>
       <path d="M0 278 V290" class="o2"/>
+      {% else %}
+      <circle cx="0" cy="262" r="5.5" fill="#{{ skin[i] }}"/>
+      <path d="M-7 290 v-16 q0-6 7-6 q7 0 7 6 v16 z" fill="#{{ cloth[i] }}" class="s2"/>
+      {% endif %}
     </g>
     {% endfor %}
   </g>

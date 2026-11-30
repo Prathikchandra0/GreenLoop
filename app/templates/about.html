@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block title %}How it works{% endblock %}
+{#
+  HOW IT WORKS — the pipeline in four steps and the two key paper figures.
+  The figure lines use numbers READ from results/exp2_summary.json, so they
+  always match the paper.
+#}
+{% block content %}
+<h1>How GreenLoop works</h1>
+<p class="lead">Most carbon apps suggest whatever saves the most CO₂ on paper. GreenLoop also asks how likely
+  you are to actually do it, and whether you know how.</p>
+
+<ol class="pipeline">
+  <li class="card"><span class="step-n">1</span><svg aria-hidden="true"><use href="#i-receipt"/></svg>
+    <h2 class="h4">Your footprint</h2><p class="small">Your answers × Indian emission factors give a yearly carbon bill.</p></li>
+  <li class="card"><span class="step-n">2</span><svg aria-hidden="true"><use href="#i-book"/></svg>
+    <h2 class="h4">What you know</h2><p class="small">A short quiz gives a knowledge score for each topic.</p></li>
+  <li class="card"><span class="step-n">3</span><svg aria-hidden="true"><use href="#i-target"/></svg>
+    <h2 class="h4">Chance you do it</h2><p class="small">A simple model estimates how likely a household like yours is to take each action.</p></li>
+  <li class="card"><span class="step-n">4</span><svg aria-hidden="true"><use href="#i-sprout"/></svg>
+    <h2 class="h4">Your plan</h2><p class="small">Score = CO₂ saved × chance you do it × knowledge readiness. The top five that fit your budget.</p></li>
+</ol>
+
+<p class="tested chip"><svg aria-hidden="true"><use href="#i-house"/></svg>Tested on {{ "{:,}".format(n_households or 2000) }} simulated households</p>
+
+<div class="figures">
+  <figure class="card">
+    <a href="{{ url_for('figure', name='fig_strategy_comparison.png') }}" title="Open the full-size figure">
+      <img src="{{ url_for('figure', name='fig_strategy_comparison.png') }}" alt="Bar chart: CO2 actually saved per household under four ways of choosing actions" loading="lazy"></a>
+    <figcaption>
+      {% if s %}With a Rs 10,000 budget, GreenLoop and the “biggest saving on paper” approach realised about the same
+      CO₂: {{ "%.1f"|format(s.greenloop.mean_realised_kg) }} and {{ "%.1f"|format(s.max_saving.mean_realised_kg) }} kg a year
+      per household (the difference was not statistically significant). Random picks realised {{ "%.1f"|format(s.random.mean_realised_kg) }} kg.
+      {% else %}How much CO₂ each way of choosing actions actually saved.{% endif %}
+    </figcaption>
+  </figure>
+  <figure class="card">
+    <a href="{{ url_for('figure', name='fig_theoretical_vs_realised.png') }}" title="Open the full-size figure">
+      <img src="{{ url_for('figure', name='fig_theoretical_vs_realised.png') }}" alt="Chart: saving on paper compared with saving realised for each strategy" loading="lazy"></a>
+    <figcaption>
+      {% if s %}Every approach realised only about a third of its saving on paper
+      (GreenLoop {{ "%.0f"|format(s.greenloop.realised_over_theoretical * 100) }}%), because people do not take up every action.
+      {% else %}Saving on paper compared with saving realised.{% endif %}
+    </figcaption>
+  </figure>
+</div>
+
+<section class="card" aria-labelledby="honest-title">
+  <h2 id="honest-title" class="h3">What to keep in mind</h2>
+  <ul>
+    <li>This is a <b>simulation study</b>: the households and their choices were generated from published Indian statistics, not observed.</li>
+    <li>The “chance you do it” model learned from simulated data. Treat its numbers as rough guides.</li>
+    <li>Done-marks in this app are self-reported. They help a small real pilot, nothing more.</li>
+  </ul>
+</section>
+{% endblock %}

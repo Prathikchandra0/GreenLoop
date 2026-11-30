@@ -1,22 +1,79 @@
 {% extends "base.html" %}
 {% block title %}Community{% endblock %}
+{#
+  COMMUNITY (SPEC §14)
+    * Hex ward map: each hexagon is a LINK (?ward=N), so it works by mouse,
+      touch and keyboard (Tab + Enter), with or without JavaScript.
+    * Ward panel: the selected ward's numbers from the simulation (exp5).
+    * Leaderboard: wards ranked by the share of committed actions marked done,
+      from REAL pilot participants, aggregate only. A ward appears only once at
+      least 3 participants there have committed, so no one can be singled out.
+#}
 {% block content %}
 <h1>Your community</h1>
-{% if svg %}
-<section class="card">
-  <p class="note">Simulated city of 2,000 households. The map layout is stylised — these are not real ward boundaries.</p>
-  <div class="map">{{ svg }}</div>
-</section>
-<section class="card">
-  <h2>Ward priorities</h2>
-  <p class="note">A ward's main problem is the area where it emits at least 1.10 times the city average per person.</p>
-  <ul class="priorities">
-    {% for line in lines %}
-      <li class="{{ 'mine' if my_ward is not none and line.startswith('Ward ' ~ my_ward ~ ':') }}">{{ line }}</li>
-    {% endfor %}
-  </ul>
-</section>
+<p class="lead">How the wards of our simulated city compare, and how pilot participants are doing together.</p>
+
+{% if not wards %}
+<p class="error">The ward data has not been generated yet. Run <code>python experiments/exp5_community.py</code> first.</p>
 {% else %}
-<p class="error">The ward map has not been generated yet. Run <code>python experiments/exp5_community.py</code> first.</p>
+<div class="community-layout">
+  <section class="card map-card" aria-labelledby="map-title">
+    <h2 id="map-title" class="h3"><svg aria-hidden="true"><use href="#i-hex"/></svg>Footprint per person, by ward</h2>
+    <svg class="hexmap" viewBox="0 0 {{ width }} {{ height }}" role="group" aria-label="Ward map. Choose a ward to see its details.">
+      {% for w in wards %}
+      <a href="{{ url_for('community', ward=w.id) }}#ward-panel" class="hex{{ ' sel' if selected and w.id == selected.id }}{{ ' mine' if w.id == my_ward }}"
+         aria-label="Ward {{ w.id }}{{ ', your ward' if w.id == my_ward }}: {{ w.kg|kg }} kg per person, {{ '%.2f'|format(w.ratio) }} times the city average"
+         {% if selected and w.id == selected.id %}aria-current="true"{% endif %}>
+        <polygon points="{{ w.points }}" fill="{{ w.fill }}"/>
+        <text x="{{ w.cx }}" y="{{ w.cy - 4 }}" text-anchor="middle" fill="{{ w.text }}" class="hx-id">{{ w.id }}</text>
+        <text x="{{ w.cx }}" y="{{ w.cy + 14 }}" text-anchor="middle" fill="{{ w.text }}" class="hx-kg">{{ "%.1f"|format(w.kg / 1000) }} t</text>
+        {% if w.id == my_ward %}<circle cx="{{ w.cx }}" cy="{{ w.cy - 30 }}" r="6" fill="#E3A21A" stroke="#1F2A52" stroke-width="2"/>{% endif %}
+      </a>
+      {% endfor %}
+    </svg>
+    <ul class="map-legend small" aria-label="Legend: per person compared with the city average">
+      {% for top, fill, text, label in steps %}<li><i style="background: {{ fill }}"></i>{{ label }}</li>{% endfor %}
+      {% if my_ward is not none %}<li><i class="dot"></i>Your ward</li>{% endif %}
+    </ul>
+    <p class="note">A simulated city of 2,000 households. The layout is stylised, not real ward boundaries.
+      t = tonnes of CO₂e per person a year.</p>
+  </section>
+
+  {% if selected %}
+  <section class="card ward-panel" id="ward-panel" aria-labelledby="ward-title" tabindex="-1">
+    <h2 id="ward-title" class="h3">Ward {{ selected.id }}{% if selected.id == my_ward %} <span class="chip mine-chip">Your ward</span>{% endif %}</h2>
+    <p class="small muted">{{ selected.households }} simulated households · {{ selected.archetype }}</p>
+    <dl class="ward-facts">
+      <div><dt>Per person</dt><dd><b>{{ selected.kg|kg }} kg</b> a year ({{ "%.2f"|format(selected.ratio) }}× city)</dd></div>
+      <div><dt>Main problem</dt><dd>{% if selected.problem_ratio %}<b>{{ selected.problem|capitalize }}</b>,
+        {{ "%.1f"|format(selected.problem_ratio) }}× the city average{% else %}No single area stands out{% endif %}</dd></div>
+      <div><dt>Topic to learn first</dt><dd>{{ topic_labels[selected.weakest_topic] }}</dd></div>
+      <div><dt>Most-recommended actions</dt>
+        <dd><ul>{% for a in selected.top_actions %}<li>{{ action_names[a] }}</li>{% endfor %}</ul></dd></div>
+    </dl>
+  </section>
+  {% endif %}
+</div>
+
+<section class="card" aria-labelledby="lb-title">
+  <h2 id="lb-title" class="h3">Wards following through</h2>
+  <p class="small">Share of committed actions that participants have marked as done, added up per ward.
+    No one is ranked as a person.</p>
+  {% if ranked %}
+  <ol class="leaderboard">
+    {% for r in ranked %}
+    <li class="{{ 'mine' if r.ward == my_ward }}">
+      <span class="lb-ward">Ward {{ r.ward }}{% if r.ward == my_ward %} · yours{% endif %}</span>
+      <span class="lb-bar" aria-hidden="true"><i style="width: {{ (r.share * 100)|round(1) }}%"></i></span>
+      <span class="lb-num"><b>{{ (r.share * 100)|round|int }}%</b> <span class="small muted">{{ r.done }} of {{ r.committed }}</span></span>
+    </li>
+    {% endfor %}
+  </ol>
+  {% else %}
+  <p class="empty-note">No ward has enough participants yet. A ward appears once 3 or more people there have
+    committed to an action.</p>
+  {% endif %}
+  {% if too_few %}<p class="note">Not shown yet (fewer than 3 participants): ward {{ too_few|join(", ") }}.</p>{% endif %}
+</section>
 {% endif %}
 {% endblock %}
