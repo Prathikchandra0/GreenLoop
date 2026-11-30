@@ -60,6 +60,25 @@ TOPIC_LABELS = {"energy": "Energy", "transport": "Transport", "waste": "Waste",
                 "water": "Water", "consumption": "Consumption"}
 
 
+def format_inr(amount) -> str:
+    """
+    Indian digit grouping: the last 3 digits, then groups of 2.
+    102000 -> 'Rs 1,02,000'; 1500 -> 'Rs 1,500'; 0 -> 'Rs 0'.
+    """
+    n = int(round(float(amount)))
+    sign, s = ("-" if n < 0 else ""), str(abs(n))
+    if len(s) > 3:
+        head, tail = s[:-3], s[-3:]
+        groups = []
+        while len(head) > 2:                 # peel off pairs of digits from the right
+            groups.insert(0, head[-2:])
+            head = head[:-2]
+        if head:
+            groups.insert(0, head)
+        s = ",".join(groups) + "," + tail
+    return f"Rs {sign}{s}"
+
+
 # ---------------------------------------------------------------------------
 # Profile validation
 # ---------------------------------------------------------------------------
@@ -194,12 +213,26 @@ def build_plan(household: dict, scores: dict, model, budget: float) -> dict:
     by_id = {a["id"]: a for a in actions}
     awareness = [a for a in actions if a["awareness_only"]]
     if pairs.empty:
-        return {"footprint": fp, "plan": [], "awareness": awareness, "n_eligible": 0}
+        return {"footprint": fp, "plan": [], "awareness": awareness, "n_eligible": 0, "compare": None}
     pairs["domain"] = pairs["action_id"].map(lambda i: by_id[i]["domain"])
     pairs["p_adopt"] = model.predict_proba(pairs)
     excludes = {i: a.get("excludes", []) for i, a in by_id.items()}
-    chosen = rec.select(pairs.reset_index(drop=True), {d: fp[d] for d in DOMAINS},
-                        "greenloop", excludes, budget=budget)
+    domain_fp = {d: fp[d] for d in DOMAINS}
+    chosen = rec.select(pairs.reset_index(drop=True), domain_fp, "greenloop", excludes, budget=budget)
+    # For comparison only (shown on the results page): what a "biggest saving on
+    # paper" app would pick under the same budget and limits.
+    chosen_ms = rec.select(pairs.reset_index(drop=True), domain_fp, "max_saving", excludes, budget=budget)
+
+    def totals(ids):
+        """Paper saving (with the study's per-domain cap) and expected saving = sum of saving x P_adopt."""
+        rows = pairs.set_index("action_id").loc[ids] if ids else pairs.iloc[0:0]
+        paper = rec.capped_total(dict(zip(ids, rows["saving_kg"])),
+                                 dict(zip(ids, rows["domain"])), domain_fp) if ids else 0.0
+        expected = float((rows["saving_kg"] * rows["p_adopt"]).sum()) if ids else 0.0
+        return {"ids": list(ids), "names": [by_id[i]["name"] for i in ids],
+                "paper_kg": paper, "expected_kg": expected}
+
+    compare = {"greenloop": totals(chosen), "max_saving": totals(chosen_ms)}
     plan = []
     for aid in chosen:
         row = pairs[pairs.action_id == aid].iloc[0]
@@ -212,4 +245,5 @@ def build_plan(household: dict, scores: dict, model, budget: float) -> dict:
             "cost_inr": a["cost_inr"], "effort": a["effort"], "formula": a["formula"],
             "reason": rec.explain(row),
         })
-    return {"footprint": fp, "plan": plan, "awareness": awareness, "n_eligible": int(len(pairs))}
+    return {"footprint": fp, "plan": plan, "awareness": awareness, "n_eligible": int(len(pairs)),
+            "compare": compare}

@@ -16,6 +16,43 @@
 - [ ] In Green et al. Table A4 the printed TOTAL is about 3–10% lower than the sum of the stage columns for most food groups. Check whether this comes from our text extraction or from the table itself.
 - [ ] Replace every remaining `verify: true` entry in `config/factors.yaml` with a checked primary source, or say in the paper that it is unverified.
 
+## Stage 11 — publication figures + LaTeX tables (2026-11-30) — gate PASSED
+
+**Built**
+- `experiments/make_figures.py` writes 6 figures (PDF + PNG) to `figures/paper/`:
+  - `fig_strategy_comparison`
+  - `fig_theoretical_vs_realised` (₹10,000 and no budget)
+  - `fig_gain_vs_budget` (from exp4)
+  - `fig_ablation`
+  - `fig_adoption_model` (ROC + calibration, with both ceilings)
+  - `fig_ward_map`
+
+  Each is saved at 3.5 or 7.16 in, with all text ≥ 8 pt (checked before saving) and Type 42 fonts. They are greyscale-safe and were checked as greyscale images. That check found and fixed three layout problems: overlapping x labels, a clipped footnote, and an overlapping axis note.
+- `experiments/make_tables.py` writes 9 booktabs tables to `paper/tables/`. Two problems were found and fixed: p-value rounding (9.7e-255 printed as "10×10⁻²⁵⁵", now 1×10⁻²⁵⁴) and a placeholder in a table note. Negative numbers use a LaTeX minus sign.
+- `experiments/exp1b_auc_ceilings.py` → `results/exp1_ceilings.json`. It saves both AUC ceilings (0.6393 / 0.7144, validation), which had been quoted in SPEC but never saved. It reuses exp1's labels exactly; no existing results file changed.
+- `tests/test_paper_outputs.py` (5 tests):
+  - the scripts import nothing from the simulation or sklearn
+  - regenerating leaves `results/` byte-identical
+  - every output exists, with fonts embedded
+  - table numbers match the results files, and there is no accuracy or precision in the adoption table
+  - the LaTeX is structurally balanced, with correct column counts
+
+**122 tests pass.** All 20 earlier results files are sha256-identical.
+
+**Not done:** the tables were not compiled, because LaTeX is not installed here. Compile them once in the students' TeX setup.
+
+**Earlier in this turn (stage 10 review fixes):** see the entry below.
+
+## Stage 10 review fixes (2026-11-30)
+
+- **Chart:** the footprint bars leave 150 px for the value label, so "3533 kg CO2e/yr" is no longer cut off (tested).
+- **Rupees:** Indian grouping via `logic.format_inr` and a Jinja `inr` filter (Rs 1,02,000; tested on 7 values).
+- **/results comparison:** a "biggest saving on paper" plan (`max_saving`, same budget and limits) beside GreenLoop. Both show the paper total (with the domain cap) and the expected total (Σ saving × P_adopt), labelled as estimates from simulated data. The GreenLoop formula, the cap rule and the experiments are unchanged.
+- **SPEC:** a pilot note (several laptops, merge the CSVs) and a limitation note: the cap counts theoretical saving, so with no budget E3 can fill the electricity cap.
+  - **Correction to the review's example:** for the stage-2 apartment household both plans are identical (expected 285.7 kg).
+  - The effect appears for the independent demo house: expected saving 542.9 kg at ₹10,000 against 447.4 kg with no limit.
+- **Tests: 117 pass.** exp1/exp2 results files are sha256-identical.
+
 ## Stage 10 — Flask app (2026-11-30) — gate PASSED
 
 **Built** (`app/`):

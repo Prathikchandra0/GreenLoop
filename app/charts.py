@@ -9,8 +9,8 @@ from xml.sax.saxutils import escape
 
 
 def bar_chart(items: list, unit: str, max_value: float | None = None,
-              colour: str = "#21918c", width: int = 520, label_w: int = 120,
-              value_fmt: str = "{:.0f}") -> str:
+              colour: str = "#21918c", width: int = 560, label_w: int = 120,
+              value_fmt: str = "{:.0f}", value_room: int = 150) -> str:
     """
     Horizontal bars. items = [(label, value), ...]. Returns an <svg> string.
     max_value fixes the scale (e.g. 1.0 for knowledge scores); default = largest value.
@@ -18,7 +18,9 @@ def bar_chart(items: list, unit: str, max_value: float | None = None,
     bar_h, gap, top = 22, 10, 6
     height = top + len(items) * (bar_h + gap)
     top_value = max_value if max_value else max((v for _, v in items), default=1) or 1
-    plot_w = width - label_w - 80
+    # Leave `value_room` px to the right of the longest bar for its value label
+    # (e.g. "3533 kg CO2e/yr"), so the label is never cut off.
+    plot_w = width - label_w - value_room
     parts = [f'<svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 {width} {height}" '
              f'role="img" aria-label="{escape(unit)} bar chart" font-family="sans-serif" font-size="13">']
     for i, (label, value) in enumerate(items):

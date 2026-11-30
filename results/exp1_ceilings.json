@@ -1,0 +1,10 @@
+{
+  "seed": 42,
+  "split": "validation",
+  "n_validation_pairs": 4320,
+  "oracle_auc_without_noise": 0.6393,
+  "oracle_auc_with_noise": 0.7144,
+  "classifier_validation_auc": 0.6083,
+  "classifier_test_auc": 0.6059,
+  "oracle_auc_without_noise_test_from_exp1": 0.6334
+}

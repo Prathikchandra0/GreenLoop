@@ -56,6 +56,7 @@ def create_app(db_path=None, model_path=None, testing: bool = False) -> Flask:
         TESTING=testing,
         SESSION_COOKIE_SAMESITE="Lax",
     )
+    app.jinja_env.filters["inr"] = logic.format_inr        # {{ 102000|inr }} -> Rs 1,02,000
     Path(app.config["DB_PATH"]).parent.mkdir(parents=True, exist_ok=True)
     db.connect(app.config["DB_PATH"]).close()      # create the table if needed
     model = load_or_train_model(Path(model_path or DEFAULT_MODEL))

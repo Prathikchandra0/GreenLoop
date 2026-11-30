@@ -39,7 +39,7 @@
           <tr><td>{{ "%.0f"|format(a.saving_kg) }} kg/yr</td><td>{{ "%.0f"|format(a.p_adopt * 100) }}%</td>
               <td>x{{ "%.2f"|format(a.readiness) }}</td><td>{{ "%.1f"|format(a.score) }}</td></tr>
         </table>
-        <p class="small">Cost about Rs {{ "{:,}".format(a.cost_inr) }} · effort {{ a.effort }}/5 ·
+        <p class="small">Cost about {{ a.cost_inr|inr }} · effort {{ a.effort }}/5 ·
           how the saving is worked out: {{ a.formula }}</p>
       </li>
     {% endfor %}
@@ -50,6 +50,26 @@
   <p class="note"><strong>Please note:</strong> the "chance you do it" figures come from a model trained on
     <strong>simulated data</strong>, not on real people. Treat them as rough guides.</p>
 </section>
+
+{% if out.compare %}
+<section class="card">
+  <h2>What a "biggest saving on paper" app would recommend</h2>
+  <p class="note">Same budget and limits, but ranked only by CO2 saved on paper.
+    Totals are <strong>estimates based on simulated data</strong>.</p>
+  <table class="terms compare">
+    <tr><th></th><th>GreenLoop plan</th><th>Biggest-saving plan</th></tr>
+    <tr><th>Actions</th>
+        <td>{{ out.compare.greenloop.names|join(", ") }}</td>
+        <td>{{ out.compare.max_saving.names|join(", ") }}</td></tr>
+    <tr><th>Total saving on paper</th>
+        <td>{{ "{:,.0f}".format(out.compare.greenloop.paper_kg) }} kg/yr</td>
+        <td>{{ "{:,.0f}".format(out.compare.max_saving.paper_kg) }} kg/yr</td></tr>
+    <tr><th>Expected saving<br><small>sum of saving x chance you do it</small></th>
+        <td><strong>{{ "{:,.0f}".format(out.compare.greenloop.expected_kg) }} kg/yr</strong></td>
+        <td><strong>{{ "{:,.0f}".format(out.compare.max_saving.expected_kg) }} kg/yr</strong></td></tr>
+  </table>
+</section>
+{% endif %}
 
 <section class="card">
   <h2>Also worth knowing</h2>

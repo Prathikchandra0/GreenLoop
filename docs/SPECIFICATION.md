@@ -486,6 +486,10 @@ Then open **http://127.0.0.1:5000**. The app binds to 127.0.0.1 only, with debug
 
 **Before the pilot:** the students **must confirm with their supervisor whether college ethics approval is needed** before collecting data from real participants, and keep a record of that decision.
 
+**Pilot on several laptops:** the app binds to 127.0.0.1, so each laptop runs its own copy with its own `app/data/pilot.db`. Run it on as many laptops as needed and **merge the exported CSVs** afterwards. Every row has a unique random `response_id`, so the files can simply be concatenated; drop duplicate header lines.
+
+**Results-page comparison (added 2026-11-30, app only):** under the GreenLoop plan, the page also shows what a "biggest saving on paper" app would pick: `recommender.select` with `max_saving`, the same budget and the same limits. For both plans it shows the total paper saving (with the study's per-domain cap) and the total **expected** saving (sum of saving × P_adopt), labelled as estimates from simulated data. Nothing used by the experiments was changed. Rupee amounts use Indian grouping (Rs 1,02,000).
+
 ## 11. Testing
 
 `pytest` covering: footprint arithmetic against hand-computed values; action precondition enforcement; scaled saving never exceeding its domain footprint; quiz scoring including the smoothing; reproducibility (same seed → identical output); user-level split containing no leaked `user_id`.
@@ -653,3 +657,39 @@ City per-capita (kg CO₂e/yr): electricity 390.2, transport 180.1, diet 889.0, 
 - So the 1.10× threshold correctly picks out the affluent (electricity, 1.4–1.5×) and commuter (transport, 1.6–2.1×) archetypes. It does **not** flag the waste-heavy archetype, whose waste excess is only 6–8% above the city average. The 1.10× choice is a judgement call and should be stated as one.
 
 **Caveat on "weakest topic":** it is "consumption" in 9 of 12 wards and "waste" in 3. That mostly reflects the generator's built-in topic offsets (consumption −0.08, waste −0.05 in `KNOW_TOPIC_OFFSET`), not something the system discovered. It should be presented as an illustration of the feature, not as a finding.
+
+### Limitation: the per-domain cap counts theoretical saving (recorded 2026-11-30, discussion only, no code change)
+
+The per-domain cap (§0 Addendum A item 7) limits each domain by the **theoretical** (paper) saving of the recommended actions. With no budget, a high-saving but low-probability action can therefore fill a domain and block cheaper actions that are more likely to be adopted in that domain.
+
+Example, checked with the app's model and quiz scores of 0.6: an independent house (₹50–100k, 350 kWh/month, AC 6 h/day, petrol car 800 km/month, mixed diet).
+- **At ₹10,000** GreenLoop recommends T1, E7, T2, E2, T7: paper saving 1,777 kg, **expected saving 542.9 kg**.
+- **With no limit** it recommends E3 rooftop solar (2,982 kg, P_adopt ≈ 0.05), T1, T2, T5. E3 alone fills the whole electricity footprint, so E7 and E2 are blocked, and the effort cap stops the plan at 4 actions. Paper saving 4,000 kg, **expected saving 447.4 kg**, which is *lower* than with a budget.
+- (For the stage-2 test household, an apartment, the two plans are identical, with expected saving 285.7 kg, because no expensive action wins there.)
+
+A cap on **expected** saving would avoid this and is **future work**. The theoretical-saving cap was pre-registered and used in every experiment, so it stays unchanged.
+
+### Stage 11 — publication figures and tables (2026-11-30)
+
+**Regenerate** (reads `results/` only; nothing is recomputed):
+```
+python experiments\make_figures.py     # -> figures/paper/*.pdf + *.png
+python experiments\make_tables.py      # -> paper/tables/*.tex  (needs \usepackage{booktabs})
+```
+
+**Figures** (`figures/paper/`). Each is a vector PDF with embedded TrueType fonts plus a 300-dpi PNG, saved at IEEE column width (3.5 in) or page width (7.16 in). All text is ≥ 8 pt; the script refuses to save otherwise. They are greyscale-safe (grey levels, hatching and marker/line styles; the ward map uses viridis, whose lightness rises steadily) and were checked by eye as greyscale images.
+
+| File | Content | Source |
+|---|---|---|
+| `fig_strategy_comparison` | mean realised saving with 95% CI, 4 strategies, ₹10,000 | exp2_summary.json |
+| `fig_theoretical_vs_realised` | theoretical vs realised saving, ₹10,000 and no budget, with realised share | exp2_summary.json, exp2b_no_budget_summary.json |
+| `fig_gain_vs_budget` | realised saving and GreenLoop gain vs max-saving across budgets ₹5k → no limit | exp4_sensitivity.csv |
+| `fig_ablation` | four ranking keys × two budget settings, 95% CI (y-axis from 200; stated on the axis) | exp3_ablation_summary.json |
+| `fig_adoption_model` | ROC (test) with both AUC ceilings; calibration curve before and after Platt with ECE | exp1_roc.csv, exp1_calibration.csv, exp1_metrics.json, exp1_ceilings.json |
+| `fig_ward_map` | stylised ward map, per-capita footprint | exp5_ward_table.csv |
+
+**Tables** (`paper/tables/`): tab_validation, tab_adoption (AUC, Brier, ECE and ceilings only; no accuracy, precision or recall, per §6), tab_strategies, tab_hypotheses (H1, H2, H3, H3b; H3/H3b marked secondary), tab_ablation, tab_no_budget, tab_sensitivity, tab_wards and tab_quiz. Captions only name the table's content; the students write their own captions and text.
+
+**New results file:** `results/exp1_ceilings.json`, written by `experiments/exp1b_auc_ceilings.py`. Both AUC ceilings on validation are 0.6393 without noise and 0.7144 with noise. The with-noise ceiling quoted in §6 had come from a stage-5 diagnostic that was never saved; this script reproduces it with the exp1 labels (it asserts they are identical). No existing results file was changed.
+
+**Not yet checked:** LaTeX is not installed on the build machine, so the tables were checked structurally (balanced environments, column counts, math delimiters) but **not compiled**.

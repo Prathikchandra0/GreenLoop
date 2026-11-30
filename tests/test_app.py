@@ -186,3 +186,39 @@ def test_rendered_pages_have_no_external_urls(client):
 def test_runs_on_localhost_with_debug_off():
     from app.__main__ import DEBUG, HOST
     assert HOST == "127.0.0.1" and DEBUG is False
+
+
+# ---------------------------------------------------------------- stage 10 review fixes
+
+@pytest.mark.parametrize("amount, text", [
+    (0, "Rs 0"), (150, "Rs 150"), (1500, "Rs 1,500"), (25000, "Rs 25,000"),
+    (102000, "Rs 1,02,000"), (1800000, "Rs 18,00,000"), (123456789, "Rs 12,34,56,789"),
+])
+def test_indian_rupee_format(amount, text):
+    assert logic.format_inr(amount) == text
+
+
+def test_largest_bar_leaves_room_for_its_label():
+    from app.charts import bar_chart
+    svg = bar_chart([("Diet", 3533.2), ("Water", 68.0)], "kg CO2e/yr")
+    m = re.search(r'<text x="([\d.]+)" y="\d+">3533 kg CO2e/yr</text>', svg)
+    width = float(re.search(r'viewBox="0 0 (\d+)', svg).group(1))
+    label_px = len("3533 kg CO2e/yr") * 13 * 0.62       # generous width estimate for 13px sans-serif
+    assert float(m.group(1)) + label_px <= width
+
+
+def test_results_page_shows_max_saving_comparison(client, model_path):
+    consent(client)
+    client.post("/profile", data=GOOD_PROFILE)
+    finish_quiz(client)
+    html = client.get("/results").data.decode()
+    assert "biggest saving on paper" in html and "Expected saving" in html
+    assert "estimates based on simulated data" in html
+    # Totals on the page equal the definitions: expected = sum(saving x P_adopt).
+    hh, _ = logic.validate_profile(GOOD_PROFILE)
+    out = logic.build_plan(hh, {t: 0.6 for t in ["energy", "transport", "waste", "water", "consumption"]},
+                           joblib.load(model_path), budget=10_000)
+    g = out["compare"]["greenloop"]
+    assert g["ids"] == [a["id"] for a in out["plan"]]
+    assert g["expected_kg"] == pytest.approx(sum(a["saving_kg"] * a["p_adopt"] for a in out["plan"]))
+    assert "Rs 1,500" in client.get("/results").data.decode() or "Rs 0" in html
