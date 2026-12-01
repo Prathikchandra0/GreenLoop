@@ -245,35 +245,58 @@ def eligible_actions(household: dict) -> set:
     return set(household_savings(household, co2_actions(actions), load_factors(), params))
 
 
-def personal_questions(bank: list, eligible: set, rng: np.random.Generator) -> list:
+# QUIZ LENGTH (app only). 1 = the short check: 5 questions, one per topic.
+# 3 = the original long quiz: 15 questions, one easy/medium/hard per topic,
+# as in the paper's simulation. Change it here, or start the app with
+# `python -m app --quiz-per-topic 3` (see SPEC §14).
+QUIZ_PER_TOPIC = 1
+
+
+def _pick(pool_all: list, eligible: set, rng: np.random.Generator) -> dict:
+    """Prefer questions linked to an action this household can do; otherwise any of them."""
+    linked = [q for q in pool_all if set(q.get("linked_actions") or []) & eligible]
+    pool = linked or pool_all                              # random fallback when none is linked
+    return pool[int(rng.integers(len(pool)))]
+
+
+def personal_questions(bank: list, eligible: set, rng: np.random.Generator,
+                       per_topic: int = QUIZ_PER_TOPIC) -> list:
     """
-    One easy, one medium and one hard question per topic, like quiz.py's
-    select_questions. The bank has 2 questions per topic and level; where only
-    one of the two is linked to an action this household can do, that one is
-    used (it prepares them for their own plan). Otherwise the pick is random.
-    The SIMULATION picked at random; scoring depends only on right/wrong per
-    topic, so this preference does not change how knowledge is scored.
+    The app's question choice. Topics come in a random order.
+      per_topic = 1: one question per topic, any difficulty (5 questions).
+      per_topic = 3: one easy, one medium and one hard per topic (15), like
+                     quiz.py's select_questions.
+    Within each pool, a question linked to an action this household can do is
+    preferred (it prepares them for their own plan); otherwise the pick is
+    random. The SIMULATION picked at random and used 3 per topic; scoring is
+    the same quiz.score_quiz either way.
     """
+    if per_topic not in (1, 3):
+        raise ValueError("QUIZ_PER_TOPIC must be 1 (5 questions) or 3 (15 questions)")
     chosen = []
-    for topic in TOPICS:
-        for d in DIFFICULTIES:
-            options = [q for q in bank if q["topic"] == topic and q["difficulty"] == d]
-            linked = [q for q in options if set(q.get("linked_actions") or []) & eligible]
-            pool = linked or options                       # fall back to all when none is linked
-            chosen.append(pool[int(rng.integers(len(pool)))])
+    for i in rng.permutation(len(TOPICS)):                # random topic order
+        topic = TOPICS[int(i)]
+        if per_topic == 1:
+            chosen.append(_pick([q for q in bank if q["topic"] == topic], eligible, rng))
+        else:
+            for d in DIFFICULTIES:
+                chosen.append(_pick([q for q in bank if q["topic"] == topic and q["difficulty"] == d],
+                                    eligible, rng))
     return chosen
 
 
-def new_quiz(rng: np.random.Generator, household: dict | None = None) -> list:
+def new_quiz(rng: np.random.Generator, household: dict | None = None,
+             per_topic: int = QUIZ_PER_TOPIC) -> list:
     """
-    15 questions (one easy, medium, hard per topic), options shuffled with the
-    same function as quiz.py. Returns compact records {id, order} that are
-    small enough to store; `order[i]` = bank index shown at position i.
+    The questions this participant sees (5 or 15, see QUIZ_PER_TOPIC), options
+    shuffled with the same function as quiz.py. Returns compact records
+    {id, order} that are small enough to store; `order[i]` = bank index shown
+    at position i.
     """
     bank = {q["id"]: q for q in load_bank()}
     eligible = eligible_actions(household) if household else set()
     out = []
-    for q in personal_questions(list(bank.values()), eligible, rng):
+    for q in personal_questions(list(bank.values()), eligible, rng, per_topic):
         shown = present_question(q, rng)
         order = [q["options"].index(opt) for opt in shown["options"]]
         out.append({"id": q["id"], "order": order})

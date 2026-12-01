@@ -43,6 +43,7 @@
     <a class="button" href="{{ url_for('results') }}">Back to my plan</a>
   </section>
   {% else %}
+  <section class="glass" aria-label="Actions you committed to">
   <ul class="commit-list">
     {% for c in items %}
     <li class="card commit-item{{ ' done' if c.done_date }}" id="act-{{ c.action_id }}">
@@ -50,14 +51,15 @@
         <span class="ci-icon" aria-hidden="true"><svg><use href="#{{ 'i-check' if c.done_date else topic_icon[c.topic] }}"/></svg></span>
         <div>
           <h2 class="h4">{{ c.name }}</h2>
-          <p class="small muted">{{ labels[c.topic] }} · saves about {{ c.saving_kg|kg }} kg a year ·
-            <span class="nowrap">committed {{ c.committed_date|day }}</span>{% if c.done_date %} ·
-            <span class="nowrap">done {{ c.done_date|day }}</span>{% endif %}</p>
+          <p class="meta"><span><svg aria-hidden="true"><use href="#{{ topic_icon[c.topic] }}"/></svg>{{ labels[c.topic] }}</span>
+            <span><svg aria-hidden="true"><use href="#i-leaf"/></svg>About {{ c.saving_kg|kg }} kg a year</span>
+            <span class="nowrap"><svg aria-hidden="true"><use href="#i-calendar"/></svg>Committed {{ c.committed_date|day }}</span>
+            {% if c.done_date %}<span class="nowrap"><svg aria-hidden="true"><use href="#i-check"/></svg>Done {{ c.done_date|day }}</span>{% endif %}</p>
         </div>
       </div>
       <div class="ci-buttons">
         {% if c.done_date %}
-          <span class="chip done-chip"><svg aria-hidden="true"><use href="#i-check"/></svg>Done</span>
+          <span class="done-chip"><svg aria-hidden="true"><use href="#i-check"/></svg>Done</span>
           <form method="post" action="{{ url_for('action_change', aid=c.action_id, what='undo') }}">
             <button class="link-button" type="submit">Undo</button></form>
         {% else %}
@@ -70,7 +72,8 @@
     </li>
     {% endfor %}
   </ul>
-  <p><a href="{{ url_for('results') }}">Back to my plan</a> to commit to more.</p>
+  <p class="after-list"><a href="{{ url_for('results') }}">Back to my plan</a> to commit to more.</p>
+  </section>
   {% endif %}
 
   <section class="card" aria-labelledby="badge-title">
@@ -85,13 +88,13 @@
       {% endfor %}
     </ul>
     {% if streak.current >= 2 %}
-    <p class="chip streak"><svg aria-hidden="true"><use href="#i-calendar"/></svg>Active on {{ streak.current }} days close together</p>
+    <p class="meta streak"><svg aria-hidden="true"><use href="#i-calendar"/></svg>Active on {{ streak.current }} days close together</p>
     {% endif %}
     <p class="note">Streaks count days on which you marked something done. One day off in between is fine.</p>
   </section>
 </div>
 
-<aside class="actions-side" aria-label="Your progress">
+<aside class="glass actions-side" aria-label="Your progress">
   <div class="house-card">{% include "_house.html" %}</div>
   <section class="card progress-card">
     <p class="small muted">CO₂ saved so far</p>

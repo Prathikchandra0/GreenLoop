@@ -56,3 +56,9 @@ themselves; the paper should state the most important ones plainly. Numbers are 
 ## Quiz
 28. **Quiz reliability.** With 3 questions per topic, r is 0.723–0.750 [quiz.r3.energy] [quiz.r3.transport]. The 0.75 target is only just reached in some topics.
 29. **Several quiz facts are not yet confirmed by the students** (sources marked "(verify)" in quiz.yaml). Examples: the mutton figure in Table A4, the BEE 6%/°C rule, UJALA.
+30. **The app asks 1 question per topic; the simulation used 3.**
+    - The demo/pilot app asks a 5-question check by default (1 per topic, any difficulty, preferring questions linked to the household's eligible actions).
+    - All paper results come from the 3-per-topic simulation.
+    - Descriptive only: with 1 random question per topic, r with true knowledge is clearly lower than with 3 [quiz.r3.energy]; see `results/quiz_reliability_1pt.json` (not yet in numbers.md, so not quoted here).
+    - With 1 question, the topic score can only be 1/3 or 2/3 (same Laplace smoothing).
+    - The app can be switched back to 15 questions (SPEC §14, `QUIZ_PER_TOPIC = 3`), so pilot knowledge scores match the simulation.

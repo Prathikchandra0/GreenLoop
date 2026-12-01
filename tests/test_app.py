@@ -44,7 +44,8 @@ def consent(c):
 
 
 def finish_quiz(c, choice="0"):
-    for _ in range(15):
+    n = c.application.config["QUIZ_PER_TOPIC"] * 5          # 5 questions by default, 15 with setting 3
+    for _ in range(n):
         r = c.post("/quiz", data={"choice": choice})
         assert r.status_code == 200 and b"class=\"explanation\"" in r.data   # explanation shown after each answer
 
@@ -100,7 +101,7 @@ def test_profile_defaults_for_water_and_waste():
 
 def test_full_walkthrough_consent_to_results(client):
     consent(client)
-    assert client.post("/profile", data=GOOD_PROFILE).headers["Location"].endswith("/quiz")
+    assert client.post("/profile", data=GOOD_PROFILE).headers["Location"].endswith("/quiz/start")
     assert client.post("/quiz", data={}).status_code == 400        # must pick an answer
     finish_quiz(client)
     r = client.get("/results")
@@ -114,7 +115,7 @@ def test_full_walkthrough_consent_to_results(client):
     assert client.get("/community").status_code == 200
 
 
-def test_quiz_has_15_questions_3_per_topic_and_scores_like_quiz_py(client, tmp_path):
+def test_quiz_has_5_questions_1_per_topic_and_scores_like_quiz_py(client, tmp_path):
     consent(client)
     client.post("/profile", data=GOOD_PROFILE)
     finish_quiz(client, choice="1")
@@ -124,10 +125,11 @@ def test_quiz_has_15_questions_3_per_topic_and_scores_like_quiz_py(client, tmp_p
         rid = con.execute("SELECT response_id FROM responses").fetchone()[0]
     rec = db.get(tmp_path / "test.db", rid)
     quiz = [logic.shown_question(q) for q in rec["quiz_json"]]
-    assert len(quiz) == 15
-    assert sorted(q["topic"] for q in quiz).count("energy") == 3
+    assert len(quiz) == 5
+    assert sorted(q["topic"] for q in quiz) == sorted(logic.TOPICS)          # exactly one per topic
     expected = score_quiz(quiz, [a["choice"] for a in rec["answers_json"]])
     assert rec["scores_json"] == pytest.approx(expected)
+    assert set(round(v, 4) for v in expected.values()) <= {0.3333, 0.6667}   # 1 question: 33% or 67%
 
 
 def test_plan_uses_the_greenloop_pipeline(model_path):
@@ -157,7 +159,7 @@ def test_export_csv_has_responses_and_no_identifiers(client):
     assert len(rows) == 1
     row = rows[0]
     assert row["consent"] == "1" and row["household_size"] == "4" and row["ward_id"] == "1"
-    assert len(row["quiz_answers"].split(";")) == 15
+    assert len(row["quiz_answers"].split(";")) == 5
     assert row["plan_budget_10000"] and row["plan_no_limit"]
     for banned in ["name", "email", "phone", "address", "mobile"]:
         assert not any(banned in col.lower() for col in row), banned
@@ -352,8 +354,8 @@ def test_quiz_prefers_questions_linked_to_eligible_actions():
     bank = load_bank()
     for seed in range(20):
         rng = np.random.default_rng(seed)
-        chosen = logic.personal_questions(bank, {"E1"}, rng)
-        assert len(chosen) == 15                                              # still 3 per topic
+        chosen = logic.personal_questions(bank, {"E1"}, rng, per_topic=3)
+        assert len(chosen) == 15                                              # setting 3: 3 per topic
         assert sorted((q["topic"], q["difficulty"]) for q in chosen) == sorted(
             (t, d) for t in logic.TOPICS for d in ["easy", "medium", "hard"])  # 1 easy/medium/hard each
         for q in chosen:
@@ -365,8 +367,14 @@ def test_quiz_prefers_questions_linked_to_eligible_actions():
 
 def test_quiz_falls_back_to_random_when_nothing_is_linked():
     bank = load_bank()
-    seen = {logic.personal_questions(bank, set(), np.random.default_rng(s))[0]["id"] for s in range(30)}
-    assert len(seen) == 2                                  # both energy-easy questions occur
+    def energy_easy(s):
+        qs = logic.personal_questions(bank, set(), np.random.default_rng(s), per_topic=3)
+        return next(q["id"] for q in qs if q["topic"] == "energy" and q["difficulty"] == "easy")
+    assert len({energy_easy(s) for s in range(30)}) == 2   # both energy-easy questions occur
+    # 1 per topic: with nothing linked, any of the topic's 6 questions can come up.
+    def energy_one(s):
+        return next(q["id"] for q in logic.personal_questions(bank, set(), np.random.default_rng(s)) if q["topic"] == "energy")
+    assert len({energy_one(s) for s in range(60)}) == 6
 
 
 def test_carbon_bill_adds_up_to_footprint_py():
@@ -484,3 +492,71 @@ def test_wizard_never_gets_solar_and_my_actions_house_follows_done_marks(client)
     assert 'data-actions=""' in client.get("/actions").data.decode()          # committed is not done
     client.post(f"/actions/{aid}/done")
     assert f'data-actions="{aid} plants"' in client.get("/actions").data.decode()
+
+
+# ---------------------------------------------------------------- short quiz: 5 questions (QUIZ_PER_TOPIC = 1)
+
+def test_default_quiz_is_one_question_per_topic_preferring_linked():
+    bank = load_bank()
+    eligible = {"E1", "T1", "W2", "A1", "C1"}
+    for seed in range(20):
+        chosen = logic.personal_questions(bank, eligible, np.random.default_rng(seed))
+        assert len(chosen) == 5 and sorted(q["topic"] for q in chosen) == sorted(logic.TOPICS)
+        for q in chosen:
+            linked_exists = any(set(x.get("linked_actions") or []) & eligible
+                                for x in bank if x["topic"] == q["topic"])
+            if linked_exists:                              # a linked question exists: one of those is used
+                assert set(q.get("linked_actions") or []) & eligible
+    orders = {tuple(q["topic"] for q in logic.personal_questions(bank, set(), np.random.default_rng(s)))
+              for s in range(20)}
+    assert len(orders) > 1                                 # the topic order is shuffled too
+
+
+def test_different_visits_can_get_different_questions():
+    hh, _ = logic.validate_profile(GOOD_PROFILE)
+    a = logic.new_quiz(np.random.default_rng(1), hh)
+    assert a == logic.new_quiz(np.random.default_rng(1), hh)          # same seed: same quiz (reproducible)
+    ids = {tuple(r["id"] for r in logic.new_quiz(np.random.default_rng(s), hh)) for s in range(10)}
+    assert len(ids) > 1                                                # other visits: other questions
+
+
+def test_intro_screen_shows_before_question_one(client):
+    consent(client)
+    r = client.post("/profile", data=GOOD_PROFILE)
+    assert r.headers["Location"].endswith("/quiz/start")
+    assert client.get("/quiz").headers["Location"].endswith("/quiz/start")    # cannot skip the intro
+    intro = client.get("/quiz/start").data.decode()
+    assert "Quick knowledge check" in intro and "5 questions, about 1 minute" in intro
+    assert "It isn’t graded" in intro and "Start the check" in intro
+    assert client.post("/quiz/start").headers["Location"].endswith("/quiz")
+    first = client.get("/quiz").data.decode()
+    assert "Question <b>1</b> of 5" in first
+    client.post("/quiz", data={"choice": "0"})
+    assert client.get("/quiz/start").headers["Location"].endswith("/quiz")   # under way: no intro again
+    assert "Question <b>2</b> of 5" in client.get("/quiz").data.decode()
+
+
+def test_setting_3_gives_the_original_15_questions(tmp_path, model_path):
+    app = create_app(db_path=tmp_path / "long.db", model_path=model_path, testing=True, quiz_per_topic=3)
+    c = app.test_client()
+    consent(c)
+    c.post("/profile", data=GOOD_PROFILE)
+    assert "15 questions, about 3 minutes" in c.get("/quiz/start").data.decode()
+    finish_quiz(c)                                                     # 15 answers
+    rid = db.connect(tmp_path / "long.db").execute("SELECT response_id FROM responses").fetchone()[0]
+    quiz = [logic.shown_question(q) for q in db.get(tmp_path / "long.db", rid)["quiz_json"]]
+    assert len(quiz) == 15
+    for t in logic.TOPICS:                                             # one easy, medium, hard per topic
+        assert sorted(q["difficulty"] for q in quiz if q["topic"] == t) == ["easy", "hard", "medium"]
+    html = c.get("/results").data.decode()
+    assert "20, 40, 60 or 80%" in html
+    with pytest.raises(ValueError):
+        create_app(db_path=tmp_path / "x.db", model_path=model_path, quiz_per_topic=2)
+
+
+def test_results_page_works_with_the_short_quiz(client):
+    to_results(client)
+    html = client.get("/results").data.decode()
+    assert "33% if you missed it and 67% if you got it right" in html
+    assert "of 5</b> questions correctly" in html
+    assert 'class="card plan-card"' in html

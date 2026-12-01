@@ -888,3 +888,28 @@ The CSV export from `/export` also includes the commitments and done-marks, with
 - They are stored, with their dates, for the pilot.
 - **The students must confirm with the supervisor whether the existing ethics approval covers recording commitments and self-reported done-marks before running the pilot.**
 - The consent text on the welcome page now says that these are recorded anonymously.
+
+### Quiz length setting (recorded 2026-12-01; app only)
+
+**Defaults.**
+- The app's quiz is a **5-question "Quick knowledge check"** by default: one question per topic.
+- Each question can be any difficulty. The topic order is random.
+- Questions linked to actions the household can do are preferred, with a random fallback.
+- A new participant gets a new random draw. The draw is seeded by the participant's random id, so it is reproducible.
+- An intro screen at `/quiz/start` comes before question 1.
+
+**How to switch to the original 15 questions (1 easy, 1 medium and 1 hard per topic, as in the simulation):**
+- for one run: `python -m app --quiz-per-topic 3` (add `--db ...` as needed);
+- permanently: set `QUIZ_PER_TOPIC = 3` in `app/logic.py`.
+
+Only 1 and 3 are allowed.
+
+**Effect on scores.**
+- Scoring is unchanged (`quiz.score_quiz`, Laplace (right + 1) / (questions + 2)).
+- With 1 question per topic, the topic score is 33% or 67%. With 3, it is 20, 40, 60 or 80%.
+- The results page shows the matching sentence.
+
+**Reliability.**
+- Descriptive only: with 1 question per topic, r with true knowledge is 0.472–0.523, against 0.723–0.750 with 3.
+- Source: `results/quiz_reliability_1pt.json`, made by `tools/quiz_reliability_1pt.py`. The script reuses quiz.py's answer model and checks that it reproduces the 3-per-topic r exactly.
+- This is recorded in `paper/limitations.md` (item 30). **For the pilot, if pilot knowledge scores are to be compared with the simulation, use 3.**

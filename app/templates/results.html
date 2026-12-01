@@ -30,8 +30,9 @@
     <header class="bill-head">
       <div>
         <h2 id="bill-title" class="h3"><svg aria-hidden="true"><use href="#i-receipt"/></svg>Your carbon bill</h2>
-        <p class="small">One year · {{ hh.household_size }} {{ "person" if hh.household_size == 1 else "people" }} ·
-          Indian emission factors</p>
+        <p class="meta"><span><svg aria-hidden="true"><use href="#i-calendar"/></svg>One year</span>
+          <span><svg aria-hidden="true"><use href="#i-shared"/></svg>{{ hh.household_size }} {{ "person" if hh.household_size == 1 else "people" }}</span>
+          <span><svg aria-hidden="true"><use href="#i-book"/></svg>Indian emission factors</span></p>
       </div>
       <p class="bill-total"><span class="num">{{ fp.total|kg }}</span> kg CO₂e a year</p>
     </header>
@@ -79,12 +80,14 @@
         <b>{{ (scores[t] * 100)|round|int }}%</b></li>
       {% endfor %}
     </ul>
-    <p class="note">Score per topic = (right answers + 1) / (questions + 2), so 3 questions give 20, 40, 60 or 80%.
+    <p class="note">Score per topic = (right answers + 1) / (questions + 2).
+      {% if per_topic == 1 %}With one question per topic, that is 33% if you missed it and 67% if you got it right.
+      {% else %}With {{ per_topic }} questions per topic, that gives 20, 40, 60 or 80%.{% endif %}
       Your plan leans on topics you know well, because knowing how helps people follow through.</p>
   </section>
 
   {# ======================= 3. PLAN ======================= #}
-  <section aria-labelledby="plan-title" class="plan-section">
+  <section aria-labelledby="plan-title" class="glass plan-section">
     <div class="plan-head">
       <h2 id="plan-title">Your five steps</h2>
       <nav class="segmented" aria-label="Budget for the whole plan">
@@ -106,15 +109,15 @@
           <span class="rank" aria-hidden="true">{{ loop.index }}</span>
           <div>
             <h3>{{ a.name }}</h3>
-            <p class="chips"><span class="chip topic"><svg aria-hidden="true"><use href="#{{ topic_icon[a.topic] }}"/></svg>{{ labels[a.topic] }}</span>
-              <span class="chip">{% if a.cost_inr == 0 %}Free{% else %}<svg aria-hidden="true"><use href="#i-rupee"/></svg>{{ a.cost_inr|inr }}{% endif %}</span>
-              <span class="chip" title="Effort from 1 (very easy) to 5 (a big job)">Effort {{ a.effort }} of 5</span></p>
+            <p class="meta"><span><svg aria-hidden="true"><use href="#{{ topic_icon[a.topic] }}"/></svg>{{ labels[a.topic] }}</span>
+              <span><svg aria-hidden="true"><use href="#i-rupee"/></svg>{{ "Free" if a.cost_inr == 0 else a.cost_inr|inr }}</span>
+              <span title="Effort from 1 (very easy) to 5 (a big job)"><svg aria-hidden="true"><use href="#i-level"/></svg>Effort {{ a.effort }} of 5</span></p>
           </div>
         </div>
         <p>{{ a.description }}</p>
         {{ bars(a.saving_kg, a.saving_kg * a.p_adopt, bar_scale) }}
         <p class="pl-numbers"><span>On paper <b>{{ a.saving_kg|kg }} kg</b> a year</span>
-          <span class="likely-text">Likely <b>{{ (a.saving_kg * a.p_adopt)|kg }} kg</b> · {{ (a.p_adopt * 100)|round|int }}% chance</span></p>
+          <span class="likely-text">Likely <b>{{ (a.saving_kg * a.p_adopt)|kg }} kg</b>, {{ (a.p_adopt * 100)|round|int }}% chance</span></p>
         <p class="why"><b>Why this one:</b> {{ a.reason }}</p>
         {% if a.quiz %}
         <details class="from-quiz">
@@ -127,7 +130,7 @@
           <label class="try"><input type="checkbox" class="whatif" value="{{ a.id }}"> Try it on my house</label>
           {% if a.id in committed %}
             <a class="button secondary" href="{{ url_for('actions', _anchor='act-' ~ a.id) }}">
-              <svg aria-hidden="true"><use href="#i-check"/></svg>Committed · see it</a>
+              <svg aria-hidden="true"><use href="#i-check"/></svg>Committed: see it</a>
           {% else %}
           <form method="post" action="{{ url_for('commit') }}">
             <input type="hidden" name="action_id" value="{{ a.id }}"><input type="hidden" name="budget" value="{{ budget }}">
@@ -140,7 +143,7 @@
       {% endfor %}
     </ol>
     {% else %}
-      <p class="card">No action fits your answers and this budget. Try “No limit”.</p>
+      <p>No action fits your answers and this budget. Try “No limit”.</p>
     {% endif %}
     <p class="note"><b>Please note:</b> the “chance you do it” figures come from a model trained on
       <b>simulated data</b>, not on real people. Treat them as rough guides.</p>
@@ -160,7 +163,7 @@
         {{ bars(p.paper_kg, p.expected_kg, cscale) }}
         <p class="pl-numbers"><span>On paper <b>{{ p.paper_kg|kg }} kg</b></span>
           <span class="likely-text">Likely <b>{{ p.expected_kg|kg }} kg</b></span></p>
-        <p class="small">{{ p.names|join(" · ") }}</p>
+        <ul class="names small">{% for nm in p.names %}<li>{{ nm }}</li>{% endfor %}</ul>
       </div>
       {% endfor %}
     </div>
@@ -184,7 +187,7 @@
 </div>
 
 {# ======================= SIDE: the house + meter show the what-if ======================= #}
-<aside class="results-side" aria-label="What-if: your home with the actions you try">
+<aside class="glass results-side" aria-label="What-if: your home with the actions you try">
   <div class="house-card">{% include "_house.html" %}</div>
   {% set meter_value = per_person %}
   {% set meter_basis = "From your answers." %}

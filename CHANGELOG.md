@@ -21,6 +21,99 @@
 - [ ] In Green et al. Table A4 the printed TOTAL is about 3–10% lower than the sum of the stage columns for most food groups. Check whether this comes from our text extraction or from the table itself.
 - [ ] Replace every remaining `verify: true` entry in `config/factors.yaml` with a checked primary source, or say in the paper that it is unverified.
 
+## App restyle: "glass over scene" (2026-12-01)
+
+**Scope.** CSS and templates only. Routes, logic, data, tests and quiz content are unchanged. All 166 tests pass, and `results/` is byte-identical.
+
+**Look.**
+- The page sits on a sky gradient with a fixed decorative landscape (`.scene` in `base.html`). The landscape is `aria-hidden` and can't be clicked:
+  - hills along the bottom;
+  - a sun at the top right (hidden under 600 px);
+  - a cloud at the top left (hidden under 600 px);
+  - a house at the bottom left and trees at the bottom right (only on screens of 1280 px and wider, where they fit in the margins).
+- Each main section is one frosted-glass panel (`.card`/`.glass`), with an opaque fallback for browsers without `backdrop-filter`.
+- Cards inside panels are flattened, and sections inside a panel are separated by space or one hairline.
+- Chip rows became plain `.meta` text with 17 px icons, and the middle dots are gone.
+- New tokens:
+
+  | Token | Value |
+  |---|---|
+  | `--ink2` | #44506F |
+  | `--muted` | `var(--ink2)` |
+  | `--turmeric-deep` | #7A4F00 |
+
+  The darker text colours keep contrast at 4.5:1 or better on glass, including where the hills show through.
+
+**Quiz.**
+- Meta line: topic, Easier/Medium/Harder one, About your home.
+- Leaf progress plus "Question N of 5".
+- Soft option rows; the selected row is white with an ink ring.
+- Footer: "Not graded. It helps us pick your actions." and a dark pill "Check my answer".
+- Answered screen:
+  - a green or red wash at the top, a 46 px mark, and "Right." / "Not quite.";
+  - the question repeated small, then only the correct option, plus the person's own choice if it was wrong;
+  - a hairline, "Why:", and the linked-action line;
+  - "Next question", or "See my results" on the last one.
+- The flip animation was replaced by a short settle-in, which is off with reduced motion.
+
+**Other pages.**
+- One glass panel for each main section: welcome, wizard, intro, results (bill, knowledge, plan, comparison, awareness, side panel), My actions (code, list, badges, progress), community (map, ward, leaderboard), about (pipeline, figures, notes) and resume.
+- Plan cards and commitment items are rows separated by hairlines.
+- Badges have no outlines.
+- The "Done" label and "Your ward" are plain text.
+
+**Fixes found in screenshots.**
+- Glass panels lost `position: sticky`; restored for the side panels and the ward panel.
+- On phones, the results side panel uses the opaque fallback, because `backdrop-filter` trapped the fixed what-if bar inside it.
+- The scene's hide rules needed higher specificity.
+- The resume panel needed re-centring.
+- The linked-action line wrapped into a narrow column.
+
+**Screenshots:** `docs/screens/glass/`, 33 files at 1280 and 390, with the quiz in the question, selected, right and wrong states.
+
+## App quiz shortened to 5 questions (2026-12-01)
+
+**Scope.** This change is to the app only. `greenloop/`, `experiments/` and `config/` are unchanged. Every existing file in `results/` is byte-identical (sha256-checked).
+
+**Added on request:**
+- `results/quiz_reliability_1pt.json` (new file);
+- item 30 in `paper/limitations.md`;
+- the script `tools/quiz_reliability_1pt.py`, which made the new results file.
+
+**Quiz length and selection.**
+- `QUIZ_PER_TOPIC = 1` (in `app/logic.py`) gives 5 questions: one per topic, any difficulty, in a random topic order.
+- Questions linked to the household's eligible actions are preferred, with a random fallback.
+- Each new participant gets a new draw, seeded by their random id.
+- `3` gives the original 15 questions, one easy, medium and hard per topic. Use it with `python -m app --quiz-per-topic 3`.
+
+**Intro screen.** `/quiz/start` ("Quick knowledge check", "Start the check") always comes before question 1. The quiz shows "Question N of 5".
+
+**Copy.** The welcome promise and the wizard's last step now use the quiz length.
+
+**Scoring** is unchanged (`quiz.score_quiz`). The results page explains that with one question per topic the score is 33% or 67%.
+
+**Reliability (descriptive only).**
+- With 1 random question per topic, r = 0.472–0.523:
+
+  | Topic | r |
+  |---|---|
+  | energy | 0.503 |
+  | transport | 0.518 |
+  | waste | 0.472 |
+  | water | 0.523 |
+  | consumption | 0.502 |
+
+- With 3 per topic, r = 0.723–0.750.
+- The "no luck" reference with 1 per topic gives r = 0.718–0.733.
+- The script reproduces the existing 3-per-topic r exactly before writing.
+
+**Tests:** 166 pass. New tests cover:
+- 5 questions, one per topic, preferring linked questions, with the topic order shuffled;
+- different visits can get different questions, and the same seed gives the same quiz;
+- the intro screen comes before question 1;
+- setting 3 gives 15 questions with the 20/40/60/80% text, and setting 2 is rejected;
+- the results page works with the short quiz.
+
 ## App redesign — phase 2 (2026-11-30) — awaiting user review
 
 **Scope.** `greenloop/`, `config/`, `results/` and `paper/` are unchanged, and `results/` is byte-identical (sha256-checked). In `experiments/`, only `make_figures.py` changed, as the user asked: its PDFs are now written with `metadata={"CreationDate": None}`. Regenerated figures are byte-identical from run to run.
