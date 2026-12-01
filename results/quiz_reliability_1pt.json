@@ -1,0 +1,60 @@
+{
+  "seed": 42,
+  "n_users": 2000,
+  "coefficients": {
+    "a": 8.0,
+    "b": 1.0,
+    "sigma": 0.5,
+    "k_centre": 0.5
+  },
+  "note": "Descriptive only. The app asks 1 question per topic by default; the paper's simulation used 3. Score levels with 1 question: 1/3 or 2/3 (Laplace smoothing).",
+  "self_check_3_per_topic_reproduced": true,
+  "one_per_topic": {
+    "pearson_r": {
+      "energy": 0.503,
+      "transport": 0.518,
+      "waste": 0.472,
+      "water": 0.523,
+      "consumption": 0.502
+    },
+    "mean_score": {
+      "energy": 0.517,
+      "transport": 0.494,
+      "waste": 0.47,
+      "water": 0.49,
+      "consumption": 0.452
+    },
+    "settings": {
+      "per_topic": 1
+    }
+  },
+  "no_luck_1_per_topic": {
+    "pearson_r": {
+      "energy": 0.73,
+      "transport": 0.733,
+      "waste": 0.727,
+      "water": 0.732,
+      "consumption": 0.718
+    },
+    "mean_score": {
+      "energy": 0.519,
+      "transport": 0.483,
+      "waste": 0.458,
+      "water": 0.483,
+      "consumption": 0.443
+    },
+    "settings": {
+      "per_topic": 1,
+      "a": 1000.0,
+      "b": 125.0,
+      "sigma": 0.0
+    }
+  },
+  "for_comparison_3_per_topic": {
+    "energy": 0.723,
+    "transport": 0.75,
+    "waste": 0.732,
+    "water": 0.748,
+    "consumption": 0.743
+  }
+}

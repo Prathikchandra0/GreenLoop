@@ -41,8 +41,9 @@
 
   {% if selected %}
   <section class="card ward-panel" id="ward-panel" aria-labelledby="ward-title" tabindex="-1">
-    <h2 id="ward-title" class="h3">Ward {{ selected.id }}{% if selected.id == my_ward %} <span class="chip mine-chip">Your ward</span>{% endif %}</h2>
-    <p class="small muted">{{ selected.households }} simulated households · {{ selected.archetype }}</p>
+    <h2 id="ward-title" class="h3">Ward {{ selected.id }}{% if selected.id == my_ward %} <span class="mine-chip">Your ward</span>{% endif %}</h2>
+    <p class="meta"><span><svg aria-hidden="true"><use href="#i-house"/></svg>{{ selected.households }} simulated households</span>
+      <span><svg aria-hidden="true"><use href="#i-hex"/></svg>{{ selected.archetype|capitalize }}</span></p>
     <dl class="ward-facts">
       <div><dt>Per person</dt><dd><b>{{ selected.kg|kg }} kg</b> a year ({{ "%.2f"|format(selected.ratio) }}× city)</dd></div>
       <div><dt>Main problem</dt><dd>{% if selected.problem_ratio %}<b>{{ selected.problem|capitalize }}</b>,
@@ -63,7 +64,7 @@
   <ol class="leaderboard">
     {% for r in ranked %}
     <li class="{{ 'mine' if r.ward == my_ward }}">
-      <span class="lb-ward">Ward {{ r.ward }}{% if r.ward == my_ward %} · yours{% endif %}</span>
+      <span class="lb-ward">Ward {{ r.ward }}{% if r.ward == my_ward %} (yours){% endif %}</span>
       <span class="lb-bar" aria-hidden="true"><i style="width: {{ (r.share * 100)|round(1) }}%"></i></span>
       <span class="lb-num"><b>{{ (r.share * 100)|round|int }}%</b> <span class="small muted">{{ r.done }} of {{ r.committed }}</span></span>
     </li>

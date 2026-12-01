@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Quick knowledge check{% endblock %}
+{#
+  QUIZ INTRO — shown once before question 1 (route /quiz/start).
+  Says plainly that the check is not graded and what it is for, so nobody
+  feels tested. "Start the check" posts back here, then goes to question 1.
+#}
+{% block content %}
+<div class="quiz-wrap">
+  <section class="glass quiz-intro" aria-labelledby="intro-title">
+    <span class="intro-icon" aria-hidden="true"><svg><use href="#i-book"/></svg></span>
+    <h1 id="intro-title">Quick knowledge check</h1>
+    <p class="lead">{{ n }} questions, about {{ minutes }} minute{{ "s" if minutes != 1 }}. It isn’t graded — it helps us
+      pick actions that suit you. You’ll see the right answer and a short explanation after each one.</p>
+    <form method="post">
+      <button type="submit" class="pill-dark">Start the check<svg aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+    </form>
+  </section>
+</div>
+{% endblock %}

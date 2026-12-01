@@ -11,6 +11,24 @@
 </head>
 <body>
   {% include "_icons.html" %}
+  {# ------------------------------------------------------------------------
+     DECORATIVE SCENE behind the glass panels ("glass over scene", SPEC §14).
+     Fixed to the window, hidden from screen readers, never clickable. Each
+     piece sits at a page EDGE (hills along the bottom, sun top-right, cloud
+     top-left, house bottom-left, trees bottom-right), so it never sits behind
+     the main reading column. CSS hides the house and trees on narrower
+     screens and the sun under 600px.
+     ------------------------------------------------------------------------ #}
+  <div class="scene" aria-hidden="true">
+    <svg class="sc-sun" viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" fill="#FBE3A0" opacity=".45"/><circle cx="60" cy="60" r="40" fill="#F9D77E"/></svg>
+    <svg class="sc-cloud" viewBox="0 0 200 70"><path d="M30 60 c-22 0-26-26-6-30 c2-18 30-24 42-8 c8-14 38-14 44 6 c22-4 34 26 12 32 z" fill="#fff" opacity=".85"/></svg>
+    <svg class="sc-hills" viewBox="0 0 1440 260" preserveAspectRatio="none">
+      <path d="M0 120 C220 40 420 60 640 110 C860 160 1100 70 1440 100 V260 H0 Z" fill="#B9D6C7"/>
+      <path d="M0 190 C260 120 520 150 760 185 C1000 220 1240 150 1440 170 V260 H0 Z" fill="#9CC5AF"/>
+    </svg>
+    <svg class="sc-house" viewBox="0 0 120 110"><path d="M14 56 L60 20 L106 56 Z" fill="#8FA3BF"/><rect x="24" y="54" width="72" height="50" rx="4" fill="#F4EFE2"/><rect x="52" y="74" width="16" height="30" rx="2" fill="#7FB59A"/><rect x="32" y="64" width="14" height="12" rx="2" fill="#DCE8EE"/><rect x="74" y="64" width="14" height="12" rx="2" fill="#DCE8EE"/></svg>
+    <svg class="sc-trees" viewBox="0 0 140 150"><rect x="38" y="80" width="8" height="66" fill="#9C7A4E"/><circle cx="42" cy="64" r="30" fill="#7FB59A"/><rect x="98" y="96" width="7" height="50" fill="#9C7A4E"/><circle cx="101" cy="84" r="22" fill="#8EC3A6"/></svg>
+  </div>
   {% set nav = [("consent", "Start"), ("profile", "Profile"), ("quiz", "Quiz"), ("results", "Results"),
                 ("actions", "My actions"), ("community", "Community"), ("about", "How it works")] %}
   <header class="top">
@@ -18,7 +36,8 @@
       <a class="brand" href="{{ url_for('consent') }}"><svg aria-hidden="true"><use href="#i-logo"/></svg>GreenLoop</a>
       <nav aria-label="Main">
         {% for endpoint, label in nav %}
-          <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint %}aria-current="page"{% endif %}>{{ label }}</a>
+          {# The quiz intro (/quiz/start) counts as the Quiz page #}
+          <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint or (endpoint == "quiz" and request.endpoint == "quiz_start") %}aria-current="page"{% endif %}>{{ label }}</a>
         {% endfor %}
       </nav>
     </div>
@@ -26,7 +45,7 @@
   <main id="main">
     {% block content %}{% endblock %}
   </main>
-  <footer>Student research prototype · simulation study · runs offline on this computer</footer>
+  <footer><span>Student research prototype</span><span>Simulation study</span><span>Runs offline on this computer</span></footer>
   {% block scripts %}{% endblock %}
 </body>
 </html>

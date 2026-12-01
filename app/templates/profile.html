@@ -52,7 +52,7 @@
 
 {% set O = L.OPTIONS %}
 {% block content %}
-<form method="post" class="wizard" id="wizard" novalidate>
+<form method="post" class="glass wizard" id="wizard" novalidate>
   <div class="wizard-main">
     <div class="steps" aria-label="Progress">
       <ol>
@@ -136,7 +136,7 @@
       <legend>Water</legend>
       {{ slider("water_lpcd", "Water per person per day", 40, 400, 5, "litres", L.DEFAULT_WATER_LPCD,
                 "Leave it if unsure — this is the planning norm for Indian cities") }}
-      <p class="muted">That's everything. Next is a short quiz: 15 questions, each with an explanation.</p>
+      <p class="muted">That's everything. Next is a quick knowledge check: {{ quiz_total }} questions, each with an explanation.</p>
     </fieldset>
 
     <div class="wizard-nav">

@@ -1,9 +1,11 @@
 {% extends "base.html" %}
 {% block title %}Welcome{% endblock %}
 {% block content %}
-{# The chip sits ABOVE the two columns so the house top lines up with the headline #}
-<span class="chip time hero-chip"><svg width="18" height="18" aria-hidden="true"><use href="#i-clock"/></svg>About 5 minutes</span>
-<section class="hero">
+{# One glass panel holds the whole welcome. The time line sits ABOVE the two
+   columns so the house top lines up with the headline. #}
+<section class="glass hero-panel">
+<p class="meta hero-chip"><span><svg aria-hidden="true"><use href="#i-clock"/></svg>About 5 minutes</span></p>
+<div class="hero">
   <div>
     <h1>Your home, a little greener.</h1>
     <p class="lead">See what your household emits, learn a few things in a short quiz, and get five
@@ -11,7 +13,7 @@
     <ul class="promise">
       <li><svg aria-hidden="true"><use href="#i-bolt"/></svg><span><b>Your carbon bill.</b> Electricity, travel,
         food, waste and water, worked out from Indian emission factors.</span></li>
-      <li><svg aria-hidden="true"><use href="#i-book"/></svg><span><b>15 quick questions.</b> Each answer
+      <li><svg aria-hidden="true"><use href="#i-book"/></svg><span><b>{{ quiz_total }} quick questions.</b> Each answer
         comes with a short explanation.</span></li>
       <li><svg aria-hidden="true"><use href="#i-target"/></svg><span><b>A plan that fits.</b> Five actions,
         chosen for your budget and how likely you are to do them.</span></li>
@@ -48,6 +50,7 @@
                     "viewbox": "8 30 470 280"} %}  {# cropped: the house fills the hero #}
     {% include "_house.html" %}
   </div>
+</div>
 </section>
 {% endblock %}
 {% block scripts %}

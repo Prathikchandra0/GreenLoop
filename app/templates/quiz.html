@@ -1,94 +1,94 @@
 {% extends "base.html" %}
 {% block title %}Quiz{% endblock %}
 {#
-  QUIZ — one flip card per question (SPEC §14)
-  The FRONT holds the question and four big options. After "Check my answer"
-  the server returns the same card with `feedback`; the card then turns over
-  (CSS animation) to the BACK: right/missed, every option marked, and why.
-  Without CSS 3D or with reduced motion, the back is simply shown.
+  QUIZ — one glass panel per question (SPEC §14, "glass over scene").
+    Question state: meta line (topic, difficulty, "about your home"), the
+      question, four soft option rows, and a footer with "Not graded…" and
+      the "Check my answer" button.
+    Answered state (`feedback` set): a green (right) or red (not quite) wash
+      at the top of the panel, the question repeated small, ONLY the correct
+      option (and the person's own choice if it was wrong), then "Why:".
+  Progress: one leaf per question, top-right (filled = answered).
 #}
 {% set topic_icon = {"energy": "i-bolt", "transport": "i-bus", "waste": "i-bins", "water": "i-drop", "consumption": "i-bag"} %}
+{% set level_word = {"easy": "Easier one", "medium": "Medium one", "hard": "Harder one"} %}
+{% set done = n if feedback else n - 1 %}
 {% block content %}
 <div class="quiz-wrap">
-  <header class="quiz-head">
-    <p class="quiz-count">Question <b>{{ n }}</b> of {{ total }}</p>
-    <div class="progress" aria-hidden="true"><span style="width: {{ ((n - (0 if feedback else 1)) / total * 100)|round(1) }}%"></span></div>
-  </header>
+  <section class="glass quiz-panel{% if feedback %} answered {{ 'right' if feedback.correct else 'wrong' }}{% endif %}"
+           aria-labelledby="{{ 'verdict' if feedback else 'q-title' }}">
 
-  <div class="flip{{ ' flipped' if feedback }}">
-    <div class="flip-inner">
-      {# ---------------- FRONT: the question ---------------- #}
-      <section class="card face front" {% if feedback %}aria-hidden="true"{% endif %}>
-        <p class="chips">
-          <span class="chip topic"><svg aria-hidden="true"><use href="#{{ topic_icon[q.topic] }}"/></svg>{{ topic_label }}</span>
-          <span class="chip">{{ q.difficulty|capitalize }}</span>
-          {% if linked %}<span class="chip linked" title="This question is about an action that fits your home">
-            <svg aria-hidden="true"><use href="#i-target"/></svg>About your home</span>{% endif %}
-        </p>
-        <h1 class="q-text">{{ q.text }}</h1>
-        {% if not feedback %}
-        <form method="post" class="options">
-          {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-          <fieldset>
-            <legend class="visually-hidden">Choose one answer</legend>
-            {% for opt in q.options %}
-            <label class="option">
-              <input type="radio" name="choice" value="{{ loop.index0 }}" required>
-              <span class="letter" aria-hidden="true">{{ "ABCD"[loop.index0] }}</span>
-              <span class="opt-text">{{ opt }}</span>
-            </label>
-            {% endfor %}
-          </fieldset>
-          <button type="submit">Check my answer</button>
-        </form>
-        {% else %}
-        <ul class="options static">
-          {% for opt in q.options %}
-          <li class="option{{ ' picked' if loop.index0 == feedback.choice }}">
-            <span class="letter">{{ "ABCD"[loop.index0] }}</span><span class="opt-text">{{ opt }}</span></li>
-          {% endfor %}
-        </ul>
-        {% endif %}
-      </section>
+    <header class="quiz-top">
+      <p class="meta">
+        <span><svg aria-hidden="true"><use href="#{{ topic_icon[q.topic] }}"/></svg>{{ topic_label }}</span>
+        <span><svg aria-hidden="true"><use href="#i-level"/></svg>{{ level_word[q.difficulty] }}</span>
+        {% if linked %}<span title="This question is about an action that fits your home">
+          <svg aria-hidden="true"><use href="#i-house"/></svg>About your home</span>{% endif %}
+      </p>
+      <div class="leaves" aria-label="Progress">
+        <span class="leaf-row" aria-hidden="true">
+          {% for i in range(total) %}<svg class="{{ 'on' if i < done }}" viewBox="0 0 24 24"><path d="M5 19C4 10 10 4 20 4c0 10-6 16-15 15z"/><path class="vein" d="M5 19 14 10"/></svg>{% endfor %}
+        </span>
+        <span class="quiz-count">Question <b>{{ n }}</b> of {{ total }}</span>
+      </div>
+    </header>
 
-      {# ---------------- BACK: the answer and why ---------------- #}
-      {% if feedback %}
-      <section class="card face back" aria-labelledby="verdict">
-        <h1 id="verdict" class="verdict {{ 'right' if feedback.correct else 'missed' }}" tabindex="-1">
-          <svg aria-hidden="true"><use href="#{{ 'i-check' if feedback.correct else 'i-book' }}"/></svg>
-          {{ "You got it." if feedback.correct else "Good one to learn." }}
-        </h1>
-        <p class="q-text small-q">{{ q.text }}</p>
-        <ul class="answers">
-          {% for opt in q.options %}
-          <li class="{% if loop.index0 == q.answer_index %}right{% elif loop.index0 == feedback.choice %}wrong{% endif %}">
-            <span class="letter">{{ "ABCD"[loop.index0] }}</span>
-            <span class="opt-text">{{ opt }}
-              {% if loop.index0 == q.answer_index %}<b class="tag">Correct answer</b>{% elif loop.index0 == feedback.choice %}<b class="tag">Your answer</b>{% endif %}</span>
-          </li>
-          {% endfor %}
-        </ul>
-        <div class="explanation">
-          <h2 class="h3">Why</h2>
-          <p>{{ q.explanation }}</p>
-          {% if linked %}<p class="small">This helps with an action that fits your home: <b>{{ linked|join(", ") }}</b>.</p>{% endif %}
-        </div>
-        {# Learning streak: shown only when it is good news, never as pressure #}
-        {% if feedback.correct and run >= 2 %}
-          <p class="chip streak"><svg aria-hidden="true"><use href="#i-sprout"/></svg>{{ run }} right in a row</p>
-        {% endif %}
-        <a class="button next" href="{{ url_for('results') if last else url_for('quiz') }}">
-          {{ "See my plan" if last else "Next question" }}<svg aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-      </section>
-      {% endif %}
+    {% if not feedback %}
+    {# ---------------- QUESTION ---------------- #}
+    <h1 id="q-title" class="q-text">{{ q.text }}</h1>
+    <form method="post" class="options">
+      {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+      <fieldset>
+        <legend class="visually-hidden">Choose one answer</legend>
+        {% for opt in q.options %}
+        <label class="option">
+          <input type="radio" name="choice" value="{{ loop.index0 }}" required>
+          <span class="letter" aria-hidden="true">{{ "ABCD"[loop.index0] }}</span>
+          <span class="opt-text">{{ opt }}</span>
+        </label>
+        {% endfor %}
+      </fieldset>
+      <div class="quiz-foot">
+        <p>Not graded. It helps us pick your actions.</p>
+        <button type="submit" class="pill-dark">Check my answer</button>
+      </div>
+    </form>
+
+    {% else %}
+    {# ---------------- ANSWERED ---------------- #}
+    <div class="verdict-row">
+      <span class="verdict-mark" aria-hidden="true"><svg><use href="#{{ 'i-check' if feedback.correct else 'i-cross' }}"/></svg></span>
+      <h1 id="verdict" class="verdict" tabindex="-1">{{ "Right." if feedback.correct else "Not quite." }}</h1>
     </div>
-  </div>
+    <p class="small-q">{{ q.text }}</p>
+    {# Only the correct option, then (if different) the person's own choice, dimmed #}
+    <ul class="answers">
+      <li class="right"><span class="letter">{{ "ABCD"[q.answer_index] }}</span>
+        <span class="opt-text">{{ q.options[q.answer_index] }}<span class="visually-hidden"> (correct answer)</span></span></li>
+      {% if not feedback.correct %}
+      <li class="wrong"><span class="letter">{{ "ABCD"[feedback.choice] }}</span>
+        <span class="opt-text">{{ q.options[feedback.choice] }}<span class="visually-hidden"> (your answer)</span></span></li>
+      {% endif %}
+    </ul>
+    <div class="explanation">
+      <p><b>Why:</b> {{ q.explanation }}</p>
+      {% if linked %}<p class="linked-line"><svg aria-hidden="true"><use href="#i-link"/></svg>
+        Helps with an action that fits your home: <b>{{ linked|join(", ") }}</b></p>{% endif %}
+      {% if feedback.correct and run >= 2 %}<p class="linked-line"><svg aria-hidden="true"><use href="#i-sprout"/></svg>{{ run }} right in a row</p>{% endif %}
+    </div>
+    <div class="quiz-foot">
+      <p></p>
+      <a class="button pill-dark" href="{{ url_for('results') if last else url_for('quiz') }}">
+        {{ "See my results" if last else "Next question" }}<svg aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+    </div>
+    {% endif %}
+  </section>
 </div>
 {% endblock %}
 {% block scripts %}
 {% if feedback %}
 <script>
-  // Move keyboard and screen-reader focus to the result once the card has turned.
+  // Move keyboard and screen-reader focus to the result.
   document.getElementById("verdict").focus({ preventScroll: true });
 </script>
 {% endif %}

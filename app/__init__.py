@@ -4,7 +4,8 @@ GreenLoop — Flask demo and pilot app  (SPEC §10, §14)
 
 Pages:  /             welcome + consent (must agree before anything else)
         /profile      household questionnaire (5-step wizard, live carbon meter)
-        /quiz         15 flip-card questions, explanation after each answer
+        /quiz/start   "Quick knowledge check" intro, shown before question 1
+        /quiz         flip-card questions (5 by default, 15 with QUIZ_PER_TOPIC = 3)
         /results      carbon bill, knowledge, plan cards, what-if, commit
         /actions      My actions: mark as done, CO2 saved, level, badges
         /resume       continue later with an anonymous return code
@@ -57,14 +58,20 @@ def read_json(path: Path):
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else None
 
 
-def create_app(db_path=None, model_path=None, testing: bool = False) -> Flask:
+def create_app(db_path=None, model_path=None, testing: bool = False, quiz_per_topic=None) -> Flask:
     app = Flask(__name__)
     app.config.update(
         SECRET_KEY=secrets.token_hex(32),          # new key per start: sessions do not survive a restart
         DB_PATH=str(db_path or DEFAULT_DB),
         TESTING=testing,
         SESSION_COOKIE_SAMESITE="Lax",
+        # Quiz length: 1 question per topic (5 in all) unless the pilot asks for 3 (15).
+        QUIZ_PER_TOPIC=int(quiz_per_topic or logic.QUIZ_PER_TOPIC),
     )
+    QPT = app.config["QUIZ_PER_TOPIC"]
+    if QPT not in (1, 3):
+        raise ValueError("QUIZ_PER_TOPIC must be 1 (5 questions) or 3 (15 questions)")
+    QUIZ_TOTAL = QPT * len(TOPICS)
     app.jinja_env.filters["inr"] = logic.format_inr        # {{ 102000|inr }} -> Rs 1,02,000
     app.jinja_env.filters["kg"] = lambda v: f"{v:,.0f}"    # {{ 1234.5|kg }} -> 1,234
     app.jinja_env.filters["day"] = logic.format_day        # {{ "2026-11-30"|day }} -> 30 Nov 2026
@@ -101,8 +108,8 @@ def create_app(db_path=None, model_path=None, testing: bool = False) -> Flask:
 
     @app.context_processor
     def nav_state():
-        """Whether this visitor has a plan yet (the nav shows 'My actions' either way)."""
-        return {"city_per_person": city_per_person}
+        """Values every page can use: the meter's city average and the quiz length."""
+        return {"city_per_person": city_per_person, "quiz_total": QUIZ_TOTAL}
 
     # ------------------------------------------------------------------ welcome
     @app.route("/", methods=["GET", "POST"])
@@ -143,9 +150,9 @@ def create_app(db_path=None, model_path=None, testing: bool = False) -> Flask:
                 db.update(DB, session["rid"], profile_json=household)
                 if not current().get("quiz_json"):
                     rng = np.random.default_rng(int(session["rid"], 16))   # reproducible per participant
-                    db.update(DB, session["rid"], quiz_json=logic.new_quiz(rng, household),
+                    db.update(DB, session["rid"], quiz_json=logic.new_quiz(rng, household, QPT),
                               answers_json=[])
-                return redirect(url_for("quiz"))
+                return redirect(url_for("quiz_start"))
         return render_template("profile.html", errors=errors, form=form, L=logic,
                                status=400 if errors else 200), (400 if errors else 200)
 
@@ -168,12 +175,29 @@ def create_app(db_path=None, model_path=None, testing: bool = False) -> Flask:
                                topic_label=logic.TOPIC_LABELS[q["topic"]],
                                linked=[ACTION[a]["name"] for a in mine]), status
 
+    @app.route("/quiz/start", methods=["GET", "POST"])
+    def quiz_start():
+        """The intro screen before question 1: what the check is and why (not graded)."""
+        if (r := need("quiz")) is not None:
+            return r
+        rec = current()
+        if rec["answers_json"]:                          # already under way: carry on
+            return redirect(url_for("quiz"))
+        if request.method == "POST":                     # "Start the check"
+            session["quiz_started"] = rec["response_id"]
+            return redirect(url_for("quiz"))
+        n = len(rec["quiz_json"])
+        return render_template("quiz_start.html", n=n, minutes=max(1, round(n * 12 / 60)))
+
     @app.route("/quiz", methods=["GET", "POST"])
     def quiz():
         if (r := need("quiz")) is not None:
             return r
         rec = current()
         qz, answers = rec["quiz_json"], rec["answers_json"] or []
+        # Question 1 is always preceded by the intro screen.
+        if request.method == "GET" and not answers and session.get("quiz_started") != rec["response_id"]:
+            return redirect(url_for("quiz_start"))
         if request.method == "POST":
             i = len(answers)
             if i >= len(qz):
@@ -223,6 +247,7 @@ def create_app(db_path=None, model_path=None, testing: bool = False) -> Flask:
             "results.html", out=out, fp=fp, hh=hh, per_person=fp["total"] / hh["household_size"],
             bill=logic.carbon_bill(hh, fp), scores=scores, topics=TOPICS, labels=logic.TOPIC_LABELS,
             budget=key, n_correct=sum(a["correct"] for a in rec["answers_json"]),
+            per_topic=len(rec["quiz_json"]) // len(TOPICS),     # this participant's quiz: 1 or 3
             total=len(rec["answers_json"]), committed=committed, bar_scale=scale,
             house={"dwelling": hh["dwelling_type"], "ac": "yes" if hh["has_ac"] else "no",
                    "light": hh["lighting_type"], "people": min(8, hh["household_size"]),
