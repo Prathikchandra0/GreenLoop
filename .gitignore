@@ -12,3 +12,5 @@ CLAUDE.md
 app/data/
 *.db
 app/model/
+# Background photos: originals stay local; only the optimised .webp copies are committed
+app/static/img/photos/*.jpg

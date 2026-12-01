@@ -554,42 +554,58 @@ fieldset.step legend { font: 700 var(--fs-4)/1.15 var(--font-head); margin-botto
    -------------------------------------------------------------------------
    This layer comes LAST, so where it repeats a selector from above, this
    version wins. The idea in four rules:
-     1. The page is a soft sky with a quiet landscape fixed behind it (.scene).
+     1. A real photo is fixed behind the page (.scene), under a soft cream
+        overlay; without the photo files, the sky gradient shows instead.
      2. Each main section is ONE frosted-glass panel (.card or .glass).
      3. Nothing inside a panel is drawn as a box: a card inside a panel is
         "flattened"; sections inside are separated by space or one hairline.
      4. Metadata is plain text with small line icons (.meta), not chips.
-   Text colours were checked for at least 4.5:1 on glass, including where
-   the green hills show through (see SPEC §14).
+   Text colours were checked for at least 4.5:1 on glass over the DARKEST
+   blurred spot of every photo (worst case: the water photo; SPEC §14).
    ========================================================================= */
 :root {
-  --ink2: #44506F;                 /* secondary text: 6:1 on glass over the hills */
-  --muted: var(--ink2);            /* the old muted grey was too light on glass */
-  --turmeric-deep: #7A4F00;        /* turmeric text: darker so it passes 4.5:1 on glass */
-  --hair: rgba(31, 42, 82, .12);   /* the ONE kind of divider inside a panel */
-  --glass-bg: rgba(255, 255, 255, .52);
+  /* On photos, small text uses full ink (7.5:1 worst case), not a lighter grey. */
+  --ink2: var(--ink);
+  --muted: var(--ink);
+  /* Coloured text, darkened so it still passes 4.5:1 over the darkest photo spot. */
+  --leaf-deep: #1B4F3B;            /* was #23624A (3.9:1 worst case) -> 4.6:1 */
+  --turmeric-deep: #664200;        /* was #7A4F00 (3.8:1 worst case) -> 4.8:1 */
+  --hair: rgba(31, 42, 82, .14);   /* the ONE kind of divider inside a panel */
+  --glass-bg: rgba(255, 255, 255, .62);   /* more opaque than before: photos are busier than a sky */
   --glass-edge: rgba(255, 255, 255, .75);
   --glass-shadow: 0 20px 60px rgba(31, 42, 82, .14), inset 0 1px 0 rgba(255, 255, 255, .9);
   --r-glass: 28px;
 }
 
-/* ---- 10.1 The scene behind everything ---- */
+/* ---- 10.1 The photo behind everything ---- */
+/* The gradient is the fallback: it shows when a photo file is missing. */
 body { background: linear-gradient(180deg, #BFDCE6 0%, #DCEBEA 50%, #F3EEDF 100%) fixed; min-height: 100vh; }
 .scene { position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden; }
-.scene svg { position: absolute; display: block; }
-.sc-hills { left: 0; bottom: 0; width: 100%; height: max(150px, 20vh); }
-.sc-sun { top: 84px; right: -18px; width: 120px; height: 120px; }
-.sc-cloud { top: 64px; left: -34px; width: 124px; height: 44px; }   /* stays in the left margin */
-.sc-house { left: 1vw; bottom: max(64px, 8vh); width: 92px; height: 84px; }
-.sc-trees { right: 1vw; bottom: max(70px, 8vh); width: 104px; height: 112px; }
-/* The house and trees only fit in the side margins on wide screens. */
-@media (max-width: 1279px) { .scene .sc-house, .scene .sc-trees { display: none; } }
-@media (max-width: 599px)  { .scene .sc-sun, .scene .sc-cloud { display: none; } }   /* phones: hills only */
+.bg-photo img, .bg-fade { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.bg-overlay { position: absolute; inset: 0; background: rgba(243, 238, 223, .35); }   /* calms the photo */
+/* Quiz crossfade (bg.js): the previous photo sits on top and fades out in 400 ms */
+.bg-fade { opacity: 1; transition: opacity .4s ease; }
+.bg-fade.out { opacity: 0; }
+@media (prefers-reduced-motion: reduce) { .bg-fade { display: none; } }
 
-/* ---- 10.2 Header and footer: light, translucent, not panels ---- */
-.top { background: rgba(255, 255, 255, .38); border-bottom: 1px solid rgba(255, 255, 255, .6);
-       -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
-footer { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 18px; color: var(--ink2); }
+/* ---- 10.2 Header and footer: glass, so they stay readable on any photo ---- */
+.top { background: rgba(255, 255, 255, .62); border-bottom: 1px solid rgba(255, 255, 255, .75);
+       -webkit-backdrop-filter: blur(22px) saturate(150%); backdrop-filter: blur(22px) saturate(150%);
+       box-shadow: 0 6px 24px rgba(31, 42, 82, .10); }
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .top { background: rgba(255, 255, 255, .9); }
+}
+footer { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 18px; color: var(--ink);
+         width: fit-content; max-width: calc(100% - 32px); margin: 0 auto var(--s5); padding: var(--s2) var(--s5);
+         background: var(--glass-bg); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px);
+         border: 1px solid var(--glass-edge); border-radius: var(--r-pill); }
+/* Page titles that would otherwise sit straight on the photo get their own glass header */
+.page-head { padding: 24px 32px; }
+.page-head h1 { margin-bottom: var(--s2); }
+.page-head .lead { margin-bottom: 0; }
+.page-head .meta, .page-head .code-details { margin: var(--s3) 0 0; }
+/* Light buttons outside a panel need a firmer background on a photo */
+.button.secondary, button.secondary { background: rgba(255, 255, 255, .82); }
 
 /* ---- 10.3 THE glass panel ---- */
 .card, .glass {

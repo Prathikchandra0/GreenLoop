@@ -9,25 +9,24 @@
   {# Tell the CSS that JavaScript is available (the wizard hides inactive steps only then). #}
   <script>document.documentElement.classList.add("js");</script>
 </head>
-<body>
+<body data-page="{{ request.endpoint }}">
   {% include "_icons.html" %}
   {# ------------------------------------------------------------------------
-     DECORATIVE SCENE behind the glass panels ("glass over scene", SPEC §14).
-     Fixed to the window, hidden from screen readers, never clickable. Each
-     piece sits at a page EDGE (hills along the bottom, sun top-right, cloud
-     top-left, house bottom-left, trees bottom-right), so it never sits behind
-     the main reading column. CSS hides the house and trees on narrower
-     screens and the sun under 600px.
+     BACKGROUND PHOTO behind the glass panels. Each page picks one with
+     {% set page_photo = "..." %} (default "home"); the quiz uses the photo for
+     the current question's topic. Phones (under 600px) get the 900px file.
+     If the photo files are missing, only the sky gradient shows (no error).
+     A soft cream overlay sits on top of the photo to calm it down.
      ------------------------------------------------------------------------ #}
+  {% set ph = photo_urls(page_photo | default("home")) %}
   <div class="scene" aria-hidden="true">
-    <svg class="sc-sun" viewBox="0 0 120 120"><circle cx="60" cy="60" r="56" fill="#FBE3A0" opacity=".45"/><circle cx="60" cy="60" r="40" fill="#F9D77E"/></svg>
-    <svg class="sc-cloud" viewBox="0 0 200 70"><path d="M30 60 c-22 0-26-26-6-30 c2-18 30-24 42-8 c8-14 38-14 44 6 c22-4 34 26 12 32 z" fill="#fff" opacity=".85"/></svg>
-    <svg class="sc-hills" viewBox="0 0 1440 260" preserveAspectRatio="none">
-      <path d="M0 120 C220 40 420 60 640 110 C860 160 1100 70 1440 100 V260 H0 Z" fill="#B9D6C7"/>
-      <path d="M0 190 C260 120 520 150 760 185 C1000 220 1240 150 1440 170 V260 H0 Z" fill="#9CC5AF"/>
-    </svg>
-    <svg class="sc-house" viewBox="0 0 120 110"><path d="M14 56 L60 20 L106 56 Z" fill="#8FA3BF"/><rect x="24" y="54" width="72" height="50" rx="4" fill="#F4EFE2"/><rect x="52" y="74" width="16" height="30" rx="2" fill="#7FB59A"/><rect x="32" y="64" width="14" height="12" rx="2" fill="#DCE8EE"/><rect x="74" y="64" width="14" height="12" rx="2" fill="#DCE8EE"/></svg>
-    <svg class="sc-trees" viewBox="0 0 140 150"><rect x="38" y="80" width="8" height="66" fill="#9C7A4E"/><circle cx="42" cy="64" r="30" fill="#7FB59A"/><rect x="98" y="96" width="7" height="50" fill="#9C7A4E"/><circle cx="101" cy="84" r="22" fill="#8EC3A6"/></svg>
+    {% if ph %}
+    <picture class="bg-photo">
+      <source media="(max-width: 599px)" srcset="{{ ph.phone }}">
+      <img src="{{ ph.desktop }}" alt="" decoding="async" id="bg-img">
+    </picture>
+    {% endif %}
+    <div class="bg-overlay"></div>
   </div>
   {% set nav = [("consent", "Start"), ("profile", "Profile"), ("quiz", "Quiz"), ("results", "Results"),
                 ("actions", "My actions"), ("community", "Community"), ("about", "How it works")] %}
@@ -46,6 +45,7 @@
     {% block content %}{% endblock %}
   </main>
   <footer><span>Student research prototype</span><span>Simulation study</span><span>Runs offline on this computer</span></footer>
+  <script src="{{ url_for('static', filename='js/bg.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

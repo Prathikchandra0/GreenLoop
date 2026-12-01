@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set page_photo = "food" %}{# background photo #}
 {% block title %}My actions{% endblock %}
 {#
   MY ACTIONS — the engagement loop (SPEC §14), healthy engagement only:
@@ -18,8 +19,15 @@
 </div>
 {% endif %}
 
-<h1>My actions</h1>
-{# Return code: shown in full once, then behind a button. No names, phones or emails. #}
+{# Page title in its own glass header. Return code: shown in full once, then
+   behind "Show my return code" inside this header. No names, phones or emails. #}
+<header class="glass page-head">
+  <h1>My actions</h1>
+  {% if not show_code %}
+  <details class="code-details"><summary><svg aria-hidden="true"><use href="#i-key"/></svg>Show my return code</summary>
+    <p class="return-code small-code">{{ code }}</p></details>
+  {% endif %}
+</header>
 {% if show_code %}
 <section class="card code-card" aria-labelledby="code-title">
   <h2 id="code-title" class="h3"><svg aria-hidden="true"><use href="#i-key"/></svg>Save this code to continue later</h2>
@@ -27,9 +35,6 @@
   <p class="small">Write it down or take a photo. On another day, open <b>Continue with your return code</b> on the
     start page and type it in. It is the only way back to your plan, because we never ask who you are.</p>
 </section>
-{% else %}
-<details class="code-details"><summary><svg aria-hidden="true"><use href="#i-key"/></svg>Show my return code</summary>
-  <p class="return-code small-code">{{ code }}</p></details>
 {% endif %}
 
 

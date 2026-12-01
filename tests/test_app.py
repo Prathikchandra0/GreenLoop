@@ -560,3 +560,46 @@ def test_results_page_works_with_the_short_quiz(client):
     assert "33% if you missed it and 67% if you got it right" in html
     assert "of 5</b> questions correctly" in html
     assert 'class="card plan-card"' in html
+
+
+# ---------------------------------------------------------------- background photos
+
+import app as app_pkg                                       # noqa: E402
+
+
+def test_each_page_uses_its_photo_and_the_quiz_follows_the_topic(client):
+    assert "img/photos/home.webp" in client.get("/").data.decode()
+    assert "img/photos/home-900.webp" in client.get("/").data.decode()     # phone size under 600px
+    consent(client)
+    assert "img/photos/energy.webp" in client.get("/profile").data.decode()
+    client.post("/profile", data=GOOD_PROFILE)
+    assert "img/photos/home.webp" in client.get("/quiz/start").data.decode()
+    client.post("/quiz/start")
+    html = client.get("/quiz").data.decode()
+    topic = next(t for t in logic.TOPICS if f">{logic.TOPIC_LABELS[t]}</span>" in html)
+    assert f"img/photos/{app_pkg.TOPIC_PHOTO[topic]}.webp" in html
+    finish_quiz(client)
+    for path in ["/results", "/actions", "/community"]:
+        assert "img/photos/food.webp" in client.get(path).data.decode(), path
+
+
+def test_missing_photos_fall_back_to_the_gradient(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(app_pkg, "PHOTO_DIR", tmp_path / "no-photos")
+    r = client.get("/")
+    assert r.status_code == 200
+    html = r.data.decode()
+    assert 'class="scene"' in html and "bg-photo" not in html and "img/photos/" not in html
+
+
+def test_photo_files_are_small_webp():
+    for name in ["home", "energy", "water", "waste", "transport", "food"]:
+        for f in [app_pkg.PHOTO_DIR / f"{name}.webp", app_pkg.PHOTO_DIR / f"{name}-900.webp"]:
+            assert f.exists() and f.stat().st_size < 250 * 1024, f
+
+
+def test_photo_credits_shown_only_when_the_file_exists(client, tmp_path, monkeypatch):
+    monkeypatch.setattr(app_pkg, "PHOTO_DIR", tmp_path)
+    assert "Photo credits" not in client.get("/about").data.decode()          # no file: no section
+    (tmp_path / "CREDITS.txt").write_text("home.jpg: Example Person, Example licence\n\n", encoding="utf-8")
+    html = client.get("/about").data.decode()
+    assert "Photo credits" in html and "home.jpg: Example Person, Example licence" in html

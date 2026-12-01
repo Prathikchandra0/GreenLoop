@@ -42,6 +42,29 @@ DEFAULT_DB = APP_DIR / "data" / "pilot.db"
 BUDGETS = {"10000": 10_000, "none": math.inf}       # the two settings evaluated in the paper
 # The two paper figures shown on /about (served read-only from figures/paper/).
 ABOUT_FIGURES = {"fig_strategy_comparison.png", "fig_theoretical_vs_realised.png"}
+# Background photos (made by tools/optimise_photos.py). A page asks for one by
+# name; if its .webp files are missing, the page simply keeps the sky gradient.
+PHOTO_DIR = APP_DIR / "static" / "img" / "photos"
+# Quiz topic -> background photo ("consumption" questions are mostly about food).
+TOPIC_PHOTO = {"energy": "energy", "transport": "transport", "waste": "waste",
+               "water": "water", "consumption": "food"}
+
+
+def photo_urls(name):
+    """{'desktop': url, 'phone': url} for a background photo, or None if its files are missing."""
+    desktop, phone = PHOTO_DIR / f"{name}.webp", PHOTO_DIR / f"{name}-900.webp"
+    if not (desktop.exists() and phone.exists()):
+        return None
+    return {"desktop": url_for("static", filename=f"img/photos/{name}.webp"),
+            "phone": url_for("static", filename=f"img/photos/{name}-900.webp")}
+
+
+def read_credits():
+    """Lines of app/static/img/photos/CREDITS.txt, or [] if there is no such file."""
+    path = PHOTO_DIR / "CREDITS.txt"
+    if not path.exists():
+        return []
+    return [line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 def load_or_train_model(path: Path):
@@ -108,8 +131,9 @@ def create_app(db_path=None, model_path=None, testing: bool = False, quiz_per_to
 
     @app.context_processor
     def nav_state():
-        """Values every page can use: the meter's city average and the quiz length."""
-        return {"city_per_person": city_per_person, "quiz_total": QUIZ_TOTAL}
+        """Values every page can use: the meter's city average, the quiz length, the photo lookup."""
+        return {"city_per_person": city_per_person, "quiz_total": QUIZ_TOTAL,
+                "photo_urls": photo_urls, "topic_photo": TOPIC_PHOTO}
 
     # ------------------------------------------------------------------ welcome
     @app.route("/", methods=["GET", "POST"])
@@ -338,7 +362,8 @@ def create_app(db_path=None, model_path=None, testing: bool = False, quiz_per_to
     @app.route("/about")
     def about():
         s = exp2["strategies"] if exp2 else None
-        return render_template("about.html", s=s, n_households=exp0["n_households"] if exp0 else None)
+        return render_template("about.html", s=s, n_households=exp0["n_households"] if exp0 else None,
+                               credits=read_credits())
 
     @app.route("/figure/<name>")
     def figure(name):
