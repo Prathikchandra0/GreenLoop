@@ -21,6 +21,60 @@
 - [ ] In Green et al. Table A4 the printed TOTAL is about 3–10% lower than the sum of the stage columns for most food groups. Check whether this comes from our text extraction or from the table itself.
 - [ ] Replace every remaining `verify: true` entry in `config/factors.yaml` with a checked primary source, or say in the paper that it is unverified.
 
+## Background photos replace the drawn landscape (2026-12-01)
+
+**Scope.** Only the background changed; the living house, meter, charts, hex map and icons are untouched. All 170 tests pass, and `results/` is byte-identical.
+
+**Photos.**
+- `tools/optimise_photos.py` makes `NAME.webp` (at most 1920 px wide, quality 75, lowered step by step until it is under 250 KB) and `NAME-900.webp` for phones.
+- The original JPGs are git-ignored.
+- Final sizes:
+
+  | Photo | Desktop | Phone (900 px) |
+  |---|---|---|
+  | home | 127.2 KB | 36.2 KB |
+  | energy | 238.0 KB (quality 55) | 63.5 KB |
+  | water | 133.3 KB | 38.6 KB |
+  | waste | 228.9 KB | 73.0 KB |
+  | transport | 192.4 KB | 51.7 KB |
+  | food | 164.7 KB | 42.6 KB |
+
+**Background.**
+- The photo is fixed and full-screen (`object-fit: cover`, a `<picture>` element), with a cream overlay at 0.35. Under 600 px it uses the phone file.
+- If the files are missing, there is no `<img>` and the sky gradient shows.
+- Which photo where:
+
+  | Photo | Pages |
+  |---|---|
+  | home | welcome, quiz intro, resume, about |
+  | energy | wizard |
+  | the question's topic | quiz (consumption uses food) |
+  | food | results, actions, community |
+
+- `static/js/bg.js` crossfades over 400 ms when the quiz photo changes. There is no fade with reduced motion.
+
+**Readability.**
+- Glass is now 0.62 opaque, and small text uses `--ink`.
+- `--leaf-deep` is now #1B4F3B and `--turmeric-deep` is #664200.
+- The nav bar and footer are glass. Page titles on results, actions, community and about now sit in a glass header.
+- Worst-case contrast, computed over the darkest blurred spot of every photo (the water photo):
+
+  | Text | Contrast |
+  |---|---|
+  | ink | 7.5:1 |
+  | leaf-deep | 4.6:1 |
+  | turmeric-deep | 4.8:1 |
+
+**Photo credits** on /about come from `app/static/img/photos/CREDITS.txt`. That file does not exist yet, so the section is not shown.
+
+**Tests:** 4 new tests check:
+- each page's photo, and the quiz photo following the topic;
+- the fallback when photos are missing;
+- WebP sizes under 250 KB;
+- the credits section appearing only when the file exists.
+
+**Screenshots:** `docs/screens/glass/`, 33 files, overwritten.
+
 ## App restyle: "glass over scene" (2026-12-01)
 
 **Scope.** CSS and templates only. Routes, logic, data, tests and quiz content are unchanged. All 166 tests pass, and `results/` is byte-identical.

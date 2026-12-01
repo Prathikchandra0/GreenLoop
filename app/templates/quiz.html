@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set page_photo = topic_photo[q.topic] %}{# background photo follows the question topic #}
 {% block title %}Quiz{% endblock %}
 {#
   QUIZ — one glass panel per question (SPEC §14, "glass over scene").

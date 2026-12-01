@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set page_photo = "home" %}{# background photo #}
 {% block title %}How it works{% endblock %}
 {#
   HOW IT WORKS — the pipeline in four steps and the two key paper figures.
@@ -6,9 +7,12 @@
   always match the paper.
 #}
 {% block content %}
-<h1>How GreenLoop works</h1>
-<p class="lead">Most carbon apps suggest whatever saves the most CO₂ on paper. GreenLoop also asks how likely
-  you are to actually do it, and whether you know how.</p>
+<header class="glass page-head">
+  <h1>How GreenLoop works</h1>
+  <p class="lead">Most carbon apps suggest whatever saves the most CO₂ on paper. GreenLoop also asks how likely
+    you are to actually do it, and whether you know how.</p>
+  <p class="meta tested"><span><svg aria-hidden="true"><use href="#i-house"/></svg>Tested on {{ "{:,}".format(n_households or 2000) }} simulated households</span></p>
+</header>
 
 <ol class="glass pipeline">
   <li><span class="step-n">1</span><svg aria-hidden="true"><use href="#i-receipt"/></svg>
@@ -21,7 +25,6 @@
     <h2 class="h4">Your plan</h2><p class="small">Score = CO₂ saved × chance you do it × knowledge readiness. The top five that fit your budget.</p></li>
 </ol>
 
-<p class="meta tested"><span><svg aria-hidden="true"><use href="#i-house"/></svg>Tested on {{ "{:,}".format(n_households or 2000) }} simulated households</span></p>
 
 <div class="glass figures">
   <figure>
@@ -53,4 +56,14 @@
     <li>Done-marks in this app are self-reported. They help a small real pilot, nothing more.</li>
   </ul>
 </section>
+
+{# Photo credits: read from app/static/img/photos/CREDITS.txt; left out if that file is missing #}
+{% if credits %}
+<section class="card credits" aria-labelledby="credits-title">
+  <h2 id="credits-title" class="h3">Photo credits</h2>
+  <ul class="small">
+    {% for line in credits %}<li>{{ line }}</li>{% endfor %}
+  </ul>
+</section>
+{% endif %}
 {% endblock %}

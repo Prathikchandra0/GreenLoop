@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set page_photo = "food" %}{# background photo #}
 {% block title %}Your plan{% endblock %}
 {#
   RESULTS (SPEC §14)
@@ -22,8 +23,11 @@
 <div class="results-layout">
 <div class="results-main">
 
-  <h1>Your plan</h1>
-  <p class="lead">Here is what your household emits, what you already know, and five steps that fit you.</p>
+  {# Page title in its own glass header, so it never sits straight on the photo #}
+  <header class="glass page-head">
+    <h1>Your plan</h1>
+    <p class="lead">Here is what your household emits, what you already know, and five steps that fit you.</p>
+  </header>
 
   {# ======================= 1. CARBON BILL ======================= #}
   <section class="card bill" aria-labelledby="bill-title">

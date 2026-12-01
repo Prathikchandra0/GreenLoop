@@ -913,3 +913,36 @@ Only 1 and 3 are allowed.
 - Descriptive only: with 1 question per topic, r with true knowledge is 0.472–0.523, against 0.723–0.750 with 3.
 - Source: `results/quiz_reliability_1pt.json`, made by `tools/quiz_reliability_1pt.py`. The script reuses quiz.py's answer model and checks that it reproduces the 3-per-topic r exactly.
 - This is recorded in `paper/limitations.md` (item 30). **For the pilot, if pilot knowledge scores are to be compared with the simulation, use 3.**
+
+### Background photos (recorded 2026-12-01; app only)
+
+**Files and fallback.**
+- Photos live in `app/static/img/photos/`.
+- Run `python tools/optimise_photos.py` after adding or replacing a JPG. It writes `NAME.webp` (at most 1920 px, under 250 KB) and `NAME-900.webp` for phones.
+- Only the .webp files are committed.
+- A missing photo falls back to the sky gradient.
+
+**Page mapping.**
+
+| Photo | Pages |
+|---|---|
+| home | welcome, quiz intro, resume, about |
+| energy | wizard |
+| the question's topic | quiz (consumption uses food) |
+| food | results, actions, community |
+
+**Readability.**
+- Glass is rgba(255,255,255,.62) and the overlay is rgba(243,238,223,.35).
+- Text contrast was checked over the darkest blurred spot of every photo:
+
+  | Text | Contrast |
+  |---|---|
+  | ink | 7.5:1 |
+  | leaf-deep #1B4F3B | 4.6:1 |
+  | turmeric-deep #664200 | 4.8:1 |
+
+- Kumkum (#B83242) reaches only 3.2:1 there. It is used only for large text (the "Not quite." heading, about 32 px bold, where 3:1 is enough) and for fills.
+
+**Credits.**
+- Put one line per photo in `CREDITS.txt`: source, author and licence. /about lists them, and it shows no credits section when the file is missing.
+- **The students must check that every photo's licence allows use in the app and in any screenshots used in the paper or report.**

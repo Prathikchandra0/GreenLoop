@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% set page_photo = "food" %}{# background photo #}
 {% block title %}Community{% endblock %}
 {#
   COMMUNITY (SPEC §14)
@@ -10,8 +11,10 @@
       least 3 participants there have committed, so no one can be singled out.
 #}
 {% block content %}
-<h1>Your community</h1>
-<p class="lead">How the wards of our simulated city compare, and how pilot participants are doing together.</p>
+<header class="glass page-head">
+  <h1>Your community</h1>
+  <p class="lead">How the wards of our simulated city compare, and how pilot participants are doing together.</p>
+</header>
 
 {% if not wards %}
 <p class="error">The ward data has not been generated yet. Run <code>python experiments/exp5_community.py</code> first.</p>
