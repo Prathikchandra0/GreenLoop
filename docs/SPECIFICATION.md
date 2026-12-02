@@ -914,38 +914,18 @@ Only 1 and 3 are allowed.
 - Source: `results/quiz_reliability_1pt.json`, made by `tools/quiz_reliability_1pt.py`. The script reuses quiz.py's answer model and checks that it reproduces the 3-per-topic r exactly.
 - This is recorded in `paper/limitations.md` (item 30). **For the pilot, if pilot knowledge scores are to be compared with the simulation, use 3.**
 
-### Background photos (recorded 2026-12-01; app only)
+### Background: sky, clouds, birds and wind on every page (recorded 2026-12-02; app only)
 
-**Files and fallback.**
-- Photos live in `app/static/img/photos/`.
-- Run `python tools/optimise_photos.py` after adding or replacing a JPG. It writes `NAME.webp` (at most 1920 px, under 250 KB) and `NAME-900.webp` for phones.
-- Only the .webp files are committed.
-- A missing photo falls back to the sky gradient.
+This replaces the background photos and the see-through glass panels.
 
-**Page mapping.**
-
-| Photo | Pages |
-|---|---|
-| home | welcome, quiz intro, resume, about |
-| energy | wizard |
-| the question's topic | quiz (consumption uses food) |
-| food | results, actions, community |
-
-**Readability.**
-- Glass is rgba(255,255,255,.62) and the overlay is rgba(243,238,223,.35).
-- Text contrast was checked over the darkest blurred spot of every photo:
-
-  | Text | Contrast |
-  |---|---|
-  | ink | 7.5:1 |
-  | leaf-deep #1B4F3B | 4.6:1 |
-  | turmeric-deep #664200 | 4.8:1 |
-
-- Kumkum (#B83242) reaches only 3.2:1 there. It is used only for large text (the "Not quite." heading, about 32 px bold, where 3:1 is enough) and for fills.
-
-**Credits.**
-- Put one line per photo in `CREDITS.txt`: source, author and licence. /about lists them, and it shows no credits section when the file is missing.
-- **The students must check that every photo's licence allows use in the app and in any screenshots used in the paper or report.**
+- **One background.** `app/templates/_sky.html` is included once, in `base.html`. It is decoration only: hidden from screen readers, never clickable, and behind everything.
+- **Where birds and wind are.** On wide pages they stay in the empty strip under the menu. On log in and sign up they also use the sides of the card. Phones show one flock and two wind lines.
+- **Reduced motion.** Nothing moves: birds stand still, and wind lines are drawn at 50%.
+- **Header.** It is clear, so it scrolls away with the page instead of sliding over the cards. Side panels still follow the page.
+- **Cards.** Headers use rgba(214,240,250,.92) to rgba(255,255,255,.96); content uses rgba(255,255,255,.94). Both sit on a plain light blue, so nothing behind a card shows through its text. There is no blur.
+- **Text.** #1B2333 and, for quieter text, #5B6678. Over the red or green quiz wash, small text is #1B2333.
+- **Community map.** Wards have a thin grey edge, and the text on the #C9606E wards is near-black, because white was only 3.9:1.
+- The original `.jpg` files stay on disk and are git-ignored. The app no longer uses them.
 
 ## 15. Authentication and authorization (recorded 2026-12-02; app only)
 
@@ -1028,14 +1008,11 @@ The session is cleared at login and at logout, so an old session cannot be reuse
 
 ### Look of the log-in and sign-up pages (recorded 2026-12-02)
 
-- Only `/login` and `/signup` use it (body class `auth-page`): a drawn sky with clouds, birds and wind instead of a photo.
-- The sky is `app/templates/_sky.html`. It moves with CSS only. With reduced motion, nothing moves.
+- The sky is shared by every page (SPEC §14).
 - `static/js/auth.js` adds the show-password button. Without JavaScript, the field is a normal password field.
 - **Contrast:** the requested grey #8A94A6 is only about 3:1 on white, so placeholders, the divider and the bottom note use #5B6678, which passes 4.5:1.
-- The header on these two pages scrolls away with the page, because clear header text must not slide over the card.
 
 ### Short consent and the welcome page (recorded 2026-12-02)
 
 - Sign-up shows one consent line and a tick box, with a link to "What we store and why" on `/about#privacy`. The long lists on the welcome and sign-up pages are gone.
-- The welcome page also uses the sky (`_sky.html`). Its card is wide, so birds and wind stay in the strip above it.
 - **Ethics:** participants now see the full points only if they open the link. The students must confirm with the supervisor that this is enough for informed consent.

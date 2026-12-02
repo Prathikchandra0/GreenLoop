@@ -21,6 +21,13 @@
 - [ ] In Green et al. Table A4 the printed TOTAL is about 3–10% lower than the sum of the stage columns for most food groups. Check whether this comes from our text extraction or from the table itself.
 - [ ] Replace every remaining `verify: true` entry in `config/factors.yaml` with a checked primary source, or say in the paper that it is unverified.
 
+## One sky background on every page, photos removed (2026-12-02)
+
+- Every page has the sky. It is included once, in `base.html`. Headers are clear and cards are light, with no blur.
+- Removed: photo code, `bg.js`, the crossfade, the photo credits, the `.webp` files and `tools/optimise_photos.py`.
+- Text is #1B2333 and #5B6678. Options, tiles and fields have a soft grey fill, because white-on-white could not be seen.
+- Tests about photos were replaced by tests about the sky; 211 pass. Screenshots: `docs/screens/sky/`.
+
 ## Short consent line, sky on the welcome page (2026-12-02)
 
 - The long consent lists moved to `/about#privacy`. Sign-up keeps its tick box with one short line and a link. The field and its check are unchanged.
