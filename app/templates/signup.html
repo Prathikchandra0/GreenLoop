@@ -52,17 +52,12 @@
       {{ err("confirm") }}
     </div>
 
-    <h2>Before you agree</h2>
-    <ul class="consent-points">
-      <li>This is a <strong>student research project</strong>. Your answers are used <strong>only for research</strong>.</li>
-      <li>We do <strong>not</strong> ask for your real name, phone number, email or address.</li>
-      <li>Your password is stored <strong>only as a one-way hash</strong>, so nobody can read it.</li>
-      <li>Your answers are stored <strong>only on this computer</strong>.</li>
-      <li>Actions you commit to or mark as done are recorded with their dates <strong>under your account number</strong>.</li>
-      <li>Taking part is voluntary. You can stop at any time.</li>
-    </ul>
-    <label class="check"><input type="checkbox" name="agree" value="yes" {% if form.get("agree") == "yes" %}checked{% endif %} {{ state("agree") }}>
-      <span>I have read this and agree to take part.</span></label>
+    {# The full list is on the About page; the link opens a new tab so nothing typed here is lost #}
+    <div class="check">
+      <input type="checkbox" id="agree" name="agree" value="yes" {% if form.get("agree") == "yes" %}checked{% endif %} {{ state("agree") }}>
+      <span><label for="agree">I agree to take part in this student research project.</label>
+        <a href="{{ url_for('about', _anchor='privacy') }}" target="_blank" rel="noopener">What we store<span class="visually-hidden"> (opens in a new tab)</span></a></span>
+    </div>
     {{ err("agree") }}
 
     <button type="submit" class="auth-primary">Create my account</button>

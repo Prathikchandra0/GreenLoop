@@ -1,10 +1,10 @@
 {% extends "base.html" %}
-{% set page_photo = "home" %}{# background photo #}
+{% set auth_page = "welcome" %}{# sky background, as on log in and sign up #}
 {% block title %}Welcome{% endblock %}
 {% block content %}
-{# One glass panel holds the whole welcome. The time line sits ABOVE the two
+{# One light card holds the whole welcome. The time line sits ABOVE the two
    columns so the house top lines up with the headline. #}
-<section class="glass hero-panel">
+<section class="hero-panel welcome-card">
 <p class="meta hero-chip"><span><svg aria-hidden="true"><use href="#i-clock"/></svg>About 5 minutes</span></p>
 <div class="hero">
   <div>
@@ -20,28 +20,14 @@
         chosen for your budget and how likely you are to do them.</span></li>
     </ul>
 
-    <section class="card consent" aria-labelledby="consent-title">
-      <h2 id="consent-title" class="h3" style="font-size:var(--fs-3)">Before you start</h2>
-      <ul class="consent-points">
-        <li>This is a <strong>student research project</strong>. Your answers are used <strong>only for research</strong>.</li>
-        <li>You choose a <strong>nickname and a password</strong>. We do <strong>not</strong> ask for your real name,
-          phone number, email or address.</li>
-        <li>Your password is stored <strong>only as a one-way hash</strong>, so nobody can read it.</li>
-        <li>Your answers are stored <strong>only on this computer</strong>.</li>
-        <li>If you commit to actions and later mark them as done, <strong>those choices and their dates are
-          recorded under your account number</strong>. Done-marks are what you report; nobody checks them.</li>
-        <li>Log in again with the same nickname and password to continue on another day.</li>
-        <li>Taking part is voluntary. You can stop at any time by closing the page.</li>
-      </ul>
-      <p class="auth-buttons">
-        {% if user %}
-        <a class="button" href="{{ url_for('actions') }}">Continue<svg aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-        {% else %}
-        <a class="button" href="{{ url_for('signup') }}">Sign up to start<svg aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
-        <a href="{{ url_for('login') }}">I already have an account</a>
-        {% endif %}
-      </p>
-    </section>
+    <p class="auth-buttons">
+      {% if user %}
+      <a class="button" href="{{ url_for('actions') }}">Continue<svg aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+      {% else %}
+      <a class="button" href="{{ url_for('signup') }}">Sign up to start<svg aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+      <a href="{{ url_for('login') }}">I already have an account</a>
+      {% endif %}
+    </p>
   </div>
 
   <div class="house-card hero-house">
