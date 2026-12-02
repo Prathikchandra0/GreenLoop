@@ -94,6 +94,15 @@ def authenticate(username: str, password: str) -> tuple[dict | None, str | None]
 DUMMY_HASH = generate_password_hash("not-a-real-password")
 
 
+def safe_next(target: str) -> bool:
+    """
+    True if `target` is a page on THIS site, so it is safe to go there after login.
+    Refused: full addresses, '//other.site', and backslashes, tabs or other odd
+    characters, because browsers drop or change those ('/<tab>/x' becomes '//x').
+    """
+    return bool(re.fullmatch(r"/(?!/)[A-Za-z0-9_/-]*", target or ""))
+
+
 # ---------------------------------------------------------------- authorization
 def login_required(view):
     """Only for logged-in users; anyone else is sent to the login page."""
@@ -137,7 +146,8 @@ def check_csrf() -> None:
     expected = session.get("csrf")
     # No token in the session yet means no page of ours was opened: refuse (an empty
     # token must never "match" an empty session).
-    if not expected or not secrets.compare_digest(sent, expected):
+    # (Compared as bytes: compare_digest crashes on text with non-English letters.)
+    if not expected or not secrets.compare_digest(sent.encode(), expected.encode()):
         abort(400)
 
 

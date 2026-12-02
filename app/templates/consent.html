@@ -22,24 +22,25 @@
 
     <section class="card consent" aria-labelledby="consent-title">
       <h2 id="consent-title" class="h3" style="font-size:var(--fs-3)">Before you start</h2>
-      <ul>
+      <ul class="consent-points">
         <li>This is a <strong>student research project</strong>. Your answers are used <strong>only for research</strong>.</li>
-        <li>It is <strong>anonymous</strong>: we do <strong>not</strong> ask for your name, phone number, email or
-          address. You are identified only by a random code.</li>
+        <li>You choose a <strong>nickname and a password</strong>. We do <strong>not</strong> ask for your real name,
+          phone number, email or address.</li>
+        <li>Your password is stored <strong>only as a one-way hash</strong>, so nobody can read it.</li>
         <li>Your answers are stored <strong>only on this computer</strong>.</li>
         <li>If you commit to actions and later mark them as done, <strong>those choices and their dates are
-          recorded anonymously</strong> too. Done-marks are what you report; nobody checks them.</li>
-        <li>You get a short <strong>return code</strong> (like GL-7KQ2) to continue later. It is not linked
-          to you in any way.</li>
+          recorded under your account number</strong>. Done-marks are what you report; nobody checks them.</li>
+        <li>Log in again with the same nickname and password to continue on another day.</li>
         <li>Taking part is voluntary. You can stop at any time by closing the page.</li>
       </ul>
-      <form method="post">
-        {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-        <label class="check"><input type="checkbox" name="agree" value="yes">
-          <span>I have read this and agree to take part.</span></label>
-        <button type="submit">Start<svg aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
-      </form>
-      <p class="small resume-link">Been here before? <a href="{{ url_for('resume') }}">Continue with your return code</a></p>
+      <p class="auth-buttons">
+        {% if user %}
+        <a class="button" href="{{ url_for('actions') }}">Continue<svg aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+        {% else %}
+        <a class="button" href="{{ url_for('signup') }}">Sign up to start<svg aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+        <a href="{{ url_for('login') }}">I already have an account</a>
+        {% endif %}
+      </p>
     </section>
   </div>
 

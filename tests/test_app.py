@@ -2,6 +2,7 @@
 
 import csv
 import io
+import itertools
 import re
 import sys
 from pathlib import Path
@@ -11,7 +12,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from app import create_app, db, logic                     # noqa: E402
+from app import auth, create_app, db, logic                     # noqa: E402
 from greenloop.adoption import train_full_model            # noqa: E402
 from greenloop.quiz import score_quiz                      # noqa: E402
 
@@ -39,8 +40,22 @@ def client(tmp_path, model_path):
     return app.test_client()
 
 
-def consent(c):
-    return c.post("/", data={"agree": "yes"})
+_numbers = itertools.count(1)                               # gives every test account its own username
+
+
+def signup(c, username=None):
+    """Create a participant account (which includes giving consent) and stay logged in."""
+    return c.post("/signup", data={"username": username or f"tester_{next(_numbers)}",
+                                   "password": "secret123", "confirm": "secret123", "agree": "yes"})
+
+
+def as_researcher(c):
+    """A second browser on the same app, logged in as a researcher."""
+    name = f"researcher_{next(_numbers)}"
+    db.create_user(c.application.config["DB_PATH"], name, auth.hash_password("secret123"), role="researcher")
+    other = c.application.test_client()
+    assert other.post("/login", data={"username": name, "password": "secret123"}).status_code == 302
+    return other
 
 
 def finish_quiz(c, choice="0"):
@@ -54,17 +69,19 @@ def finish_quiz(c, choice="0"):
 
 def test_every_route_responds(client):
     assert client.get("/").status_code == 200
-    for path in ["/profile", "/quiz", "/results"]:                # need consent first
+    for path in ["/profile", "/quiz", "/results", "/actions", "/export", "/admin"]:   # need an account
         r = client.get(path)
-        assert r.status_code == 302 and r.headers["Location"].endswith("/")
-    assert client.get("/community").status_code == 200
-    assert client.get("/export").status_code == 200
+        assert r.status_code == 302 and r.headers["Location"].startswith("/login"), path
+    for path in ["/community", "/about", "/login", "/signup"]:
+        assert client.get(path).status_code == 200, path
+    researcher = as_researcher(client)
+    assert researcher.get("/export").status_code == 200 and researcher.get("/admin").status_code == 200
 
 
 def test_consent_is_required(client):
-    r = client.post("/", data={})
-    assert r.status_code == 200 and b"Please tick the box" in r.data
-    assert consent(client).headers["Location"].endswith("/profile")
+    r = client.post("/signup", data={"username": "no_tick", "password": "secret123", "confirm": "secret123"})
+    assert r.status_code == 400 and b"Please tick the box" in r.data
+    assert signup(client).headers["Location"].endswith("/profile")
     assert client.get("/profile").status_code == 200
     assert client.get("/results").headers["Location"].endswith("/profile")   # profile before results
 
@@ -84,7 +101,7 @@ def test_consent_is_required(client):
     ({"water_lpcd": "5"}, b"must be between 20 and 1000"),
 ])
 def test_profile_validation_messages(client, change, message):
-    consent(client)
+    signup(client)
     r = client.post("/profile", data={**GOOD_PROFILE, **change})
     assert r.status_code == 400 and message in r.data
 
@@ -100,7 +117,7 @@ def test_profile_defaults_for_water_and_waste():
 # ---------------------------------------------------------------- full walk-through
 
 def test_full_walkthrough_consent_to_results(client):
-    consent(client)
+    signup(client)
     assert client.post("/profile", data=GOOD_PROFILE).headers["Location"].endswith("/quiz/start")
     assert client.post("/quiz", data={}).status_code == 400        # must pick an answer
     finish_quiz(client)
@@ -116,7 +133,7 @@ def test_full_walkthrough_consent_to_results(client):
 
 
 def test_quiz_has_5_questions_1_per_topic_and_scores_like_quiz_py(client, tmp_path):
-    consent(client)
+    signup(client)
     client.post("/profile", data=GOOD_PROFILE)
     finish_quiz(client, choice="1")
     client.get("/results")
@@ -148,13 +165,15 @@ def test_plan_uses_the_greenloop_pipeline(model_path):
 # ---------------------------------------------------------------- export
 
 def test_export_csv_has_responses_and_no_identifiers(client):
-    consent(client)
+    signup(client)
     client.post("/profile", data=GOOD_PROFILE)
     finish_quiz(client)
     client.get("/results")
     client.get("/results?budget=none")
-    r = client.get("/export")
+    r = as_researcher(client).get("/export")
     assert r.status_code == 200 and r.mimetype == "text/csv"
+    for secret in ["username", "password", "secret123", "scrypt", "tester_"]:   # nothing from the accounts
+        assert secret not in r.data.decode(), secret
     rows = list(csv.DictReader(io.StringIO(r.data.decode())))
     assert len(rows) == 1
     row = rows[0]
@@ -183,7 +202,7 @@ def test_no_template_or_stylesheet_contains_an_external_url():
 
 
 def test_rendered_pages_have_no_external_urls(client):
-    consent(client)
+    signup(client)
     client.post("/profile", data=GOOD_PROFILE)
     finish_quiz(client)
     for path in ["/results", "/community", "/quiz"]:
@@ -216,7 +235,7 @@ def test_largest_bar_leaves_room_for_its_label():
 
 
 def test_results_page_shows_max_saving_comparison(client, model_path):
-    consent(client)
+    signup(client)
     client.post("/profile", data=GOOD_PROFILE)
     finish_quiz(client)
     html = client.get("/results").data.decode()
@@ -274,7 +293,7 @@ def test_fonts_are_vendored_and_loaded_locally():
 
 
 def test_wizard_keeps_field_names_and_renders_house_and_meter(client):
-    consent(client)
+    signup(client)
     html = client.get("/profile").data.decode()
     for name in ["household_size", "income_band", "dwelling_type", "ward_id", "electricity_kwh_month",
                  "has_ac", "ac_hours_day", "lighting_type", "primary_mode", "km_month", "secondary_mode",
@@ -298,7 +317,7 @@ def test_meter_does_not_freeze_when_ac_is_yes_and_hours_untouched(client):
 
 
 def test_wizard_loads_meter_logic_and_has_note_slot(client):
-    consent(client)
+    signup(client)
     html = client.get("/profile").data.decode()
     assert "js/meterlogic.js" in html and html.index("js/meterlogic.js") < html.index("js/wizard.js")
     assert 'id="meter-note"' in html and 'data-typical="4"' in html
@@ -317,7 +336,7 @@ def test_welcome_house_is_served_in_its_final_state_and_plays_once(client):
 
 def test_wizard_house_never_shows_solar_panels_by_default(client):
     # Panels belong to the user's plan, not to the questionnaire picture.
-    consent(client)
+    signup(client)
     html = client.get("/profile").data.decode()
     assert 'data-actions=""' in html
 
@@ -334,7 +353,7 @@ from greenloop.quiz import load_bank                        # noqa: E402
 
 def to_results(c):
     """Consent, profile and quiz: the participant can now see their plan."""
-    consent(c)
+    signup(c)
     c.post("/profile", data=GOOD_PROFILE)
     finish_quiz(c)
     assert c.get("/results").status_code == 200
@@ -342,12 +361,6 @@ def to_results(c):
 
 def first_plan_action(c):
     return re.search(r'name="action_id" value="([A-Z]\d)"', c.get("/results").data.decode()).group(1)
-
-
-def only_response(c):
-    path = c.application.config["DB_PATH"]
-    rid = db.connect(path).execute("SELECT response_id FROM responses").fetchone()["response_id"]
-    return db.get(path, rid)
 
 
 def test_quiz_prefers_questions_linked_to_eligible_actions():
@@ -387,18 +400,21 @@ def test_carbon_bill_adds_up_to_footprint_py():
         assert line["quantity"] * line["rate"] == pytest.approx(line["kg"], rel=1e-9)   # quantity x rate = kg
 
 
-def test_return_code_resume_works(client):
-    to_results(client)
-    code = only_response(client)["return_code"]
-    assert re.fullmatch(r"GL-[2-9A-HJKMNP-Z]{4}", code)
-    assert code in client.get("/actions").data.decode()                       # shown on My actions
-    other = client.application.test_client()                                  # a different browser
-    assert other.get("/actions").headers["Location"].endswith("/")            # no session: back to start
-    r = other.post("/resume", data={"code": code.lower().replace("-", " ")})  # forgiving about format
-    assert r.status_code == 302 and r.headers["Location"].endswith("/actions")
-    assert other.get("/actions").status_code == 200
-    wrong = "GL-2222" if code != "GL-2222" else "GL-3333"
-    assert other.post("/resume", data={"code": wrong}).status_code == 400
+def test_log_out_and_log_in_again_continues(client):
+    signup(client, username="comes_back")
+    client.post("/profile", data=GOOD_PROFILE)
+    finish_quiz(client)
+    aid = first_plan_action(client)
+    client.post("/commit", data={"action_id": aid, "budget": "10000"})
+    client.post("/logout")
+    assert client.get("/actions").headers["Location"].startswith("/login")
+    other = client.application.test_client()                       # e.g. another browser on another day
+    r = other.post("/login", data={"username": "comes_back", "password": "secret123"})
+    assert r.headers["Location"].endswith("/actions")
+    html = other.get("/actions").data.decode()
+    assert f'id="act-{aid}"' in html                               # the commitment is still there
+    for page in [html, other.get("/").data.decode()]:
+        assert "return code" not in page.lower()
 
 
 def test_commit_done_and_export_with_dates(client):
@@ -409,13 +425,14 @@ def test_commit_done_and_export_with_dates(client):
     assert client.post("/commit", data={"action_id": "ZZ", "budget": "10000"}).status_code == 400  # not on the plan
     client.post(f"/actions/{aid}/done")
     today = date.today().isoformat()
-    csv_text = client.get("/export").data.decode()
+    researcher = as_researcher(client)
+    csv_text = researcher.get("/export").data.decode()
     row = next(csv.DictReader(io.StringIO(csv_text)))
     assert row["committed_actions"] == f"{aid}@{today}"
     assert row["done_actions"] == f"{aid}@{today}"
-    assert "return_code" not in csv_text and "GL-" not in csv_text       # the code is never exported
+    assert int(row["user_id"]) >= 1                                     # only the account NUMBER is exported
     client.post(f"/actions/{aid}/undo")
-    assert next(csv.DictReader(io.StringIO(client.get("/export").data.decode())))["done_actions"] == ""
+    assert next(csv.DictReader(io.StringIO(researcher.get("/export").data.decode())))["done_actions"] == ""
 
 
 def test_first_done_mark_celebrates_once(client):
@@ -521,7 +538,7 @@ def test_different_visits_can_get_different_questions():
 
 
 def test_intro_screen_shows_before_question_one(client):
-    consent(client)
+    signup(client)
     r = client.post("/profile", data=GOOD_PROFILE)
     assert r.headers["Location"].endswith("/quiz/start")
     assert client.get("/quiz").headers["Location"].endswith("/quiz/start")    # cannot skip the intro
@@ -539,7 +556,7 @@ def test_intro_screen_shows_before_question_one(client):
 def test_setting_3_gives_the_original_15_questions(tmp_path, model_path):
     app = create_app(db_path=tmp_path / "long.db", model_path=model_path, testing=True, quiz_per_topic=3)
     c = app.test_client()
-    consent(c)
+    signup(c)
     c.post("/profile", data=GOOD_PROFILE)
     assert "15 questions, about 3 minutes" in c.get("/quiz/start").data.decode()
     finish_quiz(c)                                                     # 15 answers
@@ -570,7 +587,7 @@ import app as app_pkg                                       # noqa: E402
 def test_each_page_uses_its_photo_and_the_quiz_follows_the_topic(client):
     assert "img/photos/home.webp" in client.get("/").data.decode()
     assert "img/photos/home-900.webp" in client.get("/").data.decode()     # phone size under 600px
-    consent(client)
+    signup(client)
     assert "img/photos/energy.webp" in client.get("/profile").data.decode()
     client.post("/profile", data=GOOD_PROFILE)
     assert "img/photos/home.webp" in client.get("/quiz/start").data.decode()

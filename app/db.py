@@ -2,15 +2,16 @@
 GreenLoop app — local SQLite storage for pilot responses
 =======================================================
 
-Two tables:
-  responses    one row per participant. The row id is a random code, NOT linked
-               to any person. It also holds a short anonymous RETURN CODE
-               (e.g. GL-7KQ2) the participant can type in later to continue.
+Three tables:
+  users        one row per account: nickname, password HASH, role, login lock.
+  responses    one row per participant: a random row id plus the account number
+               (user_id) it belongs to.
   commitments  one row per action a participant commits to, with the date they
                committed and the date they marked it done (self-reported).
 
-Only calendar dates are stored (no times), and the app never asks for names,
-phone numbers, emails or addresses. The .db file lives in app/data/, which is
+Answers and actions carry calendar dates only (no times); the one time stored is
+how long an account stays locked. The app never asks for real names, phone
+numbers, emails or addresses. The .db file lives in app/data/, which is
 excluded from git.
 """
 
@@ -249,8 +250,8 @@ def export_csv(path, topics, domains) -> str:
     """
     All stored responses as CSV text: profile, quiz answers, scores, footprint,
     plans shown, and the self-reported commitments and done-marks with dates.
-    The return code is NOT exported: anyone holding it could continue as that
-    participant.
+    Accounts appear only as a number (user_id): usernames and password hashes
+    are NOT exported.
     """
     with connect(path) as con:
         rows = con.execute("SELECT * FROM responses ORDER BY created_date, response_id").fetchall()

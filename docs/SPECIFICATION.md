@@ -946,3 +946,82 @@ Only 1 and 3 are allowed.
 **Credits.**
 - Put one line per photo in `CREDITS.txt`: source, author and licence. /about lists them, and it shows no credits section when the file is missing.
 - **The students must check that every photo's licence allows use in the app and in any screenshots used in the paper or report.**
+
+## 15. Authentication and authorization (recorded 2026-12-02; app only)
+
+This replaces the return code in SPEC §14. Where §14 mentions a return code, or calls the pilot "anonymous", this section applies instead.
+
+- **Authentication** = who are you? Sign up, log in, log out.
+- **Authorization** = what may you do? Checked on the server for every protected page.
+
+The code is in `app/auth.py` (rules), `app/db.py` (storage) and `app/__init__.py` (pages).
+
+### Roles
+
+| Who | Can open |
+|---|---|
+| Not logged in | Welcome, Sign up, Log in, Community, How it works |
+| Participant | Also their own Profile, Quiz, Results and My actions |
+| Researcher | Also `/admin` (totals) and `/export` (CSV). A researcher has no answers of their own |
+
+- Not logged in: a protected page sends you to `/login`, and back again after logging in.
+- Wrong role: 403, "You don't have access to this page".
+- The menu hides links a role cannot use, but the real check is in the route (`need()`, `role_required`).
+- After login, the app only goes back to a page on this site (`auth.safe_next`).
+- The session stores the participant's own `response_id`. No page takes a response id from the address bar, so one participant cannot open another's answers.
+
+### Passwords
+
+- At least 8 characters. Usernames are 3 to 20 letters, digits or underscores, and `Ravi` and `ravi` count as the same name.
+- Only a **one-way, salted scrypt hash** (werkzeug) is stored. Nobody can read a password back from it.
+- The salt means the same password gives a different hash each time.
+- A wrong username and a wrong password give the same message, so the login page does not reveal who has an account. The sign-up page must say when a name is taken.
+- There is no password reset, because the app has no email address to send one to.
+
+### Lock-out
+
+- 5 wrong passwords in a row lock the account for 15 minutes. Then even the right password is refused.
+- A correct password before the 5th mistake sets the counter back to 0.
+- A locked account shows its own message, so someone who makes 5 wrong guesses learns that the account exists. This is accepted: the person locked out needs to know why.
+
+### CSRF (forged form posts)
+
+- Every POST form carries a secret token from the session. A POST without the right token gets 400.
+- An empty token never matches, and odd characters are refused.
+- `POST /api/footprint` is exempt: it only calculates and stores nothing.
+- Tests switch the check off (`testing=True`). `tests/test_auth.py` tests it switched on.
+
+### Session cookie
+
+| Setting | Value | Why |
+|---|---|---|
+| Signed | new `SECRET_KEY` at each start | It cannot be changed by the user. Restarting the app logs everyone out |
+| HttpOnly | on | Page scripts cannot read it |
+| SameSite | Lax | Other sites' forms do not send it |
+| Secure | off | The app runs on `http://127.0.0.1`. **Turn it on, with HTTPS, if the app is ever put online** |
+
+The session is cleared at login and at logout, so an old session cannot be reused (session fixation).
+
+### Data model
+
+| Table | Columns | Note |
+|---|---|---|
+| `users` | `user_id`, `username`, `password_hash`, `role`, `created_date`, `failed_logins`, `locked_until` | Username unique, ignoring case. Role must be participant or researcher |
+| `responses` | as before, plus `user_id` | One row per participant, made at sign-up. Rows from before accounts have no `user_id` |
+| `commitments` | as before | Linked to `responses` by `response_id` |
+
+### What the export contains
+
+- Response id, account number (`user_id`), date, profile, quiz answers, scores, footprint, plans, commitments and done-marks.
+- **Never** usernames or password hashes.
+- The database can link an account number to a nickname, so the data is **pseudonymous, not anonymous**. Keep `app/data/` private.
+
+### Why researchers are made on the command line only
+
+- `python -m app --create-researcher USERNAME` (add `--db PATH` for another database). It asks for the password twice and exits.
+- Only someone with access to the computer can run it, so nobody can become a researcher through the website.
+- Sign-up always makes a participant. An extra `role` field in the form is ignored.
+
+### Ethics note (students must act on this)
+
+- The pilot now stores accounts, and its data is pseudonymous. **Confirm with the supervisor that the ethics approval and the consent wording cover this before the pilot.**

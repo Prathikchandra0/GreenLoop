@@ -23,13 +23,21 @@
     {% if ph %}
     <picture class="bg-photo">
       <source media="(max-width: 599px)" srcset="{{ ph.phone }}">
-      <img src="{{ ph.desktop }}" alt="" decoding="async" id="bg-img">
+      <img src="{{ ph.desktop }}" alt="" decoding="sync" id="bg-img">
     </picture>
     {% endif %}
     <div class="bg-overlay"></div>
   </div>
-  {% set nav = [("consent", "Start"), ("profile", "Profile"), ("quiz", "Quiz"), ("results", "Results"),
-                ("actions", "My actions"), ("community", "Community"), ("about", "How it works")] %}
+  {# The menu depends on who is looking. Hiding a link is only for tidiness: the
+     real protection is in the routes (login_required / role_required). #}
+  {% set shared = [("community", "Community"), ("about", "How it works")] %}
+  {% if user and user.role == "researcher" %}
+    {% set nav = [("admin", "Admin")] + shared %}
+  {% elif user %}
+    {% set nav = [("profile", "Profile"), ("quiz", "Quiz"), ("results", "Results"), ("actions", "My actions")] + shared %}
+  {% else %}
+    {% set nav = [("consent", "Start")] + shared + [("login", "Log in"), ("signup", "Sign up")] %}
+  {% endif %}
   <header class="top">
     <div class="top-inner">
       <a class="brand" href="{{ url_for('consent') }}"><svg aria-hidden="true"><use href="#i-logo"/></svg>GreenLoop</a>
@@ -39,6 +47,13 @@
           <a href="{{ url_for(endpoint) }}" {% if request.endpoint == endpoint or (endpoint == "quiz" and request.endpoint == "quiz_start") %}aria-current="page"{% endif %}>{{ label }}</a>
         {% endfor %}
       </nav>
+      {% if user %}
+      {# Logging out changes something, so it is a POST form with the CSRF token, not a link #}
+      <form method="post" action="{{ url_for('logout') }}" class="logout-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="link-button">Log out ({{ user.name }})</button>
+      </form>
+      {% endif %}
     </div>
   </header>
   <main id="main">

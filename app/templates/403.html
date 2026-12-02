@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% set page_photo = "home" %}{# background photo #}
+{% block title %}No access{% endblock %}
+{# 403 — logged in, but this page is for another role. #}
+{% block content %}
+<section class="glass narrow" aria-labelledby="denied-title">
+  <h1 id="denied-title" class="h2">You don't have access to this page</h1>
+  <p>It is only for the researchers running this study. Your own pages are here:</p>
+  <p class="auth-buttons">
+    <a class="button" href="{{ url_for('results') }}">Results</a>
+    <a class="button secondary" href="{{ url_for('actions') }}">My actions</a>
+  </p>
+</section>
+{% endblock %}

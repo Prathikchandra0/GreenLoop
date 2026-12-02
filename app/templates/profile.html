@@ -54,6 +54,7 @@
 {% set O = L.OPTIONS %}
 {% block content %}
 <form method="post" class="glass wizard" id="wizard" novalidate>
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <div class="wizard-main">
     <div class="steps" aria-label="Progress">
       <ol>

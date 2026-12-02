@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% set page_photo = "home" %}{# background photo #}
+{% block title %}Log in{% endblock %}
+{# LOG IN — one message for every kind of mistake, so it never says which part was wrong. #}
+{% block content %}
+<section class="glass narrow" aria-labelledby="login-title">
+  <h1 id="login-title" class="h2">Log in</h1>
+  {% if error %}<p class="error" role="alert" id="login-error">{{ error }}</p>{% endif %}
+  {# No "action": the form posts back to this same address, so ?next=... is kept #}
+  <form method="post" class="auth-form">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="field">
+      <label for="username">Username</label>
+      <input type="text" id="username" name="username" value="{{ username }}" autocomplete="username"
+             autocapitalize="none" spellcheck="false" required {% if error %}aria-invalid="true" aria-describedby="login-error"{% endif %}>
+    </div>
+    <div class="field">
+      <label for="password">Password</label>
+      <input type="password" id="password" name="password" autocomplete="current-password" required
+             {% if error %}aria-invalid="true" aria-describedby="login-error"{% endif %}>
+    </div>
+    <button type="submit">Log in<svg aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+  </form>
+  <p class="small">New here? <a href="{{ url_for('signup') }}">Sign up</a></p>
+</section>
+{% endblock %}
