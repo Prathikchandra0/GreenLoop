@@ -19,10 +19,9 @@ from __future__ import annotations
 import csv
 import io
 import json
-import secrets
 import sqlite3
 import uuid
-from datetime import date
+from datetime import date, datetime, timedelta
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS responses (
@@ -49,8 +48,19 @@ CREATE TABLE IF NOT EXISTS commitments (
     PRIMARY KEY (response_id, action_id)
 )
 """
-# Return codes avoid look-alike characters (no 0/O, 1/I/L), so they are easy to copy by hand.
-CODE_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
+USERS = """
+CREATE TABLE IF NOT EXISTS users (
+    user_id       INTEGER PRIMARY KEY AUTOINCREMENT,
+    username      TEXT NOT NULL UNIQUE COLLATE NOCASE,   -- 'Ravi' and 'ravi' count as the same name
+    password_hash TEXT NOT NULL,                         -- a one-way hash, never the password
+    role          TEXT NOT NULL CHECK (role IN ('participant', 'researcher')),
+    created_date  TEXT NOT NULL,                         -- YYYY-MM-DD
+    failed_logins INTEGER NOT NULL DEFAULT 0,            -- wrong passwords in a row
+    locked_until  TEXT                                   -- ISO date-time, or NULL if not locked
+)
+"""
+MAX_FAILED_LOGINS = 5     # wrong passwords in a row before the account is locked
+LOCK_MINUTES = 15         # how long it stays locked
 
 
 def connect(path):
@@ -58,42 +68,97 @@ def connect(path):
     con.row_factory = sqlite3.Row
     con.execute(SCHEMA)
     con.execute(COMMITMENTS)
-    # Databases made before the return code existed get the column added once.
+    con.execute(USERS)
+    # Databases made before accounts existed get the user_id column added once.
+    # (Old rows keep user_id = NULL; an old 'return_code' column is simply no longer used.)
     cols = {r["name"] for r in con.execute("PRAGMA table_info(responses)")}
-    if "return_code" not in cols:
-        con.execute("ALTER TABLE responses ADD COLUMN return_code TEXT")
+    if "user_id" not in cols:
+        con.execute("ALTER TABLE responses ADD COLUMN user_id INTEGER REFERENCES users(user_id)")
     return con
 
 
-def new_return_code(con) -> str:
-    """A random code like GL-7KQ2 that no other participant has (31^4, about 920,000 codes)."""
-    while True:
-        code = "GL-" + "".join(secrets.choice(CODE_ALPHABET) for _ in range(4))
-        if con.execute("SELECT 1 FROM responses WHERE return_code = ?", (code,)).fetchone() is None:
-            return code
+# ---------------------------------------------------------------------------
+# Users (authentication data). Passwords are hashed in app/auth.py BEFORE they
+# reach this file, so the database never sees a plain password.
+# ---------------------------------------------------------------------------
+
+def create_user(path, username: str, password_hash: str, role: str = "participant") -> int | None:
+    """Add an account. Returns the new user_id, or None if the username is already taken."""
+    try:
+        with connect(path) as con:
+            cur = con.execute("INSERT INTO users (username, password_hash, role, created_date) "
+                              "VALUES (?, ?, ?, ?)",
+                              (username, password_hash, role, date.today().isoformat()))
+            return cur.lastrowid
+    except sqlite3.IntegrityError:          # the UNIQUE username (or a bad role) was rejected
+        return None
 
 
-def create_response(path) -> str:
-    """New anonymous participant who has just given consent. Returns its random id."""
+def get_user(path, username: str) -> dict | None:
+    with connect(path) as con:
+        row = con.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
+    return dict(row) if row else None
+
+
+def get_user_by_id(path, user_id: int) -> dict | None:
+    with connect(path) as con:
+        row = con.execute("SELECT * FROM users WHERE user_id = ?", (user_id,)).fetchone()
+    return dict(row) if row else None
+
+
+def is_locked(user: dict, now: datetime | None = None) -> bool:
+    """True while the account is locked after too many wrong passwords."""
+    if not user.get("locked_until"):
+        return False
+    return (now or datetime.now()) < datetime.fromisoformat(user["locked_until"])
+
+
+def record_failed_login(path, user_id: int, now: datetime | None = None) -> None:
+    """Count one wrong password; lock the account after MAX_FAILED_LOGINS in a row."""
+    now = now or datetime.now()
+    with connect(path) as con:
+        con.execute("UPDATE users SET failed_logins = failed_logins + 1 WHERE user_id = ?", (user_id,))
+        n = con.execute("SELECT failed_logins FROM users WHERE user_id = ?", (user_id,)).fetchone()[0]
+        if n >= MAX_FAILED_LOGINS:
+            until = (now + timedelta(minutes=LOCK_MINUTES)).isoformat(timespec="seconds")
+            con.execute("UPDATE users SET locked_until = ?, failed_logins = 0 WHERE user_id = ?",
+                        (until, user_id))
+
+
+def reset_failed_logins(path, user_id: int) -> None:
+    """After a correct password: forget earlier mistakes and any old lock."""
+    with connect(path) as con:
+        con.execute("UPDATE users SET failed_logins = 0, locked_until = NULL WHERE user_id = ?",
+                    (user_id,))
+
+
+def create_response(path, user_id: int) -> str:
+    """New response row for a user who has just signed up (and given consent). Returns its id."""
     rid = uuid.uuid4().hex[:12]
     with connect(path) as con:
-        con.execute("INSERT INTO responses (response_id, created_date, consent, return_code) "
-                    "VALUES (?, ?, 1, ?)", (rid, date.today().isoformat(), new_return_code(con)))
+        con.execute("INSERT INTO responses (response_id, created_date, consent, user_id) "
+                    "VALUES (?, ?, 1, ?)", (rid, date.today().isoformat(), user_id))
     return rid
 
 
-def normalise_code(code: str) -> str:
-    """'gl-7kq2', 'GL 7KQ2' and '7kq2' all become 'GL-7KQ2'."""
-    code = "".join((code or "").split()).upper().replace("-", "")
-    return "GL-" + code.removeprefix("GL")
-
-
-def find_by_code(path, code: str) -> str | None:
-    """The participant id for a return code, or None if no one has it."""
+def response_for_user(path, user_id: int) -> str | None:
+    """The response_id that belongs to this user, or None if they have none yet."""
     with connect(path) as con:
-        row = con.execute("SELECT response_id FROM responses WHERE return_code = ?",
-                          (normalise_code(code),)).fetchone()
+        row = con.execute("SELECT response_id FROM responses WHERE user_id = ?",
+                          (user_id,)).fetchone()
     return row["response_id"] if row else None
+
+
+def count_summary(path) -> dict:
+    """Numbers for the researcher's admin page (aggregate counts only)."""
+    with connect(path) as con:
+        one = lambda q: con.execute(q).fetchone()[0]
+        return {"participants": one("SELECT COUNT(*) FROM users WHERE role = 'participant'"),
+                "researchers": one("SELECT COUNT(*) FROM users WHERE role = 'researcher'"),
+                "responses": one("SELECT COUNT(*) FROM responses"),
+                "finished_quiz": one("SELECT COUNT(*) FROM responses WHERE scores_json IS NOT NULL"),
+                "commitments": one("SELECT COUNT(*) FROM commitments"),
+                "done": one("SELECT COUNT(*) FROM commitments WHERE done_date IS NOT NULL")}
 
 
 def update(path, rid: str, **fields) -> None:
@@ -194,7 +259,7 @@ def export_csv(path, topics, domains) -> str:
     for a in acts:
         by_rid.setdefault(a["response_id"], []).append(a)
     out = io.StringIO()
-    header = (["response_id", "created_date", "consent"] + EXPORT_PROFILE
+    header = (["response_id", "user_id", "created_date", "consent"] + EXPORT_PROFILE
               + ["quiz_answers"] + [f"knowledge_{t}" for t in topics]
               + [f"footprint_{d}_kg" for d in domains] + ["footprint_total_kg"]
               + ["plan_budget_10000", "plan_no_limit"]
@@ -209,7 +274,7 @@ def export_csv(path, topics, domains) -> str:
         fp = json.loads(r["footprint_json"]) if r["footprint_json"] else {}
         plans = json.loads(r["plans_json"]) if r["plans_json"] else {}
         mine = by_rid.get(r["response_id"], [])
-        w.writerow([r["response_id"], r["created_date"], r["consent"]]
+        w.writerow([r["response_id"], r["user_id"], r["created_date"], r["consent"]]
                    + [prof.get(k, "") for k in EXPORT_PROFILE]
                    # e.g. "QE3:1;QT1:0" — question id and whether it was answered correctly
                    + [";".join(f"{a['id']}:{int(a['correct'])}" for a in ans)]
