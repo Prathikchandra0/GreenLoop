@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% set page_photo = "home" %}{# background photo #}
+{% block title %}Sign up{% endblock %}
+{#
+  SIGN UP — nickname, password (typed twice) and consent in one form.
+  Every problem is shown next to its own field. aria-invalid and
+  aria-describedby tell screen readers which message belongs to which field.
+  Passwords are never put back into the page after an error.
+#}
+{% macro err(name) %}{% if errors.get(name) %}<p class="error" id="err-{{ name }}">{{ errors[name] }}</p>{% endif %}{% endmacro %}
+{% macro state(name, hint="") %}{% if errors.get(name) %}aria-invalid="true" aria-describedby="{{ hint ~ " " if hint }}err-{{ name }}"{% elif hint %}aria-describedby="{{ hint }}"{% endif %}{% endmacro %}
+{% block content %}
+<section class="glass narrow" aria-labelledby="signup-title">
+  <h1 id="signup-title" class="h2">Sign up</h1>
+  <p>Choose a nickname and a password. You will use them to come back to your plan.</p>
+  {% if errors %}<p class="error" role="alert">Please fix the {{ "problem" if errors|length == 1 else "problems" }} below.</p>{% endif %}
+
+  <form method="post" class="auth-form" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+    <div class="field">
+      <label for="username">Username</label>
+      <span class="hint" id="username-hint">A nickname, not your real name. 3 to 20 letters, digits or underscores.</span>
+      <input type="text" id="username" name="username" value="{{ form.get('username', '') }}" maxlength="20"
+             autocomplete="username" autocapitalize="none" spellcheck="false" required {{ state("username", "username-hint") }}>
+      {{ err("username") }}
+    </div>
+
+    <div class="field">
+      <label for="password">Password</label>
+      <span class="hint" id="password-hint">At least 8 characters. There is no reset, so keep it safe.</span>
+      <input type="password" id="password" name="password" autocomplete="new-password" required {{ state("password", "password-hint") }}>
+      {{ err("password") }}
+    </div>
+
+    <div class="field">
+      <label for="confirm">Type the password again</label>
+      <input type="password" id="confirm" name="confirm" autocomplete="new-password" required {{ state("confirm") }}>
+      {{ err("confirm") }}
+    </div>
+
+    <h2 class="h4">Before you agree</h2>
+    <ul class="consent-points">
+      <li>This is a <strong>student research project</strong>. Your answers are used <strong>only for research</strong>.</li>
+      <li>We do <strong>not</strong> ask for your real name, phone number, email or address.</li>
+      <li>Your password is stored <strong>only as a one-way hash</strong>, so nobody can read it.</li>
+      <li>Your answers are stored <strong>only on this computer</strong>.</li>
+      <li>Actions you commit to or mark as done are recorded with their dates <strong>under your account number</strong>.</li>
+      <li>Taking part is voluntary. You can stop at any time.</li>
+    </ul>
+    <label class="check"><input type="checkbox" name="agree" value="yes" {% if form.get("agree") == "yes" %}checked{% endif %} {{ state("agree") }}>
+      <span>I have read this and agree to take part.</span></label>
+    {{ err("agree") }}
+
+    <button type="submit">Create my account<svg aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+  </form>
+  <p class="small">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+</section>
+{% endblock %}

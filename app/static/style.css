@@ -132,7 +132,7 @@ footer { text-align: center; color: var(--muted); font-size: .875rem; padding: v
 .field { margin: 0 0 var(--s5); }
 .field > label, .field > .label { display: block; font: 600 1.05rem/1.3 var(--font-body); margin-bottom: var(--s1); }
 .field .hint { display: block; color: var(--muted); font-size: .9rem; margin-bottom: var(--s2); }
-select, input[type=number], input[type=text], input[inputmode] {
+select, input[type=number], input[type=text], input[type=password], input[inputmode] {
   font: inherit; color: var(--ink); background: var(--card); border: 2px solid var(--line);
   border-radius: var(--r-btn); padding: var(--s2) var(--s3); min-height: 48px; width: 100%; max-width: 360px; }
 select:focus, input:focus { border-color: var(--leaf); outline: none; }
@@ -341,13 +341,6 @@ fieldset.step legend { font: 700 var(--fs-4)/1.15 var(--font-head); margin-botto
 .aware { padding-left: 1.2em; } .aware li { margin: var(--s2) 0; }
 
 /* ---- My actions ---- */
-.code-card { border: 2px dashed var(--turmeric); max-width: 760px; }
-.code-card h2 { display: flex; align-items: center; gap: var(--s2); }
-.code-card h2 svg, .code-details svg { width: 22px; height: 22px; }
-.return-code { font: 700 2.4rem/1 var(--font-head); letter-spacing: .08em; margin: var(--s2) 0 var(--s3); user-select: all; }
-.return-code.small-code { font-size: 1.6rem; margin: var(--s2) 0; }
-.code-details { margin: 0 0 var(--s4); }
-.code-details summary { display: inline-flex; align-items: center; gap: var(--s2); cursor: pointer; font-weight: 600; color: var(--leaf-deep); min-height: 44px; }
 .commit-list { list-style: none; padding: 0; margin: 0 0 var(--s3); display: grid; gap: var(--s3); }
 .commit-item { margin: 0; display: flex; justify-content: space-between; align-items: center; gap: var(--s3); flex-wrap: wrap; }
 .commit-item.done { background: var(--leaf-soft); }
@@ -393,14 +386,8 @@ fieldset.step legend { font: 700 var(--fs-4)/1.15 var(--font-head); margin-botto
 @keyframes leaf-up { 0% { transform: translateY(0) rotate(0); opacity: 0; } 20% { opacity: .9; }
                      100% { transform: translateY(-90px) rotate(160deg); opacity: 0; } }
 
-/* ---- Resume ---- */
 .narrow { max-width: 560px; margin: 0 auto; }
 .h-icon { width: 28px; height: 28px; vertical-align: -4px; margin-right: var(--s2); }
-.resume-form { display: grid; gap: var(--s2); margin: var(--s4) 0; }
-.resume-form label { font-weight: 600; }
-.resume-form input { font: 700 1.5rem/1 var(--font-head); letter-spacing: .08em; text-transform: uppercase; max-width: 260px; }
-.resume-form button { justify-self: start; }
-.resume-link { margin: var(--s3) 0 0; }
 
 /* ---- Community ---- */
 .community-layout { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--s5); align-items: start; }
@@ -536,7 +523,6 @@ fieldset.step legend { font: 700 var(--fs-4)/1.15 var(--font-head); margin-botto
   /* The what-if total stays in view at the bottom of the screen while cards are ticked */
   .results-side .whatif-sum:not([hidden]) { position: fixed; left: var(--s3); right: var(--s3); bottom: var(--s3);
       z-index: 20; box-shadow: var(--shadow); border: 2px solid var(--turmeric); }
-  .return-code { font-size: 2rem; }
   .pipeline { grid-template-columns: minmax(0, 1fr); }
   .leaderboard li { grid-template-columns: 74px 1fr 92px; gap: var(--s2); }
   .vs-row { grid-template-columns: 40px 1fr 56px; }
@@ -603,7 +589,7 @@ footer { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 18px;
 .page-head { padding: 24px 32px; }
 .page-head h1 { margin-bottom: var(--s2); }
 .page-head .lead { margin-bottom: 0; }
-.page-head .meta, .page-head .code-details { margin: var(--s3) 0 0; }
+.page-head .meta { margin: var(--s3) 0 0; }
 /* Light buttons outside a panel need a firmer background on a photo */
 .button.secondary, button.secondary { background: rgba(255, 255, 255, .82); }
 
@@ -648,7 +634,7 @@ footer { display: flex; justify-content: center; flex-wrap: wrap; gap: 4px 18px;
 .pill-dark:hover, .button.pill-dark:hover { background: #2C3A6B; }
 .button.secondary, button.secondary { background: rgba(255, 255, 255, .45); border-color: transparent; }
 .button.secondary:hover, button.secondary:hover { background: rgba(255, 255, 255, .8); border-color: transparent; }
-select, input[type=number], input[type=text], input[inputmode] {
+select, input[type=number], input[type=text], input[type=password], input[inputmode] {
   background: rgba(255, 255, 255, .7); border: 1px solid var(--hair); }
 .segmented { background: rgba(255, 255, 255, .45); border: 0; border-radius: var(--r-pill); }
 .segmented a { border-radius: var(--r-pill); }
@@ -749,8 +735,6 @@ select, input[type=number], input[type=text], input[inputmode] {
 .whatif-sum { background: none; border-top: 1px solid var(--hair); border-radius: 0; padding: var(--s3) 0 0; }
 
 /* ---- 10.9 My actions ---- */
-.code-card { border: 1px solid var(--glass-edge); }
-.code-details { margin-bottom: var(--s4); }
 .commit-list { gap: 0; margin: 0; }
 .commit-list > li { padding: var(--s4) 0 !important; }
 .commit-list > li + li { border-top: 1px solid var(--hair); }
@@ -801,7 +785,7 @@ select, input[type=number], input[type=text], input[inputmode] {
 .glass.results-side, .glass.actions-side, .card.ward-panel { position: sticky; top: 88px; }
 @media (max-width: 900px) { .glass.results-side, .glass.actions-side, .card.ward-panel { position: relative; top: auto; } }
 
-/* Narrow single panels (resume) stay centred */
+/* Narrow single panels (log in, sign up, admin) stay centred */
 .card.narrow, .glass.narrow { margin: 0 auto var(--s5); }
 
 /* Phones: backdrop-filter would trap the fixed what-if bar inside the side panel
@@ -809,4 +793,38 @@ select, input[type=number], input[type=text], input[inputmode] {
    one panel uses the solid fallback on small screens instead. */
 @media (max-width: 520px) {
   .glass.results-side { -webkit-backdrop-filter: none; backdrop-filter: none; background: rgba(255, 255, 255, .85); }
+}
+
+/* ---- 10.12 Accounts: sign up, log in, admin ---- */
+.auth-form { margin: var(--s4) 0; }
+.auth-form .field { margin-bottom: var(--s4); }
+.auth-form input[type=text], .auth-form input[type=password] { max-width: none; }
+.auth-form input[type=text]:focus, .auth-form input[type=password]:focus { outline: 3px solid var(--leaf); outline-offset: 2px; }
+.auth-form input[aria-invalid="true"] { border: 2px solid var(--kumkum); }
+.auth-form .hint { font-size: 1rem; }
+.consent-points { padding-left: 1.2em; margin: 0 0 var(--s4); }
+.consent-points li { margin: var(--s2) 0; }
+.auth-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); }
+.auth-buttons a:not(.button) { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+.logout-form { margin: 0; flex: none; }
+.logout-form .link-button { font-size: .95rem; white-space: nowrap; }
+.admin-counts { width: 100%; border-collapse: collapse; margin: var(--s4) 0 var(--s5); }
+.admin-counts th, .admin-counts td { padding: var(--s3) 0; border-bottom: 1px solid var(--hair); text-align: left; }
+.admin-counts th { font-weight: 400; }
+.admin-counts td { text-align: right; font: 700 1.2rem/1 var(--font-head); font-variant-numeric: tabular-nums; }
+/* Narrow screens: logo and Log out on the first line, the menu on the second */
+@media (max-width: 900px) {
+  .top-inner:has(.logout-form) { flex-wrap: wrap; row-gap: 0; }
+  .top-inner:has(.logout-form) nav { order: 3; width: 100%; }
+}
+@media (max-width: 520px) {
+  .logout-form .link-button { font-size: .85rem; padding-right: 0; }
+}
+/* Phones: the menu gets its own line on every page, so "Log in" and "Sign up" fit */
+@media (max-width: 520px) {
+  .top-inner { flex-wrap: wrap; row-gap: 0; }
+  .top nav { order: 3; width: 100%; }
+  .top-inner:not(:has(.logout-form)) nav { padding-right: 0; -webkit-mask-image: none; mask-image: none;
+                                           justify-content: space-between; gap: 0; }
+  .top-inner:not(:has(.logout-form)) nav a { padding: var(--s1) 6px; }
 }

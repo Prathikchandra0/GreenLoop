@@ -1,0 +1,284 @@
+"""Tests for accounts: sign up, log in, roles, lock-out, CSRF and the researcher command."""
+
+import re
+import sqlite3
+import sys
+from datetime import datetime, timedelta
+from pathlib import Path
+
+import joblib
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from app import __main__ as cli                            # noqa: E402
+from app import auth, create_app, db                       # noqa: E402
+from greenloop.adoption import train_full_model            # noqa: E402
+
+PW = "secret123"
+
+
+@pytest.fixture(scope="module")
+def model_path(tmp_path_factory):
+    p = tmp_path_factory.mktemp("model") / "adoption_model.joblib"
+    joblib.dump(train_full_model(n=300), p)
+    return p
+
+
+@pytest.fixture
+def app(tmp_path, model_path):
+    return create_app(db_path=tmp_path / "test.db", model_path=model_path, testing=True)
+
+
+@pytest.fixture
+def client(app):
+    return app.test_client()
+
+
+@pytest.fixture
+def csrf_app(tmp_path, model_path):
+    """The app as it really runs: no testing=True, so the CSRF check is on."""
+    return create_app(db_path=tmp_path / "csrf.db", model_path=model_path)
+
+
+def signup(c, username="asha_1", password=PW, **extra):
+    data = {"username": username, "password": password, "confirm": password, "agree": "yes", **extra}
+    return c.post("/signup", data=data)
+
+
+def login(c, username="asha_1", password=PW, url="/login"):
+    return c.post(url, data={"username": username, "password": password})
+
+
+def make_researcher(app, username="boss"):
+    db.create_user(app.config["DB_PATH"], username, auth.hash_password(PW), role="researcher")
+
+
+# ---------------------------------------------------------------- sign up
+
+def test_signup_stores_a_hash_and_logs_in(app, client):
+    assert signup(client).headers["Location"].endswith("/profile")
+    user = db.get_user(app.config["DB_PATH"], "asha_1")
+    assert PW not in user["password_hash"] and user["password_hash"].startswith("scrypt:")
+    assert user["role"] == "participant"
+    assert client.get("/profile").status_code == 200            # logged in straight away
+    assert "Log out (asha_1)" in client.get("/").data.decode()
+
+
+def test_same_password_gives_a_different_hash_each_time():
+    a, b = auth.hash_password(PW), auth.hash_password(PW)
+    assert a != b and auth.check_password(a, PW) and auth.check_password(b, PW)
+
+
+@pytest.mark.parametrize("change, field, message", [
+    ({"username": "ab"}, "username", "Use 3 to 20 letters, digits or underscores"),
+    ({"username": "bad name!"}, "username", "Use 3 to 20 letters, digits or underscores"),
+    ({"password": "short", "confirm": "short"}, "password", "Use at least 8 characters."),
+    ({"confirm": "different1"}, "confirm", "The two passwords do not match."),
+    ({"agree": ""}, "agree", "Please tick the box to agree"),
+])
+def test_signup_errors_are_shown_next_to_their_field(app, client, change, field, message):
+    r = signup(client, **change)
+    html = r.data.decode()
+    assert r.status_code == 400 and message in html
+    assert f'id="err-{field}"' in html
+    assert re.search(rf'aria-invalid="true" aria-describedby="[^"]*err-{field}"', html)
+    assert PW not in html                                         # a password is never put back in the page
+    assert db.count_summary(app.config["DB_PATH"])["participants"] == 0
+
+
+def test_username_is_unique_ignoring_case(app, client):
+    signup(client, username="Ravi")
+    r = signup(app.test_client(), username="rAVI")
+    assert r.status_code == 400 and "already taken" in r.data.decode()
+    assert db.count_summary(app.config["DB_PATH"])["participants"] == 1
+
+
+def test_signup_ignores_an_extra_role_field(app, client):
+    signup(client, role="researcher")
+    assert db.get_user(app.config["DB_PATH"], "asha_1")["role"] == "participant"
+    assert client.get("/admin").status_code == 403
+
+
+# ---------------------------------------------------------------- log in and out
+
+def test_wrong_password_and_unknown_user_give_the_same_message(app, client):
+    signup(client)
+    c = app.test_client()
+    a, b = login(c, password="wrong-pass"), login(c, username="nobody_here")
+    message = "Username or password is incorrect."
+    assert a.status_code == b.status_code == 400
+    assert message in a.data.decode() and message in b.data.decode()
+
+
+def test_account_locks_after_5_wrong_passwords(app, client):
+    signup(client)
+    path, c = app.config["DB_PATH"], app.test_client()
+    for i in range(db.MAX_FAILED_LOGINS):
+        assert not db.is_locked(db.get_user(path, "asha_1")), i   # not locked before the 5th mistake
+        login(c, password="wrong-pass")
+    r = login(c)                                                  # even the RIGHT password is refused now
+    assert r.status_code == 400 and "locked for 15 minutes" in r.data.decode()
+    user = db.get_user(path, "asha_1")
+    assert not db.is_locked(user, now=datetime.now() + timedelta(minutes=16))   # and it ends by itself
+
+
+def test_correct_password_resets_the_mistake_counter(app, client):
+    signup(client)
+    c = app.test_client()
+    for _ in range(4):
+        login(c, password="wrong-pass")
+    assert login(c).status_code == 302
+    assert db.get_user(app.config["DB_PATH"], "asha_1")["failed_logins"] == 0
+
+
+def test_logout_ends_the_session(client):
+    signup(client)
+    assert client.get("/logout").status_code == 405               # a plain link cannot log you out
+    client.post("/logout")
+    assert "/login" in client.get("/profile").headers["Location"]
+    with client.session_transaction() as s:
+        assert "user_id" not in s and "rid" not in s
+
+
+@pytest.mark.parametrize("bad", ["https://evil.example/", "//evil.example/", "/\\evil.example/",
+                                 "/\t/evil.example/", "javascript:alert(1)"])
+def test_login_ignores_a_next_address_on_another_site(app, client, bad):
+    signup(client)
+    r = app.test_client().post("/login", query_string={"next": bad},
+                               data={"username": "asha_1", "password": PW})
+    assert r.status_code == 302 and r.headers["Location"] == "/actions"
+
+
+def test_login_returns_to_a_page_on_this_site(app, client):
+    signup(client)
+    assert login(app.test_client(), url="/login?next=/results").headers["Location"].endswith("/results")
+
+
+def test_old_resume_link_goes_to_login(client):
+    assert client.get("/resume").headers["Location"].endswith("/login")
+
+
+# ---------------------------------------------------------------- roles
+
+def test_anonymous_visitors_are_sent_to_login(client):
+    for path in ["/profile", "/quiz", "/results", "/actions", "/export", "/admin"]:
+        r = client.get(path)
+        assert r.status_code == 302 and r.headers["Location"].startswith("/login"), path
+
+
+def test_participant_gets_403_on_researcher_pages(client):
+    signup(client)
+    for path in ["/export", "/admin"]:
+        r = client.get(path)
+        assert r.status_code == 403
+        assert "You don't have access to this page" in r.data.decode()
+
+
+def test_researcher_can_open_admin_and_export(app, client):
+    signup(client)
+    make_researcher(app)
+    c = app.test_client()
+    assert login(c, username="boss").headers["Location"].endswith("/admin")
+    page = c.get("/admin").data.decode()
+    assert "Download responses (CSV)" in page and "asha_1" not in page      # totals only
+    assert c.get("/export").status_code == 200
+
+
+def test_menu_depends_on_the_role(app, client):
+    def menu(c):
+        nav = c.get("/about").data.decode().split("<nav", 1)[1].split("</nav>", 1)[0]
+        return re.findall(r">([^<>]+)</a>", nav)
+    assert menu(client) == ["Start", "Community", "How it works", "Log in", "Sign up"]
+    signup(client)
+    assert menu(client) == ["Profile", "Quiz", "Results", "My actions", "Community", "How it works"]
+    make_researcher(app)
+    c = app.test_client()
+    login(c, username="boss")
+    assert menu(c) == ["Admin", "Community", "How it works"]
+
+
+def test_two_participants_only_reach_their_own_answers(app):
+    a, b = app.test_client(), app.test_client()
+    signup(a, username="first_one")
+    signup(b, username="second_one")
+    path = app.config["DB_PATH"]
+    rids = []
+    for c, name in [(a, "first_one"), (b, "second_one")]:
+        with c.session_transaction() as s:
+            assert s["rid"] == db.response_for_user(path, db.get_user(path, name)["user_id"])
+            rids.append(s["rid"])
+    assert rids[0] != rids[1]
+
+
+# ---------------------------------------------------------------- CSRF (switched on)
+
+def token_from(c, url):
+    return re.search(r'name="csrf_token" value="([^"]+)"', c.get(url).data.decode()).group(1)
+
+
+def test_post_without_or_with_a_wrong_token_is_refused(csrf_app):
+    c = csrf_app.test_client()
+    assert signup(c).status_code == 400                           # no page opened: no token at all
+    assert signup(c, csrf_token="").status_code == 400            # empty must not match empty
+    token_from(c, "/signup")
+    assert signup(c).status_code == 400
+    assert signup(c, csrf_token="wrong").status_code == 400
+    assert signup(c, csrf_token="नमस्ते").status_code == 400      # odd characters: refused, not a crash
+    assert db.count_summary(csrf_app.config["DB_PATH"])["participants"] == 0
+
+
+def test_post_with_the_token_from_the_page_succeeds(csrf_app):
+    c = csrf_app.test_client()
+    assert signup(c, csrf_token=token_from(c, "/signup")).status_code == 302
+    assert c.post("/logout").status_code == 400                   # the token is needed here too
+    assert c.post("/logout", data={"csrf_token": token_from(c, "/profile")}).status_code == 302
+
+
+def test_live_meter_needs_no_token(csrf_app):
+    assert csrf_app.test_client().post("/api/footprint", json={}).status_code == 200
+
+
+def test_every_post_form_carries_the_token():
+    for f in (ROOT / "app" / "templates").glob("*.html"):
+        for form in re.findall(r'<form method="post".*?</form>', f.read_text(encoding="utf-8"), re.S):
+            assert 'name="csrf_token" value="{{ csrf_token() }}"' in form, f.name
+
+
+def test_session_cookie_is_hidden_from_scripts(csrf_app):
+    cookie = csrf_app.test_client().get("/signup").headers["Set-Cookie"]
+    assert "HttpOnly" in cookie and "SameSite=Lax" in cookie
+
+
+# ---------------------------------------------------------------- researcher accounts (command line only)
+
+def run_cli(monkeypatch, path, username, *typed):
+    answers = iter(typed)
+    monkeypatch.setattr(cli.getpass, "getpass", lambda prompt="": next(answers))
+    monkeypatch.setattr(cli, "create_app", lambda **kw: pytest.fail("the server must not start"))
+    return cli.main(["--db", str(path), "--create-researcher", username])
+
+
+def test_cli_creates_a_researcher(tmp_path, monkeypatch, capsys):
+    path = tmp_path / "new_folder" / "cli.db"
+    assert run_cli(monkeypatch, path, "boss", PW, PW) == 0
+    user = db.get_user(path, "boss")
+    assert user["role"] == "researcher" and auth.check_password(user["password_hash"], PW)
+    out = capsys.readouterr().out
+    assert "created" in out and PW not in out
+    assert run_cli(monkeypatch, path, "BOSS", PW, PW) == 1
+    assert "username already taken" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("username, typed", [
+    ("a!", ()), ("boss\n", ()), ("boss", ("short",)), ("boss", (PW, "different1"))])
+def test_cli_refuses_bad_input(tmp_path, monkeypatch, username, typed):
+    path = tmp_path / "cli.db"
+    assert run_cli(monkeypatch, path, username, *typed) == 1
+    assert not path.exists()
+
+
+def test_database_rejects_an_unknown_role(tmp_path):
+    assert db.create_user(tmp_path / "x.db", "someone", "hash", role="owner") is None
+    with pytest.raises(sqlite3.IntegrityError), db.connect(tmp_path / "x.db") as con:
+        con.execute("INSERT INTO users (username, password_hash, role, created_date) VALUES ('x','h','owner','d')")

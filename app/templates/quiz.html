@@ -38,6 +38,7 @@
     {# ---------------- QUESTION ---------------- #}
     <h1 id="q-title" class="q-text">{{ q.text }}</h1>
     <form method="post" class="options">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
       <fieldset>
         <legend class="visually-hidden">Choose one answer</legend>

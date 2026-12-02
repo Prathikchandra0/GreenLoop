@@ -137,6 +137,7 @@
               <svg aria-hidden="true"><use href="#i-check"/></svg>Committed: see it</a>
           {% else %}
           <form method="post" action="{{ url_for('commit') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             <input type="hidden" name="action_id" value="{{ a.id }}"><input type="hidden" name="budget" value="{{ budget }}">
             <button type="submit">Commit to this</button>
           </form>

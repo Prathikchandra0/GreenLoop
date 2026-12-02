@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% set page_photo = "home" %}{# background photo #}
+{% block title %}Admin{% endblock %}
+{# ADMIN — researchers only (auth.role_required). Totals only, never one person's answers. #}
+{% block content %}
+<section class="glass narrow" aria-labelledby="admin-title">
+  <h1 id="admin-title" class="h2">Pilot admin</h1>
+  <table class="admin-counts">
+    <caption class="visually-hidden">Totals for the pilot so far</caption>
+    <tbody>
+      {% for key, label in [("participants", "Participant accounts"), ("researchers", "Researcher accounts"),
+                            ("responses", "Responses started"), ("finished_quiz", "Reached their results"),
+                            ("commitments", "Actions committed to"), ("done", "Actions marked as done")] %}
+      <tr><th scope="row">{{ label }}</th><td>{{ counts[key] }}</td></tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  <p><a class="button" href="{{ url_for('export') }}">Download responses (CSV)</a></p>
+  <p class="small">The file has account numbers, but never usernames or passwords.</p>
+</section>
+{% endblock %}

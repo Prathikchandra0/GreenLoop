@@ -14,6 +14,7 @@
     <p class="lead">{{ n }} questions, about {{ minutes }} minute{{ "s" if minutes != 1 }}. It isn’t graded — it helps us
       pick actions that suit you. You’ll see the right answer and a short explanation after each one.</p>
     <form method="post">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       <button type="submit" class="pill-dark">Start the check<svg aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
     </form>
   </section>

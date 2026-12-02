@@ -86,15 +86,15 @@ The hypotheses were written down **before** the experiments were run, and every 
 
 ## The app
 
-A local web app takes a person through the whole loop in about five minutes. It runs **fully offline** and collects **no names, phone numbers or emails**.
+A local web app takes a person through the whole loop in about five minutes. It runs **fully offline** and collects **no real names, phone numbers or emails**: people sign up with a nickname and a password.
 
-- **Consent** before anything is recorded
+- **Accounts:** sign up with a nickname (consent is part of the form), and log in again to continue on another day
 - **Profile:** household, energy, travel, food, waste and water
 - **Quiz:** 15 questions, with an explanation after each answer
 - **Results:** footprint by category, knowledge by topic, and a 5-action plan where every action shows its saving, the chance you'll do it, and why it was chosen
 - **Budget switch:** Rs 10,000 or no limit, with a side-by-side "biggest saving on paper" comparison
 - **Community:** a ward map with each ward's main problem and priorities
-- **Export:** anonymous CSV of responses, for a student pilot study
+- **Export:** CSV of responses for a student pilot study, for researcher accounts only. It has account numbers, never usernames
 
 <!-- TODO: add screenshots here once the UI redesign is finished, e.g.
 <img src="docs/readme/screen-results.png" alt="Results page" width="100%"> -->
@@ -120,6 +120,12 @@ python -m app
 ```
 
 Then open **http://127.0.0.1:5000**. The first start trains the adoption model once, which takes about a minute.
+
+Participants sign up on the website. A researcher account, which can download the responses, is made once from the command line. It asks for a password:
+
+```bash
+python -m app --create-researcher <username>
+```
 
 ## Reproduce the results
 

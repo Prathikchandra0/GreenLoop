@@ -2,16 +2,20 @@
 GreenLoop — Flask demo and pilot app  (SPEC §10, §14)
 ====================================================
 
-Pages:  /             welcome + consent (must agree before anything else)
+Pages:  /             welcome: what the study is, then Sign up or Log in
+        /signup       create a participant account (consent is part of the form)
+        /login        log in with nickname and password
+        /logout       log out (POST only)
         /profile      household questionnaire (5-step wizard, live carbon meter)
         /quiz/start   "Quick knowledge check" intro, shown before question 1
         /quiz         flip-card questions (5 by default, 15 with QUIZ_PER_TOPIC = 3)
         /results      carbon bill, knowledge, plan cards, what-if, commit
         /actions      My actions: mark as done, CO2 saved, level, badges
-        /resume       continue later with an anonymous return code
+        /resume       old address: redirects to /login
         /community    hex ward map, ward panel, ward leaderboard (aggregate only)
         /about        how it works
-        /export       CSV of all stored responses (no personal identifiers)
+        /admin        totals for the pilot (researchers only)
+        /export       CSV of all stored responses (researchers only; no usernames)
 API:    POST /api/footprint   live footprint for the meter (stores nothing)
 
 Runs fully offline: no CDN, web fonts or external scripts; charts are inline
@@ -133,7 +137,7 @@ def create_app(db_path=None, model_path=None, testing: bool = False, quiz_per_to
         r = current()
         if r is None:                                  # a researcher account has no answers of its own
             return redirect(url_for("admin") if session.get("role") == "researcher" else url_for("consent"))
-        if step in("quiz", "results") and not r.get("profile_json"):
+        if step in ("quiz", "results") and not r.get("profile_json"):
             return redirect(url_for("profile"))
         if step == "results" and (not r.get("answers_json")
                                   or len(r["answers_json"]) < len(r["quiz_json"])):
@@ -184,7 +188,7 @@ def create_app(db_path=None, model_path=None, testing: bool = False, quiz_per_to
                 auth.log_in(user)
                 nxt = request.args.get("next", "")
                 # Only go back to a page on THIS site (a full URL here could send people elsewhere).
-                if nxt.startswith("/") and not nxt.startswith("//"):
+                if auth.safe_next(nxt):
                     return redirect(nxt)
                 return redirect(url_for("admin") if user["role"] == "researcher" else url_for("actions"))
         return (render_template("login.html", error=error, username=request.form.get("username", "")),

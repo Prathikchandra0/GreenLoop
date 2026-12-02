@@ -21,6 +21,18 @@
 - [ ] In Green et al. Table A4 the printed TOTAL is about 3–10% lower than the sum of the stage columns for most food groups. Check whether this comes from our text extraction or from the table itself.
 - [ ] Replace every remaining `verify: true` entry in `config/factors.yaml` with a checked primary source, or say in the paper that it is unverified.
 
+## User accounts replace the return code (2026-12-02)
+
+- **Accounts:** sign up, log in and log out. Two roles: participant and researcher. See SPEC §15.
+- **Pages:** new sign-up, log-in, admin and 403 pages. The resume page is gone (`/resume` goes to log in). The menu depends on the role.
+- **CSRF token** in every POST form.
+- **Researcher accounts** come only from `python -m app --create-researcher USERNAME`.
+- **Bugs found by the tests and fixed:**
+  - after login, an address with a hidden tab could lead to another site (`auth.safe_next`);
+  - a token with non-English letters crashed the page (500) instead of being refused (400).
+- **Tests:** new `tests/test_auth.py`; `tests/test_app.py` uses accounts. 206 pass.
+- **Screenshots:** `docs/screens/auth/`.
+
 ## Background photos replace the drawn landscape (2026-12-01)
 
 **Scope.** Only the background changed; the living house, meter, charts, hex map and icons are untouched. All 170 tests pass, and `results/` is byte-identical.
