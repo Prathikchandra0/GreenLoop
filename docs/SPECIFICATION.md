@@ -1033,3 +1033,9 @@ The session is cleared at login and at logout, so an old session cannot be reuse
 - `static/js/auth.js` adds the show-password button. Without JavaScript, the field is a normal password field.
 - **Contrast:** the requested grey #8A94A6 is only about 3:1 on white, so placeholders, the divider and the bottom note use #5B6678, which passes 4.5:1.
 - The header on these two pages scrolls away with the page, because clear header text must not slide over the card.
+
+### Short consent and the welcome page (recorded 2026-12-02)
+
+- Sign-up shows one consent line and a tick box, with a link to "What we store and why" on `/about#privacy`. The long lists on the welcome and sign-up pages are gone.
+- The welcome page also uses the sky (`_sky.html`). Its card is wide, so birds and wind stay in the strip above it.
+- **Ethics:** participants now see the full points only if they open the link. The students must confirm with the supervisor that this is enough for informed consent.

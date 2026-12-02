@@ -304,6 +304,37 @@ def test_account_pages_have_the_sky_and_real_labels(client, path, heading, divid
 
 
 def test_other_pages_do_not_get_the_sky(client):
-    for path in ["/", "/community", "/about"]:
+    for path in ["/community", "/about"]:
         html = client.get(path).data.decode()
         assert "auth-page" not in html and 'class="sky"' not in html, path
+
+
+def test_welcome_page_has_the_sky_and_no_long_list(client):
+    html = client.get("/").data.decode()
+    assert 'class="auth-page welcome"' in html and '<div class="sky" aria-hidden="true">' in html
+    assert html.count('class="bird"') == 9 and "img/photos/" not in html and "bg-overlay" not in html
+    assert "Before you start" not in html and "consent-points" not in html
+    assert "Sign up to start" in html and "I already have an account" in html
+    assert "Your carbon bill" in html and "A plan that fits" in html
+    signup(client)
+    assert "Continue" in client.get("/").data.decode()
+
+
+def test_signup_has_one_short_consent_line_linked_to_the_about_page(client):
+    html = client.get("/signup").data.decode()
+    assert "Before you agree" not in html and "consent-points" not in html
+    assert '<label for="agree">I agree to take part in this student research project.</label>' in html
+    assert 'id="agree" name="agree" value="yes"' in html
+    assert 'href="/about#privacy"' in html and "What we store" in html
+
+
+def test_about_page_keeps_every_privacy_point(client):
+    html = client.get("/about").data.decode()
+    section = html.split('id="privacy"', 1)[1].split("</section>", 1)[0]
+    text = re.sub(r"<[^>]+>", "", section)
+    for point in ["What we store and why", "answers are used only for research",
+                  "not ask for your real name, phone number, email or address",
+                  "stored only as a one-way hash", "stored only on this computer",
+                  "recorded with their dates under your account number",
+                  "Taking part is voluntary; you can stop at any time"]:
+        assert point in text, point

@@ -21,6 +21,13 @@
 - [ ] In Green et al. Table A4 the printed TOTAL is about 3–10% lower than the sum of the stage columns for most food groups. Check whether this comes from our text extraction or from the table itself.
 - [ ] Replace every remaining `verify: true` entry in `config/factors.yaml` with a checked primary source, or say in the paper that it is unverified.
 
+## Short consent line, sky on the welcome page (2026-12-02)
+
+- The long consent lists moved to `/about#privacy`. Sign-up keeps its tick box with one short line and a link. The field and its check are unchanged.
+- The welcome page uses the same sky as log in, with no photo.
+- Cards on these pages are no longer see-through, so a passing bird cannot show behind text.
+- 3 new tests; 212 pass.
+
 ## Log-in and sign-up pages: sky, clouds, birds and wind (2026-12-02)
 
 - A new look for `/login` and `/signup` only. Fields, names, checks, messages and routes are unchanged.

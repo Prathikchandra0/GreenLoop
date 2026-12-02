@@ -9,7 +9,7 @@
   {# Tell the CSS that JavaScript is available (the wizard hides inactive steps only then). #}
   <script>document.documentElement.classList.add("js");</script>
 </head>
-<body data-page="{{ request.endpoint }}"{% if auth_page %} class="auth-page"{% endif %}>
+<body data-page="{{ request.endpoint }}"{% if auth_page %} class="auth-page{{ ' welcome' if auth_page == 'welcome' }}"{% endif %}>
   {% include "_icons.html" %}
   {# ------------------------------------------------------------------------
      BACKGROUND PHOTO behind the glass panels. Each page picks one with
@@ -19,7 +19,7 @@
      A soft cream overlay sits on top of the photo to calm it down.
      ------------------------------------------------------------------------ #}
   {% if auth_page %}
-  {# Log-in and sign-up pages: a drawn sky instead of a photo #}
+  {# Welcome, log-in and sign-up pages: a drawn sky instead of a photo #}
   {% include "_sky.html" %}
   {% else %}
   {% set ph = photo_urls(page_photo | default("home")) %}

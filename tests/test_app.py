@@ -585,8 +585,8 @@ import app as app_pkg                                       # noqa: E402
 
 
 def test_each_page_uses_its_photo_and_the_quiz_follows_the_topic(client):
-    assert "img/photos/home.webp" in client.get("/").data.decode()
-    assert "img/photos/home-900.webp" in client.get("/").data.decode()     # phone size under 600px
+    assert "img/photos/home.webp" in client.get("/about").data.decode()
+    assert "img/photos/home-900.webp" in client.get("/about").data.decode()     # phone size under 600px
     signup(client)
     assert "img/photos/energy.webp" in client.get("/profile").data.decode()
     client.post("/profile", data=GOOD_PROFILE)
@@ -602,7 +602,7 @@ def test_each_page_uses_its_photo_and_the_quiz_follows_the_topic(client):
 
 def test_missing_photos_fall_back_to_the_gradient(client, tmp_path, monkeypatch):
     monkeypatch.setattr(app_pkg, "PHOTO_DIR", tmp_path / "no-photos")
-    r = client.get("/")
+    r = client.get("/about")
     assert r.status_code == 200
     html = r.data.decode()
     assert 'class="scene"' in html and "bg-photo" not in html and "img/photos/" not in html
