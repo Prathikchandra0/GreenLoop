@@ -1,5 +1,5 @@
 {#
-  SKY behind the welcome, log-in and sign-up pages (SPEC §15): two rings, soft clouds,
+  SKY behind every page (SPEC §14): two rings, soft clouds,
   wind and birds. All decoration: hidden from screen readers, never clickable,
   and behind the card (z-index -1). Everything moves with CSS only (no script).
   Cloud = (left %, bottom px, width px, height px, opacity): the biggest and
@@ -18,21 +18,21 @@
   <div class="clouds">
     {% for x, y, w, h, o in clouds %}<i style="left:{{ x }}%;bottom:{{ y }}px;width:{{ w }}px;height:{{ h }}px;opacity:{{ o }}"></i>{% endfor %}
   </div>
-  {% if auth_page == "welcome" %}
-  {# The welcome card is wide, so the wind (and the birds) stay in the strip above it #}
-  <svg class="wind wind-wide" viewBox="0 0 1280 100" preserveAspectRatio="xMidYMid meet" focusable="false">
-    <path d="M20 30 C100 12 190 48 290 24"/>
-    <path d="M60 80 C160 60 250 96 330 72 C368 60 372 34 350 32 C334 31 330 46 342 50"/>
-    <path d="M960 34 C1050 14 1150 52 1260 26"/>
-    <path d="M900 84 C1000 64 1090 100 1180 76 C1216 64 1220 38 1198 36 C1182 35 1178 50 1190 54"/>
-  </svg>
-  {% else %}
+  {% if auth_page %}
   {# Wind: every line stays left of x=400 or right of x=880, so the card (440-840) never covers one #}
   <svg class="wind" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice" focusable="false">
     <path d="M30 250 C130 225 230 275 330 245"/>
     <path d="M20 430 C140 400 240 450 330 420 C375 405 380 365 350 360 C328 357 322 382 342 388"/>
     <path d="M900 330 C1000 305 1100 355 1250 320"/>
     <path d="M890 500 C1000 475 1090 525 1190 492 C1235 477 1240 437 1210 432 C1188 429 1182 454 1202 460"/>
+  </svg>
+  {% else %}
+  {# Wide pages: wind and birds stay in the empty strip between the menu and the content #}
+  <svg class="wind wind-wide" viewBox="0 0 1280 100" preserveAspectRatio="xMidYMid meet" focusable="false">
+    <path d="M20 30 C100 12 190 48 290 24"/>
+    <path d="M60 80 C160 60 250 96 330 72 C368 60 372 34 350 32 C334 31 330 46 342 50"/>
+    <path d="M960 34 C1050 14 1150 52 1260 26"/>
+    <path d="M900 84 C1000 64 1090 100 1180 76 C1216 64 1220 38 1198 36 C1182 35 1178 50 1190 54"/>
   </svg>
   {% endif %}
   {# Phones: the card fills the width, so two small lines sit in the gap above it instead #}

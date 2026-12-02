@@ -17,10 +17,10 @@ from pathlib import Path
 R = 46                                  # hexagon "radius" (centre to corner), in SVG units
 W = math.sqrt(3) * R                    # width of a pointy-top hexagon
 # Colour steps for "per-person footprint compared with the city average".
-# Light to dark kumkum; the two darkest use white text (contrast checked in SPEC §14).
+# Light to dark kumkum; each text colour reaches 4.5:1 on its fill (contrast checked in SPEC §14).
 STEPS = [(0.95, "#F8E3E6", "#1F2A52", "below 0.95x"),
          (1.05, "#EFB9C0", "#1F2A52", "0.95-1.05x"),
-         (1.15, "#C9606E", "#FFFFFF", "1.05-1.15x"),
+         (1.15, "#C9606E", "#0B0F18", "1.05-1.15x"),
          (math.inf, "#B83242", "#FFFFFF", "1.15x or more")]
 DOMAIN_WORDS = {"electricity": "electricity", "transport": "travel", "diet": "food",
                 "waste": "waste", "water": "water", "none": "no single area"}

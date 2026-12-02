@@ -303,15 +303,9 @@ def test_account_pages_have_the_sky_and_real_labels(client, path, heading, divid
         assert absent not in main
 
 
-def test_other_pages_do_not_get_the_sky(client):
-    for path in ["/community", "/about"]:
-        html = client.get(path).data.decode()
-        assert "auth-page" not in html and 'class="sky"' not in html, path
-
-
 def test_welcome_page_has_the_sky_and_no_long_list(client):
     html = client.get("/").data.decode()
-    assert 'class="auth-page welcome"' in html and '<div class="sky" aria-hidden="true">' in html
+    assert 'class="wide-page"' in html and '<div class="sky" aria-hidden="true">' in html
     assert html.count('class="bird"') == 9 and "img/photos/" not in html and "bg-overlay" not in html
     assert "Before you start" not in html and "consent-points" not in html
     assert "Sign up to start" in html and "I already have an account" in html

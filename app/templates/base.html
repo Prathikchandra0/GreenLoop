@@ -9,30 +9,11 @@
   {# Tell the CSS that JavaScript is available (the wizard hides inactive steps only then). #}
   <script>document.documentElement.classList.add("js");</script>
 </head>
-<body data-page="{{ request.endpoint }}"{% if auth_page %} class="auth-page{{ ' welcome' if auth_page == 'welcome' }}"{% endif %}>
+{# auth-page = the narrow log-in and sign-up cards; wide-page = every other page #}
+<body class="{{ 'auth-page' if auth_page else 'wide-page' }}{{ ' logged-in' if user }}">
   {% include "_icons.html" %}
-  {# ------------------------------------------------------------------------
-     BACKGROUND PHOTO behind the glass panels. Each page picks one with
-     {% set page_photo = "..." %} (default "home"); the quiz uses the photo for
-     the current question's topic. Phones (under 600px) get the 900px file.
-     If the photo files are missing, only the sky gradient shows (no error).
-     A soft cream overlay sits on top of the photo to calm it down.
-     ------------------------------------------------------------------------ #}
-  {% if auth_page %}
-  {# Welcome, log-in and sign-up pages: a drawn sky instead of a photo #}
+  {# The background of every page: sky, clouds, birds and wind. Included only here. #}
   {% include "_sky.html" %}
-  {% else %}
-  {% set ph = photo_urls(page_photo | default("home")) %}
-  <div class="scene" aria-hidden="true">
-    {% if ph %}
-    <picture class="bg-photo">
-      <source media="(max-width: 599px)" srcset="{{ ph.phone }}">
-      <img src="{{ ph.desktop }}" alt="" decoding="sync" id="bg-img">
-    </picture>
-    {% endif %}
-    <div class="bg-overlay"></div>
-  </div>
-  {% endif %}
   {# The menu depends on who is looking. Hiding a link is only for tidiness: the
      real protection is in the routes (login_required / role_required). #}
   {% set shared = [("community", "Community"), ("about", "How it works")] %}
@@ -45,7 +26,7 @@
   {% endif %}
   <header class="top">
     <div class="top-inner">
-      <a class="brand" href="{{ url_for('consent') }}">{% if auth_page %}<span class="brand-tile" aria-hidden="true"><svg><use href="#i-leaf"/></svg></span>{% else %}<svg aria-hidden="true"><use href="#i-logo"/></svg>{% endif %}GreenLoop</a>
+      <a class="brand" href="{{ url_for('consent') }}"><span class="brand-tile" aria-hidden="true"><svg><use href="#i-leaf"/></svg></span>GreenLoop</a>
       <nav aria-label="Main">
         {% for endpoint, label in nav %}
           {# The quiz intro (/quiz/start) counts as the Quiz page #}
@@ -65,7 +46,6 @@
     {% block content %}{% endblock %}
   </main>
   <footer><span>Student research prototype</span><span>Simulation study</span><span>Runs offline on this computer</span></footer>
-  <script src="{{ url_for('static', filename='js/bg.js') }}"></script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

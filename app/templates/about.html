@@ -1,5 +1,4 @@
 {% extends "base.html" %}
-{% set page_photo = "home" %}{# background photo #}
 {% block title %}How it works{% endblock %}
 {#
   HOW IT WORKS — the pipeline in four steps and the two key paper figures.
@@ -70,13 +69,4 @@
   </ul>
 </section>
 
-{# Photo credits: read from app/static/img/photos/CREDITS.txt; left out if that file is missing #}
-{% if credits %}
-<section class="card credits" aria-labelledby="credits-title">
-  <h2 id="credits-title" class="h3">Photo credits</h2>
-  <ul class="small">
-    {% for line in credits %}<li>{{ line }}</li>{% endfor %}
-  </ul>
-</section>
-{% endif %}
 {% endblock %}
