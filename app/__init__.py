@@ -30,7 +30,7 @@ import numpy as np
 from flask import (Flask, Response, abort, jsonify, redirect, render_template, request,
                    send_from_directory, session, url_for)
 
-from app import db, engage, logic, wards
+from app import auth, db, engage, logic, wards
 from greenloop.actions import load_actions
 from greenloop.footprint import DOMAINS
 from greenloop.quiz import TOPICS
@@ -88,6 +88,8 @@ def create_app(db_path=None, model_path=None, testing: bool = False, quiz_per_to
         DB_PATH=str(db_path or DEFAULT_DB),
         TESTING=testing,
         SESSION_COOKIE_SAMESITE="Lax",
+        SESSION_COOKIE_HTTPONLY=True,               # page scripts cannot read the session cookie
+        CSRF_ENABLED=not testing,                   # tests switch it off; test_auth.py checks it on
         # Quiz length: 1 question per topic (5 in all) unless the pilot asks for 3 (15).
         QUIZ_PER_TOPIC=int(quiz_per_topic or logic.QUIZ_PER_TOPIC),
     )
@@ -112,6 +114,13 @@ def create_app(db_path=None, model_path=None, testing: bool = False, quiz_per_to
     city_per_person = round(exp0["headline_per_capita_t_population_weighted"] * 1000) if exp0 else None
     exp2 = read_json(ROOT / "results" / "exp2_summary.json")
 
+        # ------------------------------------------------------------------ security
+    app.before_request(auth.check_csrf)             # every POST must carry the CSRF token
+
+    @app.errorhandler(403)
+    def forbidden(_e):
+        return render_template("403.html"), 403
+
     # ------------------------------------------------------------------ helpers
     def current():
         rid = session.get("rid")
@@ -119,10 +128,12 @@ def create_app(db_path=None, model_path=None, testing: bool = False, quiz_per_to
 
     def need(step):
         """Redirect to the first unfinished step (consent -> profile -> quiz -> results)."""
+        if not session.get("user_id"):                # authentication: must be logged in
+            return redirect(url_for("login", next=request.path))
         r = current()
-        if r is None:
-            return redirect(url_for("consent"))
-        if step in ("quiz", "results") and not r.get("profile_json"):
+        if r is None:                                  # a researcher account has no answers of its own
+            return redirect(url_for("admin") if session.get("role") == "researcher" else url_for("consent"))
+        if step in("quiz", "results") and not r.get("profile_json"):
             return redirect(url_for("profile"))
         if step == "results" and (not r.get("answers_json")
                                   or len(r["answers_json"]) < len(r["quiz_json"])):
@@ -133,33 +144,61 @@ def create_app(db_path=None, model_path=None, testing: bool = False, quiz_per_to
     def nav_state():
         """Values every page can use: the meter's city average, the quiz length, the photo lookup."""
         return {"city_per_person": city_per_person, "quiz_total": QUIZ_TOTAL,
-                "photo_urls": photo_urls, "topic_photo": TOPIC_PHOTO}
+                "photo_urls": photo_urls, "topic_photo": TOPIC_PHOTO,
+                "csrf_token": auth.csrf_token,
+                "user": {"name": session.get("username"), "role": session.get("role")}
+                        if session.get("user_id") else None}
 
-    # ------------------------------------------------------------------ welcome
-    @app.route("/", methods=["GET", "POST"])
+    # ------------------------------------------------------------------ welcome + accounts
+    @app.route("/")
     def consent():
-        error = None
-        if request.method == "POST":
-            if request.form.get("agree") == "yes":
-                session.clear()
-                session["rid"] = db.create_response(DB)
-                return redirect(url_for("profile"))
-            error = "Please tick the box to agree before continuing."
-        return render_template("consent.html", error=error)
+        """Welcome page: what the study is, then Sign up or Log in."""
+        return render_template("consent.html")
 
-    @app.route("/resume", methods=["GET", "POST"])
-    def resume():
-        """Continue on another day with the anonymous return code (e.g. GL-7KQ2)."""
+    @app.route("/signup", methods=["GET", "POST"])
+    def signup():
+        """Create a participant account (consent is part of the form), then start the profile."""
+        errors, form = {}, {}
+        if request.method == "POST":
+            form = request.form
+            username = form.get("username", "").strip()
+            password = form.get("password", "")
+            errors = auth.validate_signup(username, password, form.get("confirm", ""),
+                                          form.get("agree") == "yes")
+            if not errors:
+                uid = db.create_user(DB, username, auth.hash_password(password))   # role = participant
+                if uid is None:
+                    errors["username"] = "That username is already taken. Please choose another."
+                else:
+                    db.create_response(DB, uid)
+                    auth.log_in(db.get_user_by_id(DB, uid))
+                    return redirect(url_for("profile"))
+        return render_template("signup.html", errors=errors, form=form), (400 if errors else 200)
+
+    @app.route("/login", methods=["GET", "POST"])
+    def login():
         error = None
         if request.method == "POST":
-            rid = db.find_by_code(DB, request.form.get("code", ""))
-            if rid:
-                session.clear()
-                session["rid"] = rid
-                session["code_shown"] = True            # they clearly have it already
-                return redirect(url_for("actions"))     # actions sends them on to any unfinished step
-            error = "We could not find that code. Check it and try again (it looks like GL-7KQ2)."
-        return render_template("resume.html", error=error), (400 if error else 200)
+            user, error = auth.authenticate(request.form.get("username", ""), request.form.get("password", ""))
+            if user:
+                auth.log_in(user)
+                nxt = request.args.get("next", "")
+                # Only go back to a page on THIS site (a full URL here could send people elsewhere).
+                if nxt.startswith("/") and not nxt.startswith("//"):
+                    return redirect(nxt)
+                return redirect(url_for("admin") if user["role"] == "researcher" else url_for("actions"))
+        return (render_template("login.html", error=error, username=request.form.get("username", "")),
+                400 if error else 200)
+
+    @app.route("/logout", methods=["POST"])
+    def logout():
+        auth.log_out()
+        return redirect(url_for("consent"))
+
+    @app.route("/resume")
+    def resume():
+        """Old links to the return-code page now go to the login page."""
+        return redirect(url_for("login"))
 
     # ------------------------------------------------------------------ profile
     @app.route("/profile", methods=["GET", "POST"])
@@ -305,12 +344,11 @@ def create_app(db_path=None, model_path=None, testing: bool = False, quiz_per_to
         done_ids = [c["action_id"] for c in items if c["done_date"]]
         hh = rec["profile_json"]
         yearly = engage.yearly_saving(items)
-        show_code = not session.get("code_shown")
-        session["code_shown"] = True                      # shown in full once; later behind a button
+
         return render_template(
             "actions.html", items=items, yearly=yearly, so_far=engage.saved_so_far(items),
             level=engage.level(yearly), levels=engage.LEVELS, streak=engage.streak(items),
-            badges=engage.badges(items, TOPIC_OF), code=rec["return_code"], show_code=show_code,
+            badges=engage.badges(items, TOPIC_OF),
             celebrate=session.pop("celebrate", False), labels=logic.TOPIC_LABELS,
             house={"dwelling": hh["dwelling_type"], "ac": "yes" if hh["has_ac"] else "no",
                    "light": hh["lighting_type"], "people": min(8, hh["household_size"]),
@@ -387,7 +425,13 @@ def create_app(db_path=None, model_path=None, testing: bool = False, quiz_per_to
         result["city_per_person_kg"] = city_per_person
         return jsonify(result)
 
+    @app.route("/admin")
+    @auth.role_required("researcher")                  # authorization: researchers only
+    def admin():
+        return render_template("admin.html", counts=db.count_summary(DB))
+
     @app.route("/export")
+    @auth.role_required("researcher")
     def export():
         text = db.export_csv(DB, TOPICS, DOMAINS)
         return Response(text, mimetype="text/csv",
