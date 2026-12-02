@@ -796,12 +796,6 @@ select, input[type=number], input[type=text], input[type=password], input[inputm
 }
 
 /* ---- 10.12 Accounts: sign up, log in, admin ---- */
-.auth-form { margin: var(--s4) 0; }
-.auth-form .field { margin-bottom: var(--s4); }
-.auth-form input[type=text], .auth-form input[type=password] { max-width: none; }
-.auth-form input[type=text]:focus, .auth-form input[type=password]:focus { outline: 3px solid var(--leaf); outline-offset: 2px; }
-.auth-form input[aria-invalid="true"] { border: 2px solid var(--kumkum); }
-.auth-form .hint { font-size: 1rem; }
 .consent-points { padding-left: 1.2em; margin: 0 0 var(--s4); }
 .consent-points li { margin: var(--s2) 0; }
 .auth-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); }
@@ -827,4 +821,115 @@ select, input[type=number], input[type=text], input[type=password], input[inputm
   .top-inner:not(:has(.logout-form)) nav { padding-right: 0; -webkit-mask-image: none; mask-image: none;
                                            justify-content: space-between; gap: 0; }
   .top-inner:not(:has(.logout-form)) nav a { padding: var(--s1) 6px; }
+}
+
+/* ---- 10.13 Log in / sign up: sky, clouds, birds and wind ----
+   Every rule starts from .auth-page or a class used only there, so no other
+   page changes. Text colours reach at least 4.5:1 on the card (SPEC §15). */
+.auth-page { background: linear-gradient(180deg, #8EC9EC 0%, #B5DDF3 38%, #DCEFF8 70%, #F4FAFC 100%) fixed; }
+.sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.ring { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); border-radius: 50%; }
+.ring-big { width: 1100px; height: 1100px; border: 1px solid rgba(255, 255, 255, .45); }
+.ring-small { width: 800px; height: 800px; border: 1px solid rgba(255, 255, 255, .55); }
+.clouds { position: absolute; inset: 0; filter: blur(14px); }
+.clouds i { position: absolute; border-radius: 50%; background: #fff; }
+
+/* Birds: the whole flock glides across; each wing path bends between two shapes.
+   A browser that cannot animate "d" just shows gliding birds. */
+.flock { position: absolute; left: 0; animation: glide linear infinite; }
+.flock svg { display: block; overflow: visible; transform-origin: left top; }
+.flock-1 { top: 16%; animation-duration: 38s; animation-delay: -9s; }
+.flock-2 { top: 30%; animation-duration: 52s; animation-delay: -40s; }
+.flock-3 { top: 9%;  animation-duration: 64s; animation-delay: -45s; }
+.flock-2 svg { transform: scale(.7); }          /* smaller = further away */
+.flock-3 svg { transform: scale(.55); }
+.bird { fill: none; stroke: #2E4A63; stroke-width: 2px; stroke-linecap: round; opacity: .75;
+        animation: flap .9s ease-in-out infinite; }
+@keyframes glide { from { transform: translateX(-12vw); } to { transform: translateX(110vw); } }
+@keyframes flap { 0%, 100% { d: path("M0 6 Q5 0 10 6 Q15 0 20 6"); } 50% { d: path("M0 2 Q5 7 10 6 Q15 7 20 2"); } }
+
+/* Wind: each line draws itself, holds, then fades */
+.wind { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wind path { fill: none; stroke: #fff; stroke-width: 2px; stroke-linecap: round; stroke-dasharray: 600;
+             animation: gust 7s ease-in-out infinite; }
+.wind path:nth-of-type(2) { animation-delay: -2.3s; }
+.wind path:nth-of-type(3) { animation-delay: -4.6s; }
+.wind path:nth-of-type(4) { animation-delay: -1.2s; }
+@keyframes gust { 0% { stroke-dashoffset: 600; opacity: 0; } 8% { opacity: .9; }
+                  45% { stroke-dashoffset: 0; opacity: .9; } 70% { stroke-dashoffset: 0; opacity: .9; }
+                  100% { stroke-dashoffset: 0; opacity: 0; } }
+.wind-phone { display: none; }
+@media (max-height: 600px) { .wind { display: none; } }   /* very short windows: the lines would reach the card */
+
+/* Header: clear, and it scrolls away with the page (clear text must not slide over the card) */
+.auth-page .top { position: relative; background: none; border: 0; box-shadow: none;
+                  -webkit-backdrop-filter: none; backdrop-filter: none; }
+.auth-page .brand-tile { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 9px;
+                         background: #1B2333; color: #8FD6AE; }
+.auth-page .brand-tile svg { width: 18px; height: 18px; }
+.auth-page .top nav a:hover { background: rgba(255, 255, 255, .45); }
+.auth-page .top nav a[aria-current="page"] { background: rgba(255, 255, 255, .7); color: #1B2333; }
+
+/* The card */
+.auth-card { position: relative; z-index: 1; max-width: 400px; margin: var(--s4) auto var(--s6); padding: 34px 32px 28px;
+             text-align: center; border: 1px solid #fff; border-radius: 26px; box-shadow: 0 24px 60px rgba(40, 90, 130, .18);
+             background: linear-gradient(180deg, rgba(214, 240, 250, .92) 0%, rgba(255, 255, 255, .96) 42%); }
+.auth-card.wide { max-width: 440px; }
+.auth-tile { display: grid; place-items: center; width: 52px; height: 52px; margin: 0 auto var(--s4); border-radius: 15px;
+             background: #fff; color: #1B2333; box-shadow: 0 8px 20px rgba(40, 90, 130, .16); }
+.auth-tile svg { width: 24px; height: 24px; }
+.auth-card h1 { font: 700 26px/1.2 var(--font-head); color: #1B2333; margin: 0 0 6px; }
+.auth-sub { font-size: 15px; line-height: 1.45; color: #5B6678; max-width: 290px; margin: 0 auto 22px; }
+.auth-form { margin: 0; text-align: left; }
+.auth-form .field { margin: 0 0 14px; }
+.auth-form .hint { display: block; margin: 5px 2px 0; font-size: 13.5px; line-height: 1.4; color: #5B6678; }
+.auth-input { position: relative; }
+.auth-input input { width: 100%; max-width: none; min-height: 48px; padding: 12px 44px; font: 400 16px/1.4 var(--font-body);
+                    color: #1B2333; background: #EEF2F5; border: 1px solid transparent; border-radius: 12px; }
+.auth-input input::placeholder { color: #5B6678; opacity: 1; }
+.auth-input input:focus { background: #fff; border-color: #9BC7E3; outline: 2px solid transparent;
+                          box-shadow: 0 0 0 4px rgba(120, 180, 220, .2); border-radius: 12px; }
+.auth-input input[aria-invalid="true"] { border-color: #A12A38; }
+.auth-input .lead-icon { position: absolute; left: 14px; top: 50%; width: 19px; height: 19px; margin-top: -9.5px;
+                         color: #5B6678; pointer-events: none; }
+.auth-input .eye { position: absolute; right: 2px; top: 2px; width: 44px; height: 44px; min-height: 0; padding: 0;
+                   border: 0; border-radius: 10px; background: none; color: #5B6678; }
+.auth-input .eye:hover { background: none; color: #1B2333; }
+.auth-input .eye:active { transform: none; }
+.auth-input .eye svg { width: 20px; height: 20px; }
+.auth-primary { width: 100%; min-height: 50px; margin-top: 4px; border: 0; border-radius: 12px; color: #fff;
+                font: 600 17px/1 var(--font-head); background: linear-gradient(180deg, #36906A, #256E4F);
+                box-shadow: 0 8px 18px rgba(37, 110, 79, .28); }
+.auth-primary:hover { background: linear-gradient(180deg, #2E7D5B, #1F5E43); }
+.auth-divider { display: flex; align-items: center; gap: 12px; max-width: none; margin: 22px 0 14px; font-size: 13px; color: #5B6678; }
+.auth-divider::before, .auth-divider::after { content: ""; flex: 1; border-top: 1px dashed #B9C4D0; }
+.auth-secondary { display: flex; align-items: center; justify-content: center; min-height: 48px; border: 1px solid #C9D5DF;
+                  border-radius: 12px; background: #fff; color: #1B2333; font: 600 16px/1 var(--font-head); text-decoration: none; }
+.auth-secondary:hover { border-color: #5B6678; }
+.auth-primary:focus-visible, .auth-secondary:focus-visible, .auth-input .eye:focus-visible {
+  outline: 3px solid #1B4F3B; outline-offset: 2px; border-radius: 12px; }
+.auth-note { display: flex; align-items: center; justify-content: center; gap: 6px; max-width: none; margin: 18px 0 0;
+             font-size: 12.5px; color: #5B6678; }
+.auth-note svg { flex: none; width: 16px; height: 16px; color: #2E7D5B; }
+.auth-card .error { background: #FDECEE; color: #A12A38; border-radius: 10px; padding: 9px 12px; margin: 8px 0 0;
+                    max-width: none; font-size: 14.5px; line-height: 1.4; text-align: left; }
+.auth-card > .error { margin: 0 0 16px; }
+.auth-card h2 { font: 700 16px/1.3 var(--font-head); color: #1B2333; margin: 18px 0 6px; }
+.auth-card .consent-points { font-size: 13.5px; line-height: 1.45; color: #5B6678; margin: 0; }
+.auth-card .consent-points li { margin: 4px 0; }
+.auth-card .check { font-size: 15px; color: #1B2333; margin: 14px 0; }
+.auth-card .check + .error { margin: 0 0 14px; }
+
+@media (max-width: 599px) {
+  .auth-card { padding: 28px 22px; margin-top: 64px; }      /* the gap above holds the birds and wind */
+  .flock-1 { top: 104px; }
+  .flock-2, .flock-3, .wind:not(.wind-phone) { display: none; }
+  .wind-phone { display: block; top: 82px; bottom: auto; height: 60px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flock, .bird, .wind path { animation: none !important; }
+  .flock-1 { transform: translateX(16vw); }
+  .flock-2 { transform: translateX(82vw); }
+  .flock-3 { transform: translateX(72vw); }
+  .wind path { stroke-dashoffset: 0; opacity: .5; }
 }

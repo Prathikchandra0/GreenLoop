@@ -1,26 +1,40 @@
 {% extends "base.html" %}
-{% set page_photo = "home" %}{# background photo #}
+{% set auth_page = true %}{# sky background and light header (base.html, style.css 10.13) #}
 {% block title %}Log in{% endblock %}
 {# LOG IN — one message for every kind of mistake, so it never says which part was wrong. #}
 {% block content %}
-<section class="glass narrow" aria-labelledby="login-title">
-  <h1 id="login-title" class="h2">Log in</h1>
+<section class="auth-card" aria-labelledby="login-title">
+  <span class="auth-tile" aria-hidden="true"><svg><use href="#i-login"/></svg></span>
+  <h1 id="login-title">Log in to GreenLoop</h1>
+  <p class="auth-sub">Pick up your plan and the actions you've done. Use the nickname you chose.</p>
   {% if error %}<p class="error" role="alert" id="login-error">{{ error }}</p>{% endif %}
   {# No "action": the form posts back to this same address, so ?next=... is kept #}
   <form method="post" class="auth-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     <div class="field">
-      <label for="username">Username</label>
-      <input type="text" id="username" name="username" value="{{ username }}" autocomplete="username"
-             autocapitalize="none" spellcheck="false" required {% if error %}aria-invalid="true" aria-describedby="login-error"{% endif %}>
+      <label class="visually-hidden" for="username">Username</label>
+      <div class="auth-input">
+        <svg class="lead-icon" aria-hidden="true"><use href="#i-user"/></svg>
+        <input type="text" id="username" name="username" value="{{ username }}" placeholder="Username" autocomplete="username"
+               autocapitalize="none" spellcheck="false" required {% if error %}aria-invalid="true" aria-describedby="login-error"{% endif %}>
+      </div>
     </div>
     <div class="field">
-      <label for="password">Password</label>
-      <input type="password" id="password" name="password" autocomplete="current-password" required
-             {% if error %}aria-invalid="true" aria-describedby="login-error"{% endif %}>
+      <label class="visually-hidden" for="password">Password</label>
+      <div class="auth-input">
+        <svg class="lead-icon" aria-hidden="true"><use href="#i-lock"/></svg>
+        <input type="password" id="password" name="password" placeholder="Password" autocomplete="current-password" required
+               {% if error %}aria-invalid="true" aria-describedby="login-error"{% endif %}>
+        <button type="button" class="eye" aria-label="Show password" aria-pressed="false" aria-controls="password" hidden><svg aria-hidden="true"><use href="#i-eye"/></svg></button>
+      </div>
     </div>
-    <button type="submit">Log in<svg aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+    <button type="submit" class="auth-primary">Log in</button>
   </form>
-  <p class="small">New here? <a href="{{ url_for('signup') }}">Sign up</a></p>
+  <p class="auth-divider"><span>New to GreenLoop?</span></p>
+  <a class="auth-secondary" href="{{ url_for('signup') }}">Create an account</a>
+  <p class="auth-note"><svg aria-hidden="true"><use href="#i-shield"/></svg><span>Answers stay on this computer. Passwords are hashed.</span></p>
 </section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
 {% endblock %}

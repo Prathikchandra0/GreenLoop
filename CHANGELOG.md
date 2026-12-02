@@ -21,6 +21,13 @@
 - [ ] In Green et al. Table A4 the printed TOTAL is about 3–10% lower than the sum of the stage columns for most food groups. Check whether this comes from our text extraction or from the table itself.
 - [ ] Replace every remaining `verify: true` entry in `config/factors.yaml` with a checked primary source, or say in the paper that it is unverified.
 
+## Log-in and sign-up pages: sky, clouds, birds and wind (2026-12-02)
+
+- A new look for `/login` and `/signup` only. Fields, names, checks, messages and routes are unchanged.
+- New: `_sky.html`, `static/js/auth.js` (show password) and six icons. See SPEC §15.
+- Grey text is darker than asked (#5B6678, not #8A94A6) to reach 4.5:1.
+- 3 new tests; 209 pass. Screenshots in `docs/screens/auth/` retaken.
+
 ## User accounts replace the return code (2026-12-02)
 
 - **Accounts:** sign up, log in and log out. Two roles: participant and researcher. See SPEC §15.

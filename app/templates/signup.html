@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% set page_photo = "home" %}{# background photo #}
+{% set auth_page = true %}{# sky background and light header (base.html, style.css 10.13) #}
 {% block title %}Sign up{% endblock %}
 {#
   SIGN UP — nickname, password (typed twice) and consent in one form.
@@ -9,37 +9,50 @@
 #}
 {% macro err(name) %}{% if errors.get(name) %}<p class="error" id="err-{{ name }}">{{ errors[name] }}</p>{% endif %}{% endmacro %}
 {% macro state(name, hint="") %}{% if errors.get(name) %}aria-invalid="true" aria-describedby="{{ hint ~ " " if hint }}err-{{ name }}"{% elif hint %}aria-describedby="{{ hint }}"{% endif %}{% endmacro %}
+{% macro eye(name) %}<button type="button" class="eye" aria-label="Show password" aria-pressed="false" aria-controls="{{ name }}" hidden><svg aria-hidden="true"><use href="#i-eye"/></svg></button>{% endmacro %}
 {% block content %}
-<section class="glass narrow" aria-labelledby="signup-title">
-  <h1 id="signup-title" class="h2">Sign up</h1>
-  <p>Choose a nickname and a password. You will use them to come back to your plan.</p>
+<section class="auth-card wide" aria-labelledby="signup-title">
+  <span class="auth-tile" aria-hidden="true"><svg><use href="#i-user-plus"/></svg></span>
+  <h1 id="signup-title">Create your account</h1>
+  <p class="auth-sub">Pick a nickname and a password. We never ask for your name, phone number or email.</p>
   {% if errors %}<p class="error" role="alert">Please fix the {{ "problem" if errors|length == 1 else "problems" }} below.</p>{% endif %}
 
   <form method="post" class="auth-form" novalidate>
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 
     <div class="field">
-      <label for="username">Username</label>
+      <label class="visually-hidden" for="username">Username</label>
+      <div class="auth-input">
+        <svg class="lead-icon" aria-hidden="true"><use href="#i-user"/></svg>
+        <input type="text" id="username" name="username" value="{{ form.get('username', '') }}" maxlength="20" placeholder="Username"
+               autocomplete="username" autocapitalize="none" spellcheck="false" required {{ state("username", "username-hint") }}>
+      </div>
       <span class="hint" id="username-hint">A nickname, not your real name. 3 to 20 letters, digits or underscores.</span>
-      <input type="text" id="username" name="username" value="{{ form.get('username', '') }}" maxlength="20"
-             autocomplete="username" autocapitalize="none" spellcheck="false" required {{ state("username", "username-hint") }}>
       {{ err("username") }}
     </div>
 
     <div class="field">
-      <label for="password">Password</label>
+      <label class="visually-hidden" for="password">Password</label>
+      <div class="auth-input">
+        <svg class="lead-icon" aria-hidden="true"><use href="#i-lock"/></svg>
+        <input type="password" id="password" name="password" placeholder="Password" autocomplete="new-password" required {{ state("password", "password-hint") }}>
+        {{ eye("password") }}
+      </div>
       <span class="hint" id="password-hint">At least 8 characters. There is no reset, so keep it safe.</span>
-      <input type="password" id="password" name="password" autocomplete="new-password" required {{ state("password", "password-hint") }}>
       {{ err("password") }}
     </div>
 
     <div class="field">
-      <label for="confirm">Type the password again</label>
-      <input type="password" id="confirm" name="confirm" autocomplete="new-password" required {{ state("confirm") }}>
+      <label class="visually-hidden" for="confirm">Type the password again</label>
+      <div class="auth-input">
+        <svg class="lead-icon" aria-hidden="true"><use href="#i-lock"/></svg>
+        <input type="password" id="confirm" name="confirm" placeholder="Type the password again" autocomplete="new-password" required {{ state("confirm") }}>
+        {{ eye("confirm") }}
+      </div>
       {{ err("confirm") }}
     </div>
 
-    <h2 class="h4">Before you agree</h2>
+    <h2>Before you agree</h2>
     <ul class="consent-points">
       <li>This is a <strong>student research project</strong>. Your answers are used <strong>only for research</strong>.</li>
       <li>We do <strong>not</strong> ask for your real name, phone number, email or address.</li>
@@ -52,8 +65,13 @@
       <span>I have read this and agree to take part.</span></label>
     {{ err("agree") }}
 
-    <button type="submit">Create my account<svg aria-hidden="true"><use href="#i-arrow-right"/></svg></button>
+    <button type="submit" class="auth-primary">Create my account</button>
   </form>
-  <p class="small">Already have an account? <a href="{{ url_for('login') }}">Log in</a></p>
+  <p class="auth-divider"><span>Already have an account?</span></p>
+  <a class="auth-secondary" href="{{ url_for('login') }}">Log in</a>
+  <p class="auth-note"><svg aria-hidden="true"><use href="#i-shield"/></svg><span>Answers stay on this computer. Passwords are hashed.</span></p>
 </section>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/auth.js') }}"></script>
 {% endblock %}
