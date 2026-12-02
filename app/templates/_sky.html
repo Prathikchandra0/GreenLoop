@@ -1,0 +1,40 @@
+{#
+  SKY behind the log-in and sign-up pages (SPEC §15): two rings, soft clouds,
+  wind and birds. All decoration: hidden from screen readers, never clickable,
+  and behind the card (z-index -1). Everything moves with CSS only (no script).
+  Cloud = (left %, bottom px, width px, height px, opacity): the biggest and
+  whitest sit at the bottom edge, smaller and fainter ones higher up.
+#}
+{% set clouds = [(-12,-120,620,240,1), (18,-140,680,250,1), (48,-130,640,240,1), (76,-120,600,240,1),
+                 (-6,-40,420,180,0.9), (24,-50,400,170,0.9), (54,-45,430,175,0.9), (82,-40,380,170,0.9),
+                 (6,40,300,120,0.7), (38,30,280,110,0.65), (68,45,310,120,0.7), (90,55,240,100,0.6),
+                 (-4,130,210,80,0.45), (72,140,220,80,0.4), (16,185,150,56,0.3)] %}
+{# Flock = (class, birds as (x, y, flap delay in seconds)) #}
+{% set flocks = [("flock-1", [(0,22,0), (26,10,-0.25), (54,0,-0.5), (84,14,-0.7)]),
+                 ("flock-2", [(0,12,-0.1), (28,0,-0.4), (58,16,-0.65)]),
+                 ("flock-3", [(0,10,-0.2), (32,0,-0.55)])] %}
+<div class="sky" aria-hidden="true">
+  <i class="ring ring-big"></i><i class="ring ring-small"></i>
+  <div class="clouds">
+    {% for x, y, w, h, o in clouds %}<i style="left:{{ x }}%;bottom:{{ y }}px;width:{{ w }}px;height:{{ h }}px;opacity:{{ o }}"></i>{% endfor %}
+  </div>
+  {# Wind: every line stays left of x=400 or right of x=880, so the card (440-840) never covers one #}
+  <svg class="wind" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice" focusable="false">
+    <path d="M30 250 C130 225 230 275 330 245"/>
+    <path d="M20 430 C140 400 240 450 330 420 C375 405 380 365 350 360 C328 357 322 382 342 388"/>
+    <path d="M900 330 C1000 305 1100 355 1250 320"/>
+    <path d="M890 500 C1000 475 1090 525 1190 492 C1235 477 1240 437 1210 432 C1188 429 1182 454 1202 460"/>
+  </svg>
+  {# Phones: the card fills the width, so two small lines sit in the gap above it instead #}
+  <svg class="wind wind-phone" viewBox="0 0 390 60" preserveAspectRatio="xMidYMid meet" focusable="false">
+    <path d="M14 40 C50 30 90 48 130 36"/>
+    <path d="M250 28 C290 18 320 36 350 26 C372 18 372 4 360 4 C350 4 350 14 358 15"/>
+  </svg>
+  {% for name, birds in flocks %}
+  <div class="flock {{ name }}">
+    <svg width="110" height="36" viewBox="0 0 110 36" focusable="false">
+      {% for x, y, delay in birds %}<g transform="translate({{ x }} {{ y }})"><path class="bird" d="M0 6 Q5 0 10 6 Q15 0 20 6" style="animation-delay:{{ delay }}s"/></g>{% endfor %}
+    </svg>
+  </div>
+  {% endfor %}
+</div>

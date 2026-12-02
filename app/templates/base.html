@@ -9,7 +9,7 @@
   {# Tell the CSS that JavaScript is available (the wizard hides inactive steps only then). #}
   <script>document.documentElement.classList.add("js");</script>
 </head>
-<body data-page="{{ request.endpoint }}">
+<body data-page="{{ request.endpoint }}"{% if auth_page %} class="auth-page"{% endif %}>
   {% include "_icons.html" %}
   {# ------------------------------------------------------------------------
      BACKGROUND PHOTO behind the glass panels. Each page picks one with
@@ -18,6 +18,10 @@
      If the photo files are missing, only the sky gradient shows (no error).
      A soft cream overlay sits on top of the photo to calm it down.
      ------------------------------------------------------------------------ #}
+  {% if auth_page %}
+  {# Log-in and sign-up pages: a drawn sky instead of a photo #}
+  {% include "_sky.html" %}
+  {% else %}
   {% set ph = photo_urls(page_photo | default("home")) %}
   <div class="scene" aria-hidden="true">
     {% if ph %}
@@ -28,6 +32,7 @@
     {% endif %}
     <div class="bg-overlay"></div>
   </div>
+  {% endif %}
   {# The menu depends on who is looking. Hiding a link is only for tidiness: the
      real protection is in the routes (login_required / role_required). #}
   {% set shared = [("community", "Community"), ("about", "How it works")] %}
@@ -40,7 +45,7 @@
   {% endif %}
   <header class="top">
     <div class="top-inner">
-      <a class="brand" href="{{ url_for('consent') }}"><svg aria-hidden="true"><use href="#i-logo"/></svg>GreenLoop</a>
+      <a class="brand" href="{{ url_for('consent') }}">{% if auth_page %}<span class="brand-tile" aria-hidden="true"><svg><use href="#i-leaf"/></svg></span>{% else %}<svg aria-hidden="true"><use href="#i-logo"/></svg>{% endif %}GreenLoop</a>
       <nav aria-label="Main">
         {% for endpoint, label in nav %}
           {# The quiz intro (/quiz/start) counts as the Quiz page #}

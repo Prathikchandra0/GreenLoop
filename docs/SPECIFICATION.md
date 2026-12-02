@@ -1025,3 +1025,11 @@ The session is cleared at login and at logout, so an old session cannot be reuse
 ### Ethics note (students must act on this)
 
 - The pilot now stores accounts, and its data is pseudonymous. **Confirm with the supervisor that the ethics approval and the consent wording cover this before the pilot.**
+
+### Look of the log-in and sign-up pages (recorded 2026-12-02)
+
+- Only `/login` and `/signup` use it (body class `auth-page`): a drawn sky with clouds, birds and wind instead of a photo.
+- The sky is `app/templates/_sky.html`. It moves with CSS only. With reduced motion, nothing moves.
+- `static/js/auth.js` adds the show-password button. Without JavaScript, the field is a normal password field.
+- **Contrast:** the requested grey #8A94A6 is only about 3:1 on white, so placeholders, the divider and the bottom note use #5B6678, which passes 4.5:1.
+- The header on these two pages scrolls away with the page, because clear header text must not slide over the card.

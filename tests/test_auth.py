@@ -282,3 +282,28 @@ def test_database_rejects_an_unknown_role(tmp_path):
     assert db.create_user(tmp_path / "x.db", "someone", "hash", role="owner") is None
     with pytest.raises(sqlite3.IntegrityError), db.connect(tmp_path / "x.db") as con:
         con.execute("INSERT INTO users (username, password_hash, role, created_date) VALUES ('x','h','owner','d')")
+
+
+# ---------------------------------------------------------------- the look of the two pages
+
+@pytest.mark.parametrize("path, heading, divider", [
+    ("/login", "Log in to GreenLoop", "New to GreenLoop?"),
+    ("/signup", "Create your account", "Already have an account?")])
+def test_account_pages_have_the_sky_and_real_labels(client, path, heading, divider):
+    html = client.get(path).data.decode()
+    assert 'class="auth-page"' in html and heading in html and divider in html
+    assert "img/photos/" not in html                              # sky instead of a photo
+    assert '<div class="sky" aria-hidden="true">' in html         # decoration only
+    assert html.count('class="bird"') == 4 + 3 + 2
+    main = html.split("<main", 1)[1].split("</main>", 1)[0]
+    for field in re.findall(r'<input type="(?:text|password)" id="(\w+)"', main):
+        assert f'for="{field}"' in main, field                     # every field keeps a real label
+    assert main.count('class="eye"') == main.count('type="password"')
+    for absent in ["Forgot", "Google", "Facebook"]:
+        assert absent not in main
+
+
+def test_other_pages_do_not_get_the_sky(client):
+    for path in ["/", "/community", "/about"]:
+        html = client.get(path).data.decode()
+        assert "auth-page" not in html and 'class="sky"' not in html, path
