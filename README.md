@@ -127,6 +127,12 @@ Participants sign up on the website. A researcher account, which can download th
 python -m app --create-researcher <username>
 ```
 
+If someone forgets their password, set a new one. This also unlocks the account:
+
+```bash
+python -m app --reset-password <username>
+```
+
 ## Reproduce the results
 
 Every number above comes from files in `results/`, and every script takes `--seed` (default 42).

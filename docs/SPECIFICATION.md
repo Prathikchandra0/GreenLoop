@@ -957,6 +957,7 @@ The code is in `app/auth.py` (rules), `app/db.py` (storage) and `app/__init__.py
 - The salt means the same password gives a different hash each time.
 - A wrong username and a wrong password give the same message, so the login page does not reveal who has an account. The sign-up page must say when a name is taken.
 - There is no password reset on the website, because the app has no email address to send one to.
+- **Reset on the command line** (recorded 2026-12-03): `python -m app --reset-password USERNAME` (add `--db PATH` for another database). It asks for the new password twice, saves its hash and unlocks the account. Only someone with access to the computer can run it.
 - **Change password** (`/account`, recorded 2026-12-03): needs the current password, and the new one typed twice. It follows the same rules as sign-up. Other devices already logged in stay logged in until they log out, time out or the app restarts.
 
 ### Lock-out

@@ -21,6 +21,10 @@
 - [ ] In Green et al. Table A4 the printed TOTAL is about 3–10% lower than the sum of the stage columns for most food groups. Check whether this comes from our text extraction or from the table itself.
 - [ ] Replace every remaining `verify: true` entry in `config/factors.yaml` with a checked primary source, or say in the paper that it is unverified.
 
+## Password reset on the command line (2026-12-03)
+
+- `python -m app --reset-password USERNAME`. See SPEC §15. 6 new test cases.
+
 ## Change password (2026-12-03)
 
 - New `/account` page, linked in the menu when logged in. See SPEC §15. 8 new test cases.

@@ -252,11 +252,11 @@ def test_session_cookie_is_hidden_from_scripts(csrf_app):
 
 # ---------------------------------------------------------------- researcher accounts (command line only)
 
-def run_cli(monkeypatch, path, username, *typed):
+def run_cli(monkeypatch, path, username, *typed, option="--create-researcher"):
     answers = iter(typed)
     monkeypatch.setattr(cli.getpass, "getpass", lambda prompt="": next(answers))
     monkeypatch.setattr(cli, "create_app", lambda **kw: pytest.fail("the server must not start"))
-    return cli.main(["--db", str(path), "--create-researcher", username])
+    return cli.main(["--db", str(path), option, username])
 
 
 def test_cli_creates_a_researcher(tmp_path, monkeypatch, capsys):
@@ -473,3 +473,57 @@ def test_change_password_needs_the_csrf_token(csrf_app):
     signup(c, csrf_token=token_from(c, "/signup"))
     assert change_password(c).status_code == 400
     assert change_password(c, csrf_token=token_from(c, "/account")).status_code == 302
+
+
+# ---------------------------------------------------------------- password reset (command line only)
+
+def run_reset(monkeypatch, path, username, *typed):
+    return run_cli(monkeypatch, path, username, *typed, option="--reset-password")
+
+
+def test_cli_reset_sets_the_password_and_unlocks(app, client, monkeypatch, capsys):
+    signup(client)
+    path = app.config["DB_PATH"]
+    c = app.test_client()
+    for _ in range(db.MAX_FAILED_LOGINS):
+        login(c, password="wrong-pass")
+    assert db.is_locked(db.get_user(path, "asha_1"))
+    assert run_reset(monkeypatch, path, "ASHA_1", NEW_PW, NEW_PW) == 0     # names ignore case
+    user = db.get_user(path, "asha_1")
+    assert user["failed_logins"] == 0 and user["locked_until"] is None
+    assert user["role"] == "participant"                                    # nothing else changes
+    assert login(c).status_code == 400                                      # the old password is gone
+    assert login(c, password=NEW_PW).status_code == 302
+    out = capsys.readouterr().out
+    assert "New password saved for 'asha_1'" in out and NEW_PW not in out
+
+
+def test_cli_reset_clears_mistakes_before_a_lock(app, client, monkeypatch):
+    signup(client)
+    path = app.config["DB_PATH"]
+    login(app.test_client(), password="wrong-pass")
+    assert db.get_user(path, "asha_1")["failed_logins"] == 1
+    assert run_reset(monkeypatch, path, "asha_1", NEW_PW, NEW_PW) == 0
+    assert db.get_user(path, "asha_1")["failed_logins"] == 0
+
+
+def test_cli_reset_unknown_username(app, monkeypatch, capsys):
+    assert run_reset(monkeypatch, app.config["DB_PATH"], "nobody_here") == 1   # never asks for a password
+    assert "There is no account called 'nobody_here'" in capsys.readouterr().out
+
+
+def test_cli_reset_does_not_create_a_database(tmp_path, monkeypatch):
+    path = tmp_path / "missing.db"
+    assert run_reset(monkeypatch, path, "asha_1") == 1
+    assert not path.exists()
+
+
+@pytest.mark.parametrize("typed, message", [
+    (("short",), "Use at least 8 characters"), ((NEW_PW, "different1"), "The two passwords do not match.")])
+def test_cli_reset_bad_password_changes_nothing(app, client, monkeypatch, capsys, typed, message):
+    signup(client)
+    path = app.config["DB_PATH"]
+    before = db.get_user(path, "asha_1")
+    assert run_reset(monkeypatch, path, "asha_1", *typed) == 1
+    assert message in capsys.readouterr().out
+    assert db.get_user(path, "asha_1") == before
