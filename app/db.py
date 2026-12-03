@@ -133,6 +133,12 @@ def reset_failed_logins(path, user_id: int) -> None:
                     (user_id,))
 
 
+def set_password(path, user_id: int, password_hash: str) -> None:
+    """Replace the stored hash (the password itself never reaches this file)."""
+    with connect(path) as con:
+        con.execute("UPDATE users SET password_hash = ? WHERE user_id = ?", (password_hash, user_id))
+
+
 def create_response(path, user_id: int) -> str:
     """New response row for a user who has just signed up (and given consent). Returns its id."""
     rid = uuid.uuid4().hex[:12]

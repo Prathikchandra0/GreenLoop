@@ -941,8 +941,8 @@ The code is in `app/auth.py` (rules), `app/db.py` (storage) and `app/__init__.py
 | Who | Can open |
 |---|---|
 | Not logged in | Welcome, Sign up, Log in, Community, How it works |
-| Participant | Also their own Profile, Quiz, Results and My actions |
-| Researcher | Also `/admin` (totals) and `/export` (CSV). A researcher has no answers of their own |
+| Participant | Also their own Profile, Quiz, Results, My actions and Account |
+| Researcher | Also Account, `/admin` (totals) and `/export` (CSV). A researcher has no answers of their own |
 
 - Not logged in: a protected page sends you to `/login`, and back again after logging in.
 - Wrong role: 403, "You don't have access to this page".
@@ -956,7 +956,8 @@ The code is in `app/auth.py` (rules), `app/db.py` (storage) and `app/__init__.py
 - Only a **one-way, salted scrypt hash** (werkzeug) is stored. Nobody can read a password back from it.
 - The salt means the same password gives a different hash each time.
 - A wrong username and a wrong password give the same message, so the login page does not reveal who has an account. The sign-up page must say when a name is taken.
-- There is no password reset, because the app has no email address to send one to.
+- There is no password reset on the website, because the app has no email address to send one to.
+- **Change password** (`/account`, recorded 2026-12-03): needs the current password, and the new one typed twice. It follows the same rules as sign-up. Other devices already logged in stay logged in until they log out, time out or the app restarts.
 
 ### Lock-out
 

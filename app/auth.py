@@ -44,17 +44,31 @@ def check_password(password_hash: str, password: str) -> bool:
     return check_password_hash(password_hash, password)
 
 
+def validate_new_password(password: str, confirm: str) -> dict:
+    """The rules for any new password: long enough, and typed the same twice."""
+    if len(password or "") < MIN_PASSWORD:
+        return {"password": f"Use at least {MIN_PASSWORD} characters."}
+    if password != confirm:
+        return {"confirm": "The two passwords do not match."}
+    return {}
+
+
 def validate_signup(username: str, password: str, confirm: str, agreed: bool) -> dict:
     """Field -> message for every problem; an empty dict means the form is fine."""
     errors = {}
     if not USERNAME_RE.fullmatch(username or ""):
         errors["username"] = "Use 3 to 20 letters, digits or underscores (a nickname, not your real name)."
-    if len(password or "") < MIN_PASSWORD:
-        errors["password"] = f"Use at least {MIN_PASSWORD} characters."
-    elif password != confirm:
-        errors["confirm"] = "The two passwords do not match."
+    errors.update(validate_new_password(password, confirm))
     if not agreed:
         errors["agree"] = "Please tick the box to agree before continuing."
+    return errors
+
+
+def validate_password_change(password_hash: str, current: str, password: str, confirm: str) -> dict:
+    """Field -> message. The current password must be right before anything changes."""
+    errors = validate_new_password(password, confirm)
+    if not check_password(password_hash, current):
+        errors["current"] = "Current password is incorrect."
     return errors
 
 

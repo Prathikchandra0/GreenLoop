@@ -6,6 +6,7 @@ Pages:  /             welcome: what the study is, then Sign up or Log in
         /signup       create a participant account (consent is part of the form)
         /login        log in with nickname and password
         /logout       log out (POST only)
+        /account      change your password (logged-in users)
         /profile      household questionnaire (5-step wizard, live carbon meter)
         /quiz/start   "Quick knowledge check" intro, shown before question 1
         /quiz         flip-card questions (5 by default, 15 with QUIZ_PER_TOPIC = 3)
@@ -191,6 +192,26 @@ def create_app(db_path=None, model_path=None, testing: bool = False, quiz_per_to
     def logout():
         auth.log_out()
         return redirect(url_for("consent"))
+
+    @app.route("/account", methods=["GET", "POST"])
+    @auth.login_required
+    def account():
+        """Change your own password (participants and researchers)."""
+        user = db.get_user_by_id(DB, session["user_id"])
+        if user is None:                               # the account no longer exists
+            auth.log_out()
+            return redirect(url_for("login"))
+        errors = {}
+        if request.method == "POST":
+            password = request.form.get("password", "")
+            errors = auth.validate_password_change(user["password_hash"], request.form.get("current", ""),
+                                                   password, request.form.get("confirm", ""))
+            if not errors:
+                db.set_password(DB, user["user_id"], auth.hash_password(password))
+                session["notice"] = "Your password has been changed."
+                return redirect(url_for("account"))
+        return (render_template("account.html", errors=errors, min_password=auth.MIN_PASSWORD,
+                                notice=session.pop("notice", None)), 400 if errors else 200)
 
     @app.route("/resume")
     def resume():

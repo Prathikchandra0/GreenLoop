@@ -18,9 +18,9 @@
      real protection is in the routes (login_required / role_required). #}
   {% set shared = [("community", "Community"), ("about", "How it works")] %}
   {% if user and user.role == "researcher" %}
-    {% set nav = [("admin", "Admin")] + shared %}
+    {% set nav = [("admin", "Admin")] + shared + [("account", "Account")] %}
   {% elif user %}
-    {% set nav = [("profile", "Profile"), ("quiz", "Quiz"), ("results", "Results"), ("actions", "My actions")] + shared %}
+    {% set nav = [("profile", "Profile"), ("quiz", "Quiz"), ("results", "Results"), ("actions", "My actions")] + shared + [("account", "Account")] %}
   {% else %}
     {% set nav = [("consent", "Start")] + shared + [("login", "Log in"), ("signup", "Sign up")] %}
   {% endif %}

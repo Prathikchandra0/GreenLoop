@@ -783,7 +783,7 @@ select, input[type=number], input[type=text], input[type=password], input[inputm
 .admin-counts th { font-weight: 400; }
 .admin-counts td { text-align: right; font: 700 1.2rem/1 var(--font-head); font-variant-numeric: tabular-nums; }
 /* Narrow screens: logo and Log out on the first line, the menu on the second */
-@media (max-width: 900px) {
+@media (max-width: 1080px) {
   .top-inner:has(.logout-form) { flex-wrap: wrap; row-gap: 0; }
   .top-inner:has(.logout-form) nav { order: 3; width: 100%; }
 }
@@ -909,7 +909,7 @@ select, input[type=number], input[type=text], input[type=password], input[inputm
 .auth-page .flock-1 { top: max(16%, calc(var(--head) + 38px)); }
 .auth-page .flock-2 { top: max(30%, calc(var(--head) + 72px)); }
 .auth-page .flock-3 { top: max(9%, calc(var(--head) + 10px)); }
-@media (max-width: 900px) { .logged-in { --head: 106px; } }      /* the menu is on a second line */
+@media (max-width: 1080px) { .logged-in { --head: 106px; } }      /* the menu is on a second line */
 @media (max-width: 599px) {
   body { --head: 78px; }
   .logged-in { --head: 94px; }

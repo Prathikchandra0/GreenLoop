@@ -162,7 +162,7 @@ def test_old_resume_link_goes_to_login(client):
 # ---------------------------------------------------------------- roles
 
 def test_anonymous_visitors_are_sent_to_login(client):
-    for path in ["/profile", "/quiz", "/results", "/actions", "/export", "/admin"]:
+    for path in ["/profile", "/quiz", "/results", "/actions", "/export", "/admin", "/account"]:
         r = client.get(path)
         assert r.status_code == 302 and r.headers["Location"].startswith("/login"), path
 
@@ -191,11 +191,11 @@ def test_menu_depends_on_the_role(app, client):
         return re.findall(r">([^<>]+)</a>", nav)
     assert menu(client) == ["Start", "Community", "How it works", "Log in", "Sign up"]
     signup(client)
-    assert menu(client) == ["Profile", "Quiz", "Results", "My actions", "Community", "How it works"]
+    assert menu(client) == ["Profile", "Quiz", "Results", "My actions", "Community", "How it works", "Account"]
     make_researcher(app)
     c = app.test_client()
     login(c, username="boss")
-    assert menu(c) == ["Admin", "Community", "How it works"]
+    assert menu(c) == ["Admin", "Community", "How it works", "Account"]
 
 
 def test_two_participants_only_reach_their_own_answers(app):
@@ -410,3 +410,66 @@ def test_visitors_who_are_not_logged_in_have_no_timeout(client):
     with client.session_transaction() as s:
         assert "last_seen" not in s
     assert client.get("/community").status_code == 200
+
+
+# ---------------------------------------------------------------- change password
+
+NEW_PW = "new-secret-456"
+
+
+def change_password(c, current=PW, password=NEW_PW, confirm=NEW_PW, **extra):
+    return c.post("/account", data={"current": current, "password": password, "confirm": confirm, **extra})
+
+
+def test_change_password_works(app, client):
+    signup(client)
+    r = change_password(client)
+    assert r.status_code == 302 and r.headers["Location"] == "/account"
+    page = client.get("/account").data.decode()
+    assert "Your password has been changed." in page
+    assert "Your password has been changed." not in client.get("/account").data.decode()   # shown once
+    c = app.test_client()
+    assert login(c).status_code == 400                                # the old password no longer works
+    assert login(c, password=NEW_PW).status_code == 302
+    stored = db.get_user(app.config["DB_PATH"], "asha_1")["password_hash"]
+    assert NEW_PW not in stored and stored.startswith("scrypt:")
+
+
+@pytest.mark.parametrize("change, field, message", [
+    ({"current": "wrong-pass"}, "current", "Current password is incorrect."),
+    ({"current": ""}, "current", "Current password is incorrect."),
+    ({"confirm": "something-else"}, "confirm", "The two passwords do not match."),
+    ({"password": "short", "confirm": "short"}, "password", "Use at least 8 characters."),
+])
+def test_change_password_errors_change_nothing(app, client, change, field, message):
+    signup(client)
+    before = db.get_user(app.config["DB_PATH"], "asha_1")["password_hash"]
+    r = change_password(client, **change)
+    html = r.data.decode()
+    assert r.status_code == 400 and message in html and f'id="err-{field}"' in html
+    assert PW not in html and NEW_PW not in html                      # never put back in the page
+    assert db.get_user(app.config["DB_PATH"], "asha_1")["password_hash"] == before
+
+
+def test_change_password_only_changes_your_own_account(app, client):
+    other = app.test_client()
+    signup(other, username="someone_else")
+    signup(client)
+    other_id = db.get_user(app.config["DB_PATH"], "someone_else")["user_id"]
+    change_password(client, user_id=other_id, username="someone_else")     # extra fields are ignored
+    assert login(app.test_client(), username="someone_else").status_code == 302
+
+
+def test_researcher_can_change_their_password_too(app):
+    make_researcher(app)
+    c = app.test_client()
+    login(c, username="boss")
+    assert change_password(c).status_code == 302
+    assert login(app.test_client(), username="boss", password=NEW_PW).status_code == 302
+
+
+def test_change_password_needs_the_csrf_token(csrf_app):
+    c = csrf_app.test_client()
+    signup(c, csrf_token=token_from(c, "/signup"))
+    assert change_password(c).status_code == 400
+    assert change_password(c, csrf_token=token_from(c, "/account")).status_code == 302
