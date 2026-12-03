@@ -48,6 +48,16 @@ BUDGETS = {"10000": 10_000, "none": math.inf}       # the two settings evaluated
 ABOUT_FIGURES = {"fig_strategy_comparison.png", "fig_theoretical_vs_realised.png"}
 
 
+# Extra instructions sent to the browser with every page (SPEC §15).
+SECURITY_HEADERS = {
+    "X-Content-Type-Options": "nosniff",            # do not guess file types
+    "X-Frame-Options": "DENY",                      # no other site may show our pages in a frame (older browsers)
+    "Referrer-Policy": "no-referrer",               # do not tell other sites which page a link was on
+    # No frames (newer browsers); forms may only post to this app; no changing where links point.
+    "Content-Security-Policy": "frame-ancestors 'none'; form-action 'self'; base-uri 'self'",
+}
+
+
 def load_or_train_model(path: Path):
     """Load the saved adoption model; train and save it the first time (about a minute)."""
     if not path.exists():
@@ -97,6 +107,11 @@ def create_app(db_path=None, model_path=None, testing: bool = False, quiz_per_to
 
         # ------------------------------------------------------------------ security
     app.before_request(auth.check_csrf)             # every POST must carry the CSRF token
+
+    @app.after_request
+    def add_security_headers(response):
+        response.headers.update(SECURITY_HEADERS)
+        return response
 
     @app.errorhandler(403)
     def forbidden(_e):

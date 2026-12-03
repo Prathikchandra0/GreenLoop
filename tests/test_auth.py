@@ -332,3 +332,15 @@ def test_about_page_keeps_every_privacy_point(client):
                   "recorded with their dates under your account number",
                   "Taking part is voluntary; you can stop at any time"]:
         assert point in text, point
+
+
+# ---------------------------------------------------------------- security headers
+
+@pytest.mark.parametrize("path, status", [("/", 200), ("/login", 200), ("/no-such-page", 404)])
+def test_security_headers_on_every_answer(client, path, status):
+    r = client.get(path)
+    assert r.status_code == status
+    assert r.headers["X-Content-Type-Options"] == "nosniff"
+    assert r.headers["X-Frame-Options"] == "DENY"
+    assert r.headers["Referrer-Policy"] == "no-referrer"
+    assert r.headers["Content-Security-Policy"] == "frame-ancestors 'none'; form-action 'self'; base-uri 'self'"

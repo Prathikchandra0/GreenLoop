@@ -982,6 +982,19 @@ The code is in `app/auth.py` (rules), `app/db.py` (storage) and `app/__init__.py
 
 The session is cleared at login and at logout, so an old session cannot be reused (session fixation).
 
+### Security headers (recorded 2026-12-03)
+
+Sent with every answer, including error pages:
+
+| Header | Value | Why |
+|---|---|---|
+| X-Content-Type-Options | `nosniff` | The browser does not guess file types |
+| X-Frame-Options | `DENY` | No other site can show our pages inside a frame and trick people into clicking |
+| Referrer-Policy | `no-referrer` | Other sites are not told which of our pages a link was on |
+| Content-Security-Policy | `frame-ancestors 'none'; form-action 'self'; base-uri 'self'` | No frames; forms post only to this app; nobody can change where links point |
+
+The Content-Security-Policy does not limit scripts or styles: the pages use small inline ones.
+
 ### Data model
 
 | Table | Columns | Note |

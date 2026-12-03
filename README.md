@@ -32,7 +32,7 @@ So the question behind GreenLoop is simple: **if you rank advice by what people 
 | Step | What happens | Code |
 |---|---|---|
 | Footprint | Electricity, travel, food, waste and water are multiplied by published Indian emission factors | `greenloop/footprint.py` |
-| Quiz | 15 questions, 3 per topic. Each answer comes with an explanation, so the quiz teaches as it measures | `greenloop/quiz.py` |
+| Quiz | 5 questions in the app, one per topic (15 with `--quiz-per-topic 3`; the simulation used 15). Each answer comes with an explanation, so the quiz teaches as it measures | `greenloop/quiz.py` |
 | Adoption model | A calibrated logistic-regression model estimates the chance a household will really do each action | `greenloop/adoption.py` |
 | Your plan | Up to 5 actions ranked by **saving × chance of doing it × topic knowledge**, within a budget and effort limit | `greenloop/recommender.py` |
 | Community view | Households are grouped by ward to show where each area should focus first | `greenloop/community.py` |
@@ -90,7 +90,7 @@ A local web app takes a person through the whole loop in about five minutes. It 
 
 - **Accounts:** sign up with a nickname (consent is part of the form), and log in again to continue on another day
 - **Profile:** household, energy, travel, food, waste and water
-- **Quiz:** 15 questions, with an explanation after each answer
+- **Quiz:** 5 questions, one per topic, with an explanation after each answer (15 with `python -m app --quiz-per-topic 3`)
 - **Results:** footprint by category, knowledge by topic, and a 5-action plan where every action shows its saving, the chance you'll do it, and why it was chosen
 - **Budget switch:** Rs 10,000 or no limit, with a side-by-side "biggest saving on paper" comparison
 - **Community:** a ward map with each ward's main problem and priorities

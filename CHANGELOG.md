@@ -21,6 +21,11 @@
 - [ ] In Green et al. Table A4 the printed TOTAL is about 3–10% lower than the sum of the stage columns for most food groups. Check whether this comes from our text extraction or from the table itself.
 - [ ] Replace every remaining `verify: true` entry in `config/factors.yaml` with a checked primary source, or say in the paper that it is unverified.
 
+## Security headers (2026-12-03)
+
+- Four security headers are sent with every answer. See SPEC §15. 3 new test cases.
+- README: the quiz has 5 questions by default, and 15 with `--quiz-per-topic 3`.
+
 ## One sky background on every page, photos removed (2026-12-02)
 
 - Every page has the sky. It is included once, in `base.html`. Headers are clear and cards are light, with no blur.
