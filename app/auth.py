@@ -72,6 +72,16 @@ def validate_password_change(password_hash: str, current: str, password: str, co
     return errors
 
 
+def validate_delete(password_hash: str, password: str, understood: bool) -> dict:
+    """Field -> message. Deleting needs the password and the ticked box."""
+    errors = {}
+    if not check_password(password_hash, password):
+        errors["delete_password"] = "Password is incorrect."
+    if not understood:
+        errors["understand"] = "Please tick the box to confirm."
+    return errors
+
+
 # ---------------------------------------------------------------- log in / out
 def log_in(user: dict) -> None:
     """Start a fresh session for this user (clearing first stops 'session fixation')."""

@@ -527,3 +527,126 @@ def test_cli_reset_bad_password_changes_nothing(app, client, monkeypatch, capsys
     assert run_reset(monkeypatch, path, "asha_1", *typed) == 1
     assert message in capsys.readouterr().out
     assert db.get_user(path, "asha_1") == before
+
+
+# ---------------------------------------------------------------- delete my data
+
+def delete_me(c, delete_password=PW, understand="yes", **extra):
+    return c.post("/account/delete", data={"delete_password": delete_password, "understand": understand, **extra})
+
+
+def with_data(app, c, username):
+    """Sign up and store a profile marker and two commitments, one of them done. Returns (user_id, response_id)."""
+    signup(c, username=username)
+    path = app.config["DB_PATH"]
+    uid = db.get_user(path, username)["user_id"]
+    rid = db.response_for_user(path, uid)
+    db.update(path, rid, profile_json={"marker": "profile_of_" + username})
+    db.commit(path, rid, "E1", "10000", 100, 0.4)
+    db.commit(path, rid, "T5", "10000", 50, 0.4)
+    db.set_done(path, rid, "E1", True)
+    return uid, rid
+
+
+def rows_about(path, uid, rid):
+    con = db.connect(path)
+    return [con.execute(q, (v,)).fetchone()[0] for q, v in [
+        ("SELECT COUNT(*) FROM users WHERE user_id = ?", uid),
+        ("SELECT COUNT(*) FROM responses WHERE user_id = ?", uid),
+        ("SELECT COUNT(*) FROM responses WHERE response_id = ?", rid),
+        ("SELECT COUNT(*) FROM commitments WHERE response_id = ?", rid)]]
+
+
+def test_delete_leaves_nothing_about_the_user(app, client):
+    path = app.config["DB_PATH"]
+    uid, rid = with_data(app, client, "leaving_now")
+    other = with_data(app, app.test_client(), "staying_here")
+    stored_hash = db.get_user(path, "leaving_now")["password_hash"]
+    assert rows_about(path, uid, rid) == [1, 1, 1, 2]
+    r = delete_me(client)
+    assert r.status_code == 302 and r.headers["Location"] == "/"
+    assert rows_about(path, uid, rid) == [0, 0, 0, 0]
+    assert rows_about(path, *other) == [1, 1, 1, 2]                   # other people keep everything
+    raw = Path(path).read_bytes()                                     # not even hidden in the file itself
+    for text in ["leaving_now", rid, stored_hash]:
+        assert text.encode() not in raw, text
+    assert b"staying_here" in raw
+
+
+def test_after_deleting_the_session_is_gone_and_the_message_shows_once(app, client):
+    with_data(app, client, "leaving_now")
+    delete_me(client)
+    with client.session_transaction() as s:
+        assert "user_id" not in s and "rid" not in s and "role" not in s
+    assert "Your data has been deleted." in client.get("/").data.decode()
+    assert "Your data has been deleted." not in client.get("/").data.decode()
+    assert login(client, username="leaving_now").status_code == 400   # the account is gone
+    assert signup(client, username="leaving_now").status_code == 302  # and the name is free again
+
+
+@pytest.mark.parametrize("change, field, message", [
+    ({"delete_password": "wrong-pass"}, "delete_password", "Password is incorrect."),
+    ({"delete_password": ""}, "delete_password", "Password is incorrect."),
+    ({"understand": ""}, "understand", "Please tick the box to confirm."),
+])
+def test_delete_needs_the_password_and_the_box(app, client, change, field, message):
+    uid, rid = with_data(app, client, "asha_1")
+    r = delete_me(client, **change)
+    html = r.data.decode()
+    assert r.status_code == 400 and message in html and f'id="err-{field}"' in html
+    assert "Nothing was deleted." in html and "Your password was not changed." not in html
+    assert rows_about(app.config["DB_PATH"], uid, rid) == [1, 1, 1, 2]
+    assert client.get("/account").status_code == 200                  # still logged in
+
+
+def test_delete_only_ever_deletes_yourself(app, client):
+    other = with_data(app, app.test_client(), "someone_else")
+    with_data(app, client, "asha_1")
+    delete_me(client, user_id=other[0], rid=other[1])                 # extra fields are ignored
+    assert rows_about(app.config["DB_PATH"], *other) == [1, 1, 1, 2]
+
+
+def test_researcher_cannot_delete_themselves(app):
+    make_researcher(app)
+    path, c = app.config["DB_PATH"], app.test_client()
+    login(c, username="boss")
+    assert "Delete my data" not in c.get("/account").data.decode()
+    assert delete_me(c).status_code == 403
+    uid = db.get_user(path, "boss")["user_id"]
+    assert db.delete_participant(path, uid) is False and db.get_user(path, "boss")
+
+
+def test_if_deleting_fails_half_way_nothing_is_deleted(app, client):
+    path = app.config["DB_PATH"]
+    uid, rid = with_data(app, client, "asha_1")
+    with db.connect(path) as con:                                     # make the last step fail
+        con.execute("CREATE TRIGGER stop BEFORE DELETE ON users BEGIN SELECT RAISE(ABORT, 'no'); END")
+    with pytest.raises(sqlite3.IntegrityError):
+        db.delete_participant(path, uid)
+    assert rows_about(path, uid, rid) == [1, 1, 1, 2]
+
+
+def test_another_browser_is_logged_out_after_the_data_is_deleted(app, client):
+    with_data(app, client, "asha_1")
+    second = app.test_client()
+    login(second)
+    delete_me(client)
+    assert second.get("/profile").headers["Location"].endswith("/login")
+    with second.session_transaction() as s:
+        assert "user_id" not in s
+
+
+def test_delete_needs_login_post_and_the_csrf_token(client, csrf_app):
+    assert client.post("/account/delete").headers["Location"].startswith("/login")
+    signup(client)
+    assert client.get("/account/delete").status_code == 405
+    c = csrf_app.test_client()
+    signup(c, csrf_token=token_from(c, "/signup"))
+    assert delete_me(c).status_code == 400
+    assert db.get_user(csrf_app.config["DB_PATH"], "asha_1")
+    assert delete_me(c, csrf_token=token_from(c, "/account")).status_code == 302
+
+
+def test_about_page_says_data_can_be_deleted(client):
+    section = client.get("/about").data.decode().split('id="privacy"', 1)[1].split("</section>", 1)[0]
+    assert "delete your account and all your answers" in section

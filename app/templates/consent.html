@@ -4,6 +4,7 @@
 {# One light card holds the whole welcome. The time line sits ABOVE the two
    columns so the house top lines up with the headline. #}
 <section class="hero-panel welcome-card">
+{% if notice %}<p role="status"><b>{{ notice }}</b></p>{% endif %}
 <p class="meta hero-chip"><span><svg aria-hidden="true"><use href="#i-clock"/></svg>About 5 minutes</span></p>
 <div class="hero">
   <div>

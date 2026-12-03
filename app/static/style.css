@@ -776,6 +776,8 @@ select, input[type=number], input[type=text], input[type=password], input[inputm
 .consent-points li { margin: var(--s2) 0; }
 .auth-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3) var(--s4); }
 .auth-buttons a:not(.button) { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
+button.danger { background: var(--kumkum); }
+button.danger:hover { background: #962836; }
 .logout-form { margin: 0; flex: none; }
 .logout-form .link-button { font-size: .95rem; white-space: nowrap; }
 .admin-counts { width: 100%; border-collapse: collapse; margin: var(--s4) 0 var(--s5); }

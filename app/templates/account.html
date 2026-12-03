@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% block title %}Account{% endblock %}
-{# ACCOUNT — change the password. Passwords are never put back into the page after an error. #}
+{# ACCOUNT — change the password; participants can also delete their data. Passwords are never put back into the page after an error. #}
 {% macro password_field(name, label, autocomplete, hint="") %}
 <div class="field">
   <label for="{{ name }}">{{ label }}</label>
@@ -22,7 +22,7 @@
   {% if notice %}<p role="status"><b>{{ notice }}</b></p>{% endif %}
 
   <h2 class="h3">Change password</h2>
-  {% if errors %}<p class="error" role="alert">Your password was not changed. Please check the form.</p>{% endif %}
+  {% if failed == "change" %}<p class="error" role="alert">Your password was not changed. Please check the form.</p>{% endif %}
   <form method="post" class="auth-form">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
     {{ password_field("current", "Current password", "current-password") }}
@@ -30,6 +30,24 @@
     {{ password_field("confirm", "Type the new password again", "new-password") }}
     <button type="submit">Change password</button>
   </form>
+
+  {% if user.role == "participant" %}
+  <section id="delete" class="hairline" aria-labelledby="delete-title">
+    <h2 id="delete-title" class="h3">Delete my data</h2>
+    <p>This deletes your account, your answers and your actions. You cannot get them back.
+      A copy that a researcher has already downloaded is not changed.</p>
+    {% if failed == "delete" %}<p class="error" role="alert">Nothing was deleted. Please check the form.</p>{% endif %}
+    <form method="post" action="{{ url_for('account_delete') }}#delete" class="auth-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      {{ password_field("delete_password", "Your password", "current-password") }}
+      <label class="check"><input type="checkbox" name="understand" value="yes"
+             {% if errors.understand %}aria-invalid="true" aria-describedby="err-understand"{% endif %}>
+        <span>I understand this cannot be undone</span></label>
+      {% if errors.understand %}<p class="error" id="err-understand">{{ errors.understand }}</p>{% endif %}
+      <button type="submit" class="danger">Delete my data</button>
+    </form>
+  </section>
+  {% endif %}
 </section>
 {% endblock %}
 {% block scripts %}

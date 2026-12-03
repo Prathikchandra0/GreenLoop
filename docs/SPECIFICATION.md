@@ -984,6 +984,15 @@ The code is in `app/auth.py` (rules), `app/db.py` (storage) and `app/__init__.py
 
 The session is cleared at login and at logout, so an old session cannot be reused (session fixation).
 
+### Withdraw: delete my data (recorded 2026-12-03)
+
+- On `/account`, a participant can delete everything about themself. It needs their password and a ticked box.
+- Commitments, response and account are deleted in **one transaction**: all of them, or none if something fails.
+- The session is cleared. Other browsers are logged out at their next protected page.
+- SQLite's `secure_delete` is on, so deleted data is overwritten in the file.
+- Researchers cannot delete themselves here (403).
+- **Not covered:** CSV files already downloaded, and backups of the database file. The students must delete the person's row from those by hand. The row's account number is in the CSV, but after deletion the app can no longer say whose it was.
+
 ### Idle timeout (recorded 2026-12-03)
 
 - After more than 30 minutes without a request (`IDLE_MINUTES` in `app/auth.py`), a logged-in person is logged out and sent to the login page with a message.

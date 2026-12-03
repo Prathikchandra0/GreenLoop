@@ -67,6 +67,7 @@ LOCK_MINUTES = 15         # how long it stays locked
 def connect(path):
     con = sqlite3.connect(path)
     con.row_factory = sqlite3.Row
+    con.execute("PRAGMA secure_delete = ON")    # overwrite deleted data in the file, not just hide it
     con.execute(SCHEMA)
     con.execute(COMMITMENTS)
     con.execute(USERS)
@@ -137,6 +138,23 @@ def set_password(path, user_id: int, password_hash: str) -> None:
     """Replace the stored hash (the password itself never reaches this file)."""
     with connect(path) as con:
         con.execute("UPDATE users SET password_hash = ? WHERE user_id = ?", (password_hash, user_id))
+
+
+def delete_participant(path, user_id: int) -> bool:
+    """
+    Delete everything about one participant: commitments, response and account.
+    One transaction: either all of it is deleted, or (after an error) nothing is.
+    Researcher accounts are never deleted here. Returns True if it was deleted.
+    """
+    with connect(path) as con:
+        row = con.execute("SELECT role FROM users WHERE user_id = ?", (user_id,)).fetchone()
+        if row is None or row["role"] != "participant":
+            return False
+        con.execute("DELETE FROM commitments WHERE response_id IN "
+                    "(SELECT response_id FROM responses WHERE user_id = ?)", (user_id,))
+        con.execute("DELETE FROM responses WHERE user_id = ?", (user_id,))
+        con.execute("DELETE FROM users WHERE user_id = ?", (user_id,))
+    return True
 
 
 def create_response(path, user_id: int) -> str:

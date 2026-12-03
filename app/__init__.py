@@ -7,6 +7,7 @@ Pages:  /             welcome: what the study is, then Sign up or Log in
         /login        log in with nickname and password
         /logout       log out (POST only)
         /account      change your password (logged-in users)
+        /account/delete   delete all your data (POST only, participants)
         /profile      household questionnaire (5-step wizard, live carbon meter)
         /quiz/start   "Quick knowledge check" intro, shown before question 1
         /quiz         flip-card questions (5 by default, 15 with QUIZ_PER_TOPIC = 3)
@@ -130,7 +131,10 @@ def create_app(db_path=None, model_path=None, testing: bool = False, quiz_per_to
             return redirect(url_for("login", next=request.path))
         r = current()
         if r is None:                                  # a researcher account has no answers of its own
-            return redirect(url_for("admin") if session.get("role") == "researcher" else url_for("consent"))
+            if session.get("role") == "researcher":
+                return redirect(url_for("admin"))
+            auth.log_out()                             # a participant whose data was deleted in another browser
+            return redirect(url_for("login"))
         if step in ("quiz", "results") and not r.get("profile_json"):
             return redirect(url_for("profile"))
         if step == "results" and (not r.get("answers_json")
@@ -150,7 +154,7 @@ def create_app(db_path=None, model_path=None, testing: bool = False, quiz_per_to
     @app.route("/")
     def consent():
         """Welcome page: what the study is, then Sign up or Log in."""
-        return render_template("consent.html")
+        return render_template("consent.html", notice=session.pop("notice", None))
 
     @app.route("/signup", methods=["GET", "POST"])
     def signup():
@@ -193,6 +197,11 @@ def create_app(db_path=None, model_path=None, testing: bool = False, quiz_per_to
         auth.log_out()
         return redirect(url_for("consent"))
 
+    def account_page(errors=None, failed=None):
+        """Show the account page. failed = which form had a problem: "change", "delete" or None."""
+        return (render_template("account.html", errors=errors or {}, failed=failed, min_password=auth.MIN_PASSWORD,
+                                notice=session.pop("notice", None)), 400 if failed else 200)
+
     @app.route("/account", methods=["GET", "POST"])
     @auth.login_required
     def account():
@@ -201,17 +210,33 @@ def create_app(db_path=None, model_path=None, testing: bool = False, quiz_per_to
         if user is None:                               # the account no longer exists
             auth.log_out()
             return redirect(url_for("login"))
-        errors = {}
         if request.method == "POST":
             password = request.form.get("password", "")
             errors = auth.validate_password_change(user["password_hash"], request.form.get("current", ""),
                                                    password, request.form.get("confirm", ""))
-            if not errors:
-                db.set_password(DB, user["user_id"], auth.hash_password(password))
-                session["notice"] = "Your password has been changed."
-                return redirect(url_for("account"))
-        return (render_template("account.html", errors=errors, min_password=auth.MIN_PASSWORD,
-                                notice=session.pop("notice", None)), 400 if errors else 200)
+            if errors:
+                return account_page(errors, "change")
+            db.set_password(DB, user["user_id"], auth.hash_password(password))
+            session["notice"] = "Your password has been changed."
+            return redirect(url_for("account"))
+        return account_page()
+
+    @app.route("/account/delete", methods=["POST"])
+    @auth.role_required("participant")                 # researchers cannot delete themselves here
+    def account_delete():
+        """Withdraw: delete everything stored about the logged-in participant."""
+        user = db.get_user_by_id(DB, session["user_id"])
+        if user is None:                               # already deleted in another browser
+            auth.log_out()
+            return redirect(url_for("login"))
+        errors = auth.validate_delete(user["password_hash"], request.form.get("delete_password", ""),
+                                      request.form.get("understand") == "yes")
+        if errors:
+            return account_page(errors, "delete")
+        db.delete_participant(DB, user["user_id"])
+        auth.log_out()
+        session["notice"] = "Your data has been deleted."
+        return redirect(url_for("consent"))
 
     @app.route("/resume")
     def resume():

@@ -21,6 +21,10 @@
 - [ ] In Green et al. Table A4 the printed TOTAL is about 3–10% lower than the sum of the stage columns for most food groups. Check whether this comes from our text extraction or from the table itself.
 - [ ] Replace every remaining `verify: true` entry in `config/factors.yaml` with a checked primary source, or say in the paper that it is unverified.
 
+## Delete my data (2026-12-03)
+
+- Participants can delete all their data on `/account`. The About page says so. See SPEC §15. 11 new test cases.
+
 ## Password reset on the command line (2026-12-03)
 
 - `python -m app --reset-password USERNAME`. See SPEC §15. 6 new test cases.
