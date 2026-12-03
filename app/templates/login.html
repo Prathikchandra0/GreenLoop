@@ -7,6 +7,7 @@
   <span class="auth-tile" aria-hidden="true"><svg><use href="#i-login"/></svg></span>
   <h1 id="login-title">Log in to GreenLoop</h1>
   <p class="auth-sub">Pick up your plan and the actions you've done. Use the nickname you chose.</p>
+  {% if notice %}<p class="notice" role="status">{{ notice }}</p>{% endif %}
   {% if error %}<p class="error" role="alert" id="login-error">{{ error }}</p>{% endif %}
   {# No "action": the form posts back to this same address, so ?next=... is kept #}
   <form method="post" class="auth-form">

@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import re
 import secrets
+import time
 from functools import wraps
 
 from flask import abort, current_app, redirect, request, session, url_for
@@ -29,6 +30,8 @@ from app import db
 
 USERNAME_RE = re.compile(r"^[A-Za-z0-9_]{3,20}$")   # letters, digits, underscore; 3-20 long
 MIN_PASSWORD = 8
+IDLE_MINUTES = 30          # logged out after this long without any request
+IDLE_MESSAGE = f"You were logged out after {IDLE_MINUTES} minutes without activity."
 
 
 # ---------------------------------------------------------------- passwords
@@ -62,6 +65,7 @@ def log_in(user: dict) -> None:
     session["user_id"] = user["user_id"]
     session["username"] = user["username"]
     session["role"] = user["role"]
+    session["last_seen"] = now()
     rid = db.response_for_user(current_app.config["DB_PATH"], user["user_id"])
     if rid:
         session["rid"] = rid            # the rest of the app finds this user's answers through "rid"
@@ -69,6 +73,30 @@ def log_in(user: dict) -> None:
 
 def log_out() -> None:
     session.clear()
+
+
+# ---------------------------------------------------------------- idle timeout
+def now() -> float:
+    """The current UTC time as a number of seconds (the same in every time zone)."""
+    return time.time()
+
+
+def check_idle():
+    """
+    Run before every request: log out someone who has been away too long,
+    otherwise note that they are active now. Pictures and styles (static files)
+    do not count as activity.
+    """
+    if not session.get("user_id") or request.endpoint == "static":
+        return None
+    if now() - session.get("last_seen", 0) > IDLE_MINUTES * 60:
+        session.clear()
+        session["notice"] = IDLE_MESSAGE            # the login page shows this once
+        # After logging in again, go back to the page they were opening (not to a half-sent form).
+        back = request.path if request.method == "GET" and safe_next(request.path) else None
+        return redirect(url_for("login", next=back))
+    session["last_seen"] = now()
+    return None
 
 
 def authenticate(username: str, password: str) -> tuple[dict | None, str | None]:

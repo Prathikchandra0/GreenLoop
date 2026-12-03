@@ -106,6 +106,7 @@ def create_app(db_path=None, model_path=None, testing: bool = False, quiz_per_to
     exp2 = read_json(ROOT / "results" / "exp2_summary.json")
 
         # ------------------------------------------------------------------ security
+    app.before_request(auth.check_idle)             # log out people who have been away too long
     app.before_request(auth.check_csrf)             # every POST must carry the CSRF token
 
     @app.after_request
@@ -182,7 +183,8 @@ def create_app(db_path=None, model_path=None, testing: bool = False, quiz_per_to
                 if auth.safe_next(nxt):
                     return redirect(nxt)
                 return redirect(url_for("admin") if user["role"] == "researcher" else url_for("actions"))
-        return (render_template("login.html", error=error, username=request.form.get("username", "")),
+        return (render_template("login.html", error=error, username=request.form.get("username", ""),
+                                notice=session.pop("notice", None)),
                 400 if error else 200)
 
     @app.route("/logout", methods=["POST"])

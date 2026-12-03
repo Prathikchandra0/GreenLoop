@@ -21,6 +21,10 @@
 - [ ] In Green et al. Table A4 the printed TOTAL is about 3–10% lower than the sum of the stage columns for most food groups. Check whether this comes from our text extraction or from the table itself.
 - [ ] Replace every remaining `verify: true` entry in `config/factors.yaml` with a checked primary source, or say in the paper that it is unverified.
 
+## Idle timeout (2026-12-03)
+
+- Logged out after 30 minutes without activity, with a message on the login page. See SPEC §15. 6 new tests.
+
 ## Security headers (2026-12-03)
 
 - Four security headers are sent with every answer. See SPEC §15. 3 new test cases.

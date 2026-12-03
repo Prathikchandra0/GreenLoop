@@ -344,3 +344,69 @@ def test_security_headers_on_every_answer(client, path, status):
     assert r.headers["X-Frame-Options"] == "DENY"
     assert r.headers["Referrer-Policy"] == "no-referrer"
     assert r.headers["Content-Security-Policy"] == "frame-ancestors 'none'; form-action 'self'; base-uri 'self'"
+
+
+# ---------------------------------------------------------------- idle timeout
+
+def set_away(c, seconds):
+    """Pretend this person's last request was `seconds` ago."""
+    with c.session_transaction() as s:
+        s["last_seen"] = auth.now() - seconds
+
+
+LIMIT = auth.IDLE_MINUTES * 60
+
+
+def test_away_too_long_logs_out_with_a_message_shown_once(client):
+    signup(client)
+    set_away(client, LIMIT + 5)
+    r = client.get("/profile")
+    assert r.status_code == 302 and r.headers["Location"] == "/login?next=/profile"
+    with client.session_transaction() as s:
+        assert "user_id" not in s and "rid" not in s and "role" not in s
+    message = "You were logged out after 30 minutes without activity."
+    assert message in client.get("/login").data.decode()
+    assert message not in client.get("/login").data.decode()
+
+
+def test_after_the_timeout_logging_in_returns_to_the_page(client):
+    signup(client)
+    set_away(client, LIMIT + 5)
+    r = login(client, url=client.get("/profile").headers["Location"])
+    assert r.headers["Location"] == "/profile" and client.get("/profile").status_code == 200
+
+
+def test_active_people_stay_logged_in_and_the_clock_restarts(client):
+    signup(client)
+    with client.session_transaction() as s:
+        assert abs(auth.now() - s["last_seen"]) < 10                # set at log-in already
+    set_away(client, LIMIT - 60)
+    assert client.get("/profile").status_code == 200
+    with client.session_transaction() as s:
+        assert abs(auth.now() - s["last_seen"]) < 10                # any request restarts the clock
+
+
+def test_static_files_do_not_count_as_activity(client):
+    signup(client)
+    set_away(client, LIMIT - 60)
+    assert client.get("/static/style.css").status_code == 200
+    with client.session_transaction() as s:
+        assert auth.now() - s["last_seen"] > LIMIT - 120
+
+
+def test_a_form_sent_too_late_is_not_saved(app, client):
+    signup(client)
+    client.get("/profile")
+    set_away(client, LIMIT + 5)
+    r = client.post("/profile", data={"household_size": "4"})
+    assert r.headers["Location"] == "/login"                        # a form is not repeated after log-in
+    user = db.get_user(app.config["DB_PATH"], "asha_1")
+    rid = db.response_for_user(app.config["DB_PATH"], user["user_id"])
+    assert db.get(app.config["DB_PATH"], rid)["profile_json"] is None
+
+
+def test_visitors_who_are_not_logged_in_have_no_timeout(client):
+    client.get("/signup")
+    with client.session_transaction() as s:
+        assert "last_seen" not in s
+    assert client.get("/community").status_code == 200

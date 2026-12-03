@@ -982,6 +982,13 @@ The code is in `app/auth.py` (rules), `app/db.py` (storage) and `app/__init__.py
 
 The session is cleared at login and at logout, so an old session cannot be reused (session fixation).
 
+### Idle timeout (recorded 2026-12-03)
+
+- After more than 30 minutes without a request (`IDLE_MINUTES` in `app/auth.py`), a logged-in person is logged out and sent to the login page with a message.
+- The time of the last request is kept in the session as a UTC timestamp. Static files do not count as activity.
+- It is checked on the next request: the page already open on the screen stays visible until then.
+- After logging in again, the person returns to the page they were opening. A form sent too late is not saved.
+
 ### Security headers (recorded 2026-12-03)
 
 Sent with every answer, including error pages:
